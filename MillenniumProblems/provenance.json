@@ -1,0 +1,15 @@
+{
+  "repository": "https://github.com/lixiang90/math-challenge-millennium",
+  "branch": "main",
+  "commit": "34dab7c7f3bb0405d0092118bde9e14f10861cdd",
+  "source": "generated",
+  "workspace_trees": {
+    "millennium_birch_swinnerton_dyer": "c88dfd844b82a658b57dac85de6fe0bc6897c2ef",
+    "millennium_hodge_conjecture": "c4fd0662748f37039a897aad7f86e1b42a984c58",
+    "millennium_navier_stokes": "dee0e1d2baa82fd81792b4c203ee1ebf9bf22722",
+    "millennium_p_versus_np": "ae618fe0aca260a10acc03a446bd35ac21a053dc",
+    "millennium_poincare_conjecture": "13acd9e565e9ea1aa8188d4b27319a7cd22d4c4e",
+    "millennium_riemann_hypothesis": "7d606a517019ed7e315312e538d39a1058fff844",
+    "millennium_yang_mills": "350fba68651ef9b4f73904e857b87d7af80772ec"
+  }
+}

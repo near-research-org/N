@@ -1,59 +1,79 @@
 prelude
 import Langlands.Tensors
 
--- Finite (discrete) calculus: forward difference (Δ), gradient/step (∇), and summation (Σ).
-dynamize Derivative as Δ
-    loop Increasing as ↑
-    then Stationary as ─
-    then Decreasing as ↓
-    then Stationary as ─
-    loop Increasing as ↑
+dynamize Derivative as Δ¹
+    with Increasing as ↑
+      or Stationary as ─
+     and Decreasing as ↓
 
-dynamize Derivative as Δ̄
-    loop Decreasing as ↓
-    then Stationary as ─
-    then Increasing as ↑
-    then Stationary as ─
-    loop Decreasing as ↓
+dynamize Nabla    as ∇₁
+    with Forward  as ↻
+      or Static   as ∅
+     and Backward as ↺
 
--- Second discrete derivative / curvature (Δ²).
-structure Derivative as Δ²
-     with First      as Δ
-      and Second     as Δ
+dynamize Δ¹ and Δ¹ as SecondDifference and Δ²
+    with ↑  and ─
+      or ─  and ↑
+     and ↓  and ─
 
-dynamize Nabla    as ∇
-    loop Forward  as ↻
-    then Static   as ∅
-    then Backward as ↺
-    then Static   as ∅
-    loop Forward  as ↻
+dynamize Δ¹ and Δ¹ as SecondDifference and Δ²
+    with ↓  and ─
+      or ─  and ↓
+     and ↑  and ─
 
-dynamize Nabla    as ∇̄
-    loop Backward as ↺
-    then Static   as ∅
-    then Forward  as ↻
-    then Static   as ∅
-    loop Backward as ↺
+dynamize Δ¹ and Δ¹ as SecondDifference and Δ²
+    with ─  and ─
 
--- Laplacian (∇₂): second spatial difference used in waves, heat, and Navier-Stokes.
-structure Nabla  as ∇₂
-     with First  as ∇
-      and Second as ∇
+dynamize ∇₁ and ∇₁ as Laplacian and ∇₂
+    with ↻  and ∅
+      or ∅  and ↻
+     and ↺  and ∅
 
--- 1D discrete summation (Σ): summing finite differences along a step direction.
-structure Summation  as Σ
-     with Derivative as Δ
-      and Nabla      as ∇
+dynamize ∇₁ and ∇₁ as Laplacian and ∇₂
+    with ↺  and ∅
+      or ∅  and ↺
+     and ↻  and ∅
 
--- Zero net sum / stationary conservation (Σ = 0).
-dynamize Summation as  Σ
-    with         ─ and ∅ as 0
+dynamize ∇₁ and ∇₁ as Laplacian and ∇₂
+    with ∅  and ∅
 
--- 2D surface summation (Σ₂², discrete Stokes) and 3D volume summation (Σ₃³, divergence).
-structure Summation as Σ₂²
-     with Outer     as Σ
-      and Inner     as Σ
+-- Pair each signed difference with a directed step.
+dynamize Δ¹ and ∇₁ as Summation and Σ₁¹
+    with ↑  and ∅  as sum0
+      or ─  and ↻  as sum1
+     and ↓  and ∅  as sum2
 
-structure Summation as Σ₃³
-     with Surface   as Σ₂²
-      and Depth     as Σ
+dynamize Δ¹ and ∇₁ as Summation and Σ₁¹
+    with ↓  and ∅  as sum2
+      or ─  and ↺  as sum3
+     and ↑  and ∅  as sum0
+
+dynamize Δ¹ and ∇₁ as Summation and Σ₁¹
+    with ─  and ∅  as sumEq
+
+-- Iterate along a second direction offset by one tick.
+dynamize Σ₁¹   and Σ₁¹   as SurfaceSum and Σ₂²
+    with sum0  and sum1  as surface0
+      or sum1  and sum2  as surface1
+     and sum2  and sum3  as surface2
+
+dynamize Σ₁¹   and Σ₁¹   as SurfaceSum and Σ₂²
+    with sum2  and sum3  as surface2
+      or sum3  and sum0  as surface3
+     and sum0  and sum1  as surface0
+
+dynamize Σ₁¹   and Σ₁¹   as SurfaceSum and Σ₂²
+    with sumEq and sumEq as surfaceEq
+
+dynamize Σ₂²       and Σ₁¹   as VolumeSum and Σ₃³
+    with surface0  and sum2
+      or surface1  and sum3
+     and surface2  and sum0
+
+dynamize Σ₂²       and Σ₁¹   as VolumeSum and Σ₃³
+    with surface2  and sum0
+      or surface3  and sum1
+     and surface0  and sum2
+
+dynamize Σ₂²       and Σ₁¹   as VolumeSum and Σ₃³
+    with surfaceEq and sumEq

@@ -130,7 +130,7 @@
 }
 
 
-/* N Studio editor tokens & true RGB/CMY symbol highlighting */
+/* N Studio source tokens & true RGB/CMY symbol highlighting */
 :root {
   --syn-kw: #8b3fbf;
   --syn-type: #0e7c86;
@@ -196,7 +196,7 @@
   --pool-fwd: #000000;
   --pool-fwd-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 2px 10px rgba(0, 0, 0, 0.55);
   --pool-anti: #ffffff;
-  --pool-anti-shadow: 0 0 12px 1px rgba(255, 255, 255, 0.22);
+  --pool-anti-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
 }
 
 .n-editor-plane {
@@ -216,8 +216,7 @@
 }
 
 .n-source-pre,
-.n-source-code,
-.n-source-textarea {
+.n-source-code {
   font: inherit;
   line-height: 1.58;
   font-variant-ligatures: none;
@@ -230,13 +229,12 @@
   text-align: left;
 }
 
-.n-source-textarea {
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--foreground);
+.n-source-code {
+  user-select: text;
+  cursor: text;
 }
 
-.n-source-textarea::selection {
+.n-source-code ::selection {
   background: var(--syn-selection);
 }
 
@@ -255,12 +253,14 @@
   pointer-events: none;
 }
 
-.n-backdrop .pool-fwd {
+.n-backdrop .pool-fwd, .n-backdrop .pool-prism-fwd {
+  --twin: #fff;
   background: var(--pool-fwd);
   box-shadow: var(--pool-fwd-shadow);
 }
 
-.n-backdrop .pool-anti {
+.n-backdrop .pool-anti, .n-backdrop .pool-prism-anti {
+  --twin: #000;
   background: var(--pool-anti);
   box-shadow: var(--pool-anti-shadow);
 }
@@ -269,6 +269,27 @@
 .aura-static,
 .aura-anti {
   display: inline-block;
+}
+
+/* Distinguish the two poles sharing a gauge slot with a tint on black
+   and a shade on white. Singles and compound states use the same palette. */
+.aura-fwd {
+  --index-mid: var(--fwd-mid);
+  --rank-q: var(--fwd-green);
+  --rank-p: var(--fwd-red);
+  --pole-mem-pos: var(--fwd-red);
+  --pole-mem-neg: var(--fwd-blue);
+  --pole-time-pos: var(--fwd-green);
+  --pole-time-neg: color-mix(in srgb, var(--fwd-blue) 60%, var(--fwd-mid));
+}
+.aura-anti {
+  --index-mid: var(--anti-mid);
+  --rank-q: var(--anti-magenta);
+  --rank-p: var(--anti-cyan);
+  --pole-mem-pos: var(--anti-yellow);
+  --pole-mem-neg: var(--anti-cyan);
+  --pole-time-pos: color-mix(in srgb, var(--anti-yellow) 65%, var(--anti-mid));
+  --pole-time-neg: var(--anti-magenta);
 }
 
 .kw { color: var(--syn-kw); }
@@ -309,12 +330,12 @@
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-mid) 40%, transparent));
 }
 .val-mem-pos {
-  background-image: linear-gradient(0deg, var(--fwd-mid) 30%, var(--fwd-red) 72%);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-red) 55%, transparent));
+  background-image: linear-gradient(0deg, var(--fwd-mid) 30%, var(--pole-mem-pos) 72%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pole-mem-pos) 55%, transparent));
 }
 .val-mem-neg {
-  background-image: linear-gradient(180deg, var(--fwd-mid) 30%, var(--fwd-blue) 72%);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-blue) 55%, transparent));
+  background-image: linear-gradient(180deg, var(--fwd-mid) 30%, var(--pole-mem-neg) 72%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pole-mem-neg) 55%, transparent));
 }
 
 /* Anti Polarity: vertical Cyan ↔ Black ↔ Yellow on true white */
@@ -323,12 +344,12 @@
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-cyan) 35%, transparent));
 }
 .anti-mem-neg {
-  background-image: linear-gradient(180deg, var(--anti-mid) 30%, var(--anti-cyan) 72%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-cyan) 35%, transparent));
+  background-image: linear-gradient(180deg, var(--anti-mid) 30%, var(--pole-mem-neg) 72%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pole-mem-neg) 35%, transparent));
 }
 .anti-mem-pos {
-  background-image: linear-gradient(0deg, var(--anti-mid) 30%, var(--anti-yellow) 72%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-yellow) 35%, transparent));
+  background-image: linear-gradient(0deg, var(--anti-mid) 30%, var(--pole-mem-pos) 72%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pole-mem-pos) 35%, transparent));
 }
 
 /* Forward Evolution: horizontal Green ↔ White ↔ Blue on true black */
@@ -337,12 +358,12 @@
   filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-mid) 40%, transparent));
 }
 .val-time-pos {
-  background-image: linear-gradient(90deg, var(--fwd-mid) 18%, var(--fwd-green) 82%);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-green) 55%, transparent));
+  background-image: linear-gradient(90deg, var(--fwd-mid) 18%, var(--pole-time-pos) 82%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pole-time-pos) 55%, transparent));
 }
 .val-time-neg {
-  background-image: linear-gradient(270deg, var(--fwd-mid) 18%, var(--fwd-blue) 82%);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--fwd-blue) 55%, transparent));
+  background-image: linear-gradient(270deg, var(--fwd-mid) 18%, var(--pole-time-neg) 82%);
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--pole-time-neg) 55%, transparent));
 }
 
 /* Anti Evolution: horizontal Magenta ↔ Black ↔ Yellow on true white */
@@ -351,12 +372,12 @@
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-magenta) 35%, transparent));
 }
 .anti-time-neg {
-  background-image: linear-gradient(270deg, var(--anti-mid) 18%, var(--anti-magenta) 82%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-magenta) 35%, transparent));
+  background-image: linear-gradient(270deg, var(--anti-mid) 18%, var(--pole-time-neg) 82%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pole-time-neg) 35%, transparent));
 }
 .anti-time-pos {
-  background-image: linear-gradient(90deg, var(--anti-mid) 18%, var(--anti-yellow) 82%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-yellow) 35%, transparent));
+  background-image: linear-gradient(90deg, var(--anti-mid) 18%, var(--pole-time-pos) 82%);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pole-time-pos) 35%, transparent));
 }
 
 /* Neutral equilibrium: pure White (forward) vs pure Black (anti), zero gradient */
@@ -380,26 +401,31 @@
   background-image: linear-gradient(180deg, var(--fwd-red) 30%, var(--fwd-green) 50%, var(--fwd-blue) 70%);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fwd-mid) 45%, transparent));
 }
-.sym-sub {
-  color: var(--fwd-green);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--fwd-green) 55%, transparent);
-}
-.sym-sup {
-  color: var(--fwd-red);
-  text-shadow: 0 0 6px color-mix(in srgb, var(--fwd-red) 55%, transparent);
+/* Native sub/superscript digits stay on the source baseline. Override
+   the transparent fill inherited from the carrier's gradient. */
+.sym-sub { --index-ink: var(--rank-q); }
+.sym-sup { --index-ink: var(--rank-p); }
+.aura-fwd :is(.sym-sub, .sym-sup),
+.aura-anti :is(.sym-sub, .sym-sup) {
+  color: color-mix(in srgb, var(--index-ink) 76%, var(--index-mid));
+  -webkit-text-fill-color: currentColor;
+  font-weight: 600;
 }
 .sym-state {
-  background-image: linear-gradient(135deg, var(--fwd-red) 30%, var(--fwd-green) 50%, var(--fwd-blue) 70%);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fwd-mid) 40%, transparent));
+  background-image: linear-gradient(135deg, var(--state-poles));
+  font-weight: 600;
 }
 .sym-dual {
   background-image: linear-gradient(135deg, var(--anti-cyan) 30%, var(--anti-magenta) 50%, var(--anti-yellow) 70%);
-  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--anti-cyan) 40%, transparent));
+}
+/* Preserve the CMY hues while keeping small strokes distinct on white. */
+.aura-anti :is(.sym-state, .sym-dual) {
+  filter: brightness(0.73);
 }
 
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
-#studio { height: var(--studio-height, 100dvh); padding-bottom: env(safe-area-inset-bottom); }
+#studio { height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
 #workspace { --paper: var(--background); background: var(--paper); }
 #editor {
   --pad: 16px;
@@ -425,7 +451,6 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
   user-select: none;
 }
 #gutter > div { position: relative; min-width: 3ch; padding: 0 12px; height: 1lh; }
-#gutter [data-active=true] { color: var(--foreground); }
 #gutter .issue::before {
   content: '';
   position: absolute;
@@ -436,6 +461,9 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
   border-radius: 100%;
   background: var(--syn-red);
 }
+#gutter .issue-warn::before {
+  background: #d97706;
+}
 #source {
   position: relative;
   flex: 1 0 max-content;
@@ -445,22 +473,8 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
   isolation: isolate;
 }
 #backdrop { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-#source pre, #code { margin: 0; padding: var(--pad) 28px var(--pad) 6px; border: 0; }
-#source pre { position: relative; }
+#source pre { position: relative; margin: 0; padding: var(--pad) 28px var(--pad) 6px; }
 #ink { display: block; }
-#code {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  resize: none;
-  outline: none;
-  background: none;
-  border-radius: 0;
-  appearance: none;
-  overflow: hidden;
-}
 @media (width < 420px) {
   #gutter > div { padding-inline: 8px 1px; }
   #gutter .issue::before { left: 1px; }
@@ -481,24 +495,29 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
   box-shadow: 0 0 0 1px var(--syn-blue);
   outline: none;
 }
-.n-backdrop .pool-fwd { --twin: #fff; }
-.n-backdrop .pool-static {
+.n-backdrop .pool-static, .n-backdrop .pool-prism-static {
   background: #787f8c;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 1px 6px rgba(0, 0, 0, 0.18);
   --twin: #000;
 }
-.n-backdrop .pool-anti { --twin: #000; }
-.n-backdrop .pool-prism-fwd, .n-backdrop .pool-prism-static, .n-backdrop .pool-prism-anti {
-  --cmy: linear-gradient(180deg, var(--anti-cyan), var(--anti-magenta), var(--anti-yellow));
-  --rgb: linear-gradient(180deg, var(--fwd-red), var(--fwd-green), var(--fwd-blue));
-  box-shadow: inset 0 0 0 1px #0002, 0 1px 5px #0003;
+/* Only full-spectrum carriers have a colored rim. Keep their centers
+   opaque and the sliding hover twin monochrome. */
+.n-backdrop .pool-prism-fwd {
+  --rim: var(--fwd-red), var(--fwd-green), var(--fwd-blue);
 }
-.n-backdrop .pool-prism-fwd { background: var(--cmy); --twin: var(--rgb); }
-.n-backdrop .pool-prism-static {
-  background: linear-gradient(180deg, #9aa1ad, #6e7582, #9aa1ad);
-  --twin: var(--rgb);
+.n-backdrop .pool-prism-anti {
+  --rim: var(--anti-cyan), var(--anti-magenta), var(--anti-yellow);
 }
-.n-backdrop .pool-prism-anti { background: var(--rgb); --twin: var(--cmy); }
+.n-backdrop :is(.pool-prism-fwd, .pool-prism-anti)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: linear-gradient(135deg, var(--rim));
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
 .n-backdrop .stacked::before {
   content: '';
   position: absolute;
@@ -523,7 +542,6 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
 .n-ink [data-prism] .sym {
   font-weight: 700;
 }
-.name-hit { border-radius: 3px; }
 
 .chip-hit[data-loop-stripe] {
   cursor: ns-resize;
@@ -563,9 +581,4 @@ button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
 @keyframes loop-step {
   from { transform: translateY(var(--wheel-step)); }
   to { transform: translateY(0); }
-}
-
-#dock { display: none; }
-@media (hover: none) and (pointer: coarse) {
-  #dock { display: block; }
 }

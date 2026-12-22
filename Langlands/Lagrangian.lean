@@ -2,59 +2,84 @@ prelude
 import Langlands.Tensors
 import Langlands.Calculus
 
--- Variational mechanics uses X_q^p with Time steps (q) below first
--- and Memory slots (p) above second. Rank pairs are (Time, Memory).
+-- Configuration and velocity form the two arguments of L.
+dynamize 𝒰¹ and 𝒟₁ as DiscreteLagrangian and ℒ₁¹
+    with ↑  and ∅  as lag0
+      or ─  and ↻  as lag1
+     and ↓  and ∅  as lag2
 
--- (1, 1) Particle Lagrangian L(q, Δq): configuration (𝒯¹) vs velocity step (𝒯₁).
-structure Lagrangian as ℒ₁¹
-     with Potential  as 𝒯¹
-      and Kinetic    as 𝒯₁
+dynamize 𝒰¹ and 𝒟₁ as DiscreteLagrangian and ℒ₁¹
+    with ↓  and ∅  as lag2
+      or ─  and ↺  as lag3
+     and ↑  and ∅  as lag0
 
--- (1, 2) Constrained Lagrangian: objective (ℒ₁¹) plus a conserved Memory budget (𝒯¹).
-structure Lagrangian as ℒ₁²
-     with Objective  as ℒ₁¹
-      and Constraint as 𝒯¹
+dynamize 𝒰¹ and 𝒟₁ as DiscreteLagrangian and ℒ₁¹
+    with ─  and ∅  as lagEq
 
--- (2, 2) Metric / Information-Geometry Lagrangian: flow (𝒯²) measured by metric (𝒯₂).
-structure Lagrangian as ℒ₂²
-     with Flow       as 𝒯²
-      and Metric     as 𝒯₂
+dynamize 𝒯²     and 𝒯₂       as MetricLagrangian and ℒ₂²
+    with flow0  and metric1
+      or flow1  and metric2
+     and flow2  and metric3
 
--- (3, 1) Curvature Lagrangian: gravitational action over Riemann curvature (𝒯₃¹).
-structure Lagrangian as ℒ₃¹
-     with Curvature  as 𝒯₃¹
+dynamize 𝒯²     and 𝒯₂       as MetricLagrangian and ℒ₂²
+    with flow2  and metric3
+      or flow3  and metric0
+     and flow0  and metric1
 
--- Discrete Action S = Σ L: summing the Lagrangian (Δ change along ∇ step) via Calculus.Σ.
-structure Action as 𝒮
-     with Sum    as Σ
+dynamize 𝒯²     and 𝒯₂       as MetricLagrangian and ℒ₂²
+    with flowEq and metricEq
 
-structure Action  as 𝒮₂²
-     with Surface as Σ₂²
+dynamize ℒ₁¹   and 𝒯₂       as CurvatureLagrangian and ℒ₃¹
+    with lag0  and metric1
+      or lag1  and metric2
+     and lag2  and metric3
 
--- Live discrete Euler-Lagrange path (𝒫) over finite difference (Δ) and step (∇):
--- variation compares two paths (p and p̄); equilibrium means their difference cancels (ΔS = 0).
-structure Path  as 𝒫
-     with Delta as Δ
-      and Step  as ∇
+dynamize ℒ₁¹   and 𝒯₂       as CurvatureLagrangian and ℒ₃¹
+    with lag2  and metric3
+      or lag3  and metric0
+     and lag0  and metric1
 
-dynamize Path as  𝒫
-    loop    ↑ and ↻ as p
-    then    ─ and ↻
-    then    ↓ and ↻
-    then    ─ and ↻
-    loop    ↑ and ↻ as p
+dynamize ℒ₁¹   and 𝒯₂       as CurvatureLagrangian and ℒ₃¹
+    with lagEq and metricEq
 
-dynamize Path as  𝒫
-    loop    ↓ and ↺ as p̄
-    then    ─ and ↺
-    then    ↑ and ↺
-    then    ─ and ↺
-    loop    ↓ and ↺ as p̄
+-- The four samples of a discrete path.
+dynamize Δ¹ and ∇₁ as Path   and 𝒫₁¹
+    with ↑  and ∅  as path0
+      or ─  and ↻  as path1
+     and ↓  and ∅  as path2
 
-structure Variation as 𝒱₂²
-     with Forward   as 𝒫
-      and Counter   as 𝒫
+dynamize Δ¹ and ∇₁ as Path   and 𝒫₁¹
+    with ↓  and ∅  as path2
+      or ─  and ↺  as path3
+     and ↑  and ∅  as path0
 
-dynamize Variation as  𝒱₂²
-    with         p and p̄
-     and         ─ and ∅
+dynamize Δ¹ and ∇₁ as Path   and 𝒫₁¹
+    with ─  and ∅  as pathEq
+
+-- Pair the Lagrangian with its summation phase.
+dynamize ℒ₁¹   and Σ₁¹   as Action and 𝒮₂²
+    with lag0  and sum1
+      or lag1  and sum2
+     and lag2  and sum3
+
+dynamize ℒ₁¹   and Σ₁¹   as Action and 𝒮₂²
+    with lag2  and sum3
+      or lag3  and sum0
+     and lag0  and sum1
+
+dynamize ℒ₁¹   and Σ₁¹   as Action and 𝒮₂²
+    with lagEq and sumEq
+
+-- A variation pairs every sample with the opposite sample two ticks later.
+dynamize 𝒫₁¹    and 𝒫₁¹    as Variation and 𝒱₂²
+    with path0  and path2
+      or path1  and path3
+     and path2  and path0
+
+dynamize 𝒫₁¹    and 𝒫₁¹    as Variation and 𝒱₂²
+    with path2  and path0
+      or path3  and path1
+     and path0  and path2
+
+dynamize 𝒫₁¹    and 𝒫₁¹    as Variation and 𝒱₂²
+    with pathEq and pathEq

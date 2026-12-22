@@ -6,9 +6,9 @@ lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
-  "Verifier", "N.Primes",
+  "CyclicTensor", "Verifier", "N.Primes",
   "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
-  "StandardModel.Spin", "StandardModel.Higgs", "StandardModel.Photon",
+  "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons",
   "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian",
   "Experimental.Hello", "Experimental.UNSAT"
 ]
@@ -37,6 +37,11 @@ globs = []
 defaultFacets = []
 
 [[lean_lib]]
+name = "CyclicTensor"
+srcDir = "N"
+roots = ["CyclicTensor"]
+
+[[lean_lib]]
 name = "Verifier"
 srcDir = "N"
 roots = ["Verifier"]
@@ -44,9 +49,9 @@ roots = ["Verifier"]
 leanOptions = { linter.defProp = false }
 
 [[lean_lib]]
-name = "Sugar"
+name = "Sugarizer"
 srcDir = "N"
-roots = ["Sugar"]
+roots = ["Sugarizer"]
 
 [[lean_lib]]
 name = "N"
@@ -61,7 +66,7 @@ roots = ["ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte
 [[lean_lib]]
 name = "StandardModel"
 srcDir = "."
-roots = ["StandardModel.Spin", "StandardModel.Higgs", "StandardModel.Photon"]
+roots = ["StandardModel", "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons"]
 
 [[lean_lib]]
 name = "Langlands"
@@ -81,8 +86,8 @@ needs = ["ComputerScience", "StandardModel", "Langlands", "Experimental", "axiom
 
 [[lean_exe]]
 name = "nLint"
-srcDir = "Flake/Lean"
-root = "Lint"
+srcDir = "N"
+root = "Linter"
 supportInterpreter = true
 
 [[lean_lib]]

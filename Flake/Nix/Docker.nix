@@ -1,11 +1,8 @@
 { lib, fetchurl, jq, runCommand, dockerTools, writeText, writeShellScriptBin, linux, lean, prepareLake, revision }:
 
 let
-  sources = lib.fileset.toSource {
-    root = ../../.;
-    fileset = lib.fileset.fileFilter (file: file.hasExt "lean") ../../.;
-  };
-  tools = with linux; [ bashInteractive coreutils gitMinimal gnused which bubblewrap ];
+  # Mathlib's cache client downloads and extracts release artifacts.
+  tools = with linux; [ bashInteractive coreutils gitMinimal gnused gnugrep which bubblewrap curl gnutar gzip ];
 
   # Lean ships Clang and a linker sysroot, but only the compiler headers.
   # Expose a standalone C driver without leanc's Lean runtime libraries.
@@ -36,6 +33,20 @@ let
   imageRef = "${image.imageName}:${image.imageTag}";
   loadImage = ''
     set -euo pipefail
+    # The repository lives outside the flake's source tree. Stage only Lean
+    # sources at launch so pure image builds never depend on a parent path.
+    if [[ -f Lean/lakefile.toml ]]; then cd ..; fi
+    test -f Flake/Lean/lakefile.toml
+    umask 022
+    src="$(mktemp -d)"
+    trap 'rm -rf "$src"' EXIT
+    find . -type d \( -name '.?*' -o -path ./Studio -o -path ./MillenniumProblems -o -path ./Flake/Git \) -prune -o \
+      -type f -name '*.lean' -print0 |
+    while IFS= read -r -d "" file; do
+      mkdir -p "$src/$(dirname "$file")"
+      install -m 644 "$file" "$src/$file"
+    done
+    chmod 755 "$src"
     docker image load --input ${image}
   '';
   entrypoint = writeText "start-n.sh" ''
@@ -43,7 +54,7 @@ let
     HOME="$(mktemp -d)"
     export HOME
     cd "$HOME"
-    cp -R ${sources}/. .
+    if [[ -d /sources ]]; then cp -R /sources/. .; fi
     ${prepareLake}
     exec "$@"
   '';
@@ -77,7 +88,8 @@ in
     ${loadImage}
     terminal=()
     if [[ -t 0 && -t 1 ]]; then terminal=(-it); fi
-    exec docker run --rm --platform linux/arm64 --network none "''${terminal[@]}" \
+    docker run --rm --platform linux/arm64 --network none "''${terminal[@]}" \
+      --mount "type=bind,src=$src,dst=/sources,readonly" \
       ${imageRef} "$@"
   '';
 
@@ -85,7 +97,8 @@ in
   # Only this offline verifier gets the exception. It has no workspace mounts.
   verify = writeShellScriptBin "n-verify" ''
     ${loadImage}
-    exec docker run --rm --platform linux/arm64 --network none \
+    docker run --rm --platform linux/arm64 --network none \
+      --mount "type=bind,src=$src,dst=/sources,readonly" \
       --read-only --tmpfs /tmp:rw,exec,nosuid,nodev --cap-drop ALL \
       --security-opt no-new-privileges --security-opt systempaths=unconfined \
       --security-opt seccomp=${verifierSeccomp} \

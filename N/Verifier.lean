@@ -1,5 +1,6 @@
 module
 prelude
+public import CyclicTensor
 
 /-! Oscillators, continuation products and closure in the bare Lean kernel.
 The channels are propositions. A state selects a channel without inspecting it.
@@ -65,9 +66,20 @@ namespace N
   fun (s : Ternary) => fun (a : Sort 0) => fun (b : Sort 0) =>
     fun (c : Sort 0) => fun (_ : Sort 0) => s a b c
 
+/-- Two different phases select the first channel. Equal phases select the second. -/
+@[expose] public def phaseApart : ∀ (_ : Phase), ∀ (_ : Phase), Binary :=
+  fun (x : Phase) => fun (y : Phase) => fun (apart : Sort 0) => fun (same : Sort 0) =>
+    x (y same apart apart apart) (y apart same apart apart)
+      (y apart apart same apart) (y apart apart apart same)
+
 /-- The two neutral crossings have different successors. -/
 @[expose] public def polarity : ∀ (_ : Phase), Ternary :=
   fun (s : Phase) => fun (p : Sort 0) => fun (z : Sort 0) => fun (n : Sort 0) => s p z n z
+
+/-- The other crossing is two ticks from the outward stroke. Project only
+after turning, since the two crossings can have the same visible value. -/
+@[expose] public def returnStroke : ∀ (_ : Phase), Ternary :=
+  fun (s : Phase) => polarity (halfTurn s)
 
 /-- Evolution selects a forward, stationary or backward tick. -/
 @[expose] public def tick : ∀ (_ : Ternary), ∀ (_ : Phase), Phase :=
@@ -123,21 +135,22 @@ namespace N
   fun (e : Ternary) => fun (_ : Equal Ternary e neutral) =>
     fun (K : Sort 1) => fun (trace : Product K) => trace
 
-/-- Verify a four-step cyclic traversal of a balanced ternary axis from a starting phase. -/
+/-- Both pairs of opposite ticks are half-turns. After the two return
+strokes the full phase, and hence its projection, must close. -/
 @[expose] public def cycle :
     ∀ (start : Phase),
     ∀ (s0 : Ternary), ∀ (_ : Equal Ternary (polarity start) s0),
     ∀ (s1 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn start)) s1),
-    ∀ (s2 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn start))) s2),
-    ∀ (s3 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn start)))) s3),
+    ∀ (s2 : Ternary), ∀ (_ : Equal Ternary (returnStroke start) s2),
+    ∀ (s3 : Ternary), ∀ (_ : Equal Ternary (returnStroke (quarterTurn start)) s3),
     ∀ (s4 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4),
     ∀ (_ : Equal Ternary s4 s0),
     Equal Phase (quarterTurn (quarterTurn (quarterTurn (quarterTurn start)))) start :=
   fun (start : Phase) =>
   fun (s0 : Ternary) => fun (_ : Equal Ternary (polarity start) s0) =>
   fun (s1 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn start)) s1) =>
-  fun (s2 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn start))) s2) =>
-  fun (s3 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn start)))) s3) =>
+  fun (s2 : Ternary) => fun (_ : Equal Ternary (returnStroke start) s2) =>
+  fun (s3 : Ternary) => fun (_ : Equal Ternary (returnStroke (quarterTurn start)) s3) =>
   fun (s4 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4) =>
   fun (_ : Equal Ternary s4 s0) => refl Phase start
 

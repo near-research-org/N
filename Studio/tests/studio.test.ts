@@ -2,28 +2,33 @@ import assert from 'node:assert/strict'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, readFileSync, readdirSync, rmSync, symlinkSync } from 'node:fs'
+import {
+  existsSync, linkSync, lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs'
 import { request } from 'node:http'
-import { resolve } from 'node:path'
+import { relative, resolve } from 'node:path'
 import { after, before, test } from 'node:test'
-import { symbolCompletion } from '../src/lib/completion.ts'
 import { formatNSource } from '../src/lib/formatter.ts'
-import { parseSource, rotateLoop } from '../src/lib/language.ts'
+import { indexSource, parseSource, rotateLoop, sourceImports } from '../src/lib/language.ts'
 import { joinSource, splitPreamble } from '../src/lib/paths.ts'
-import { SYMBOL_GROUPS } from '../src/lib/symbols.ts'
 import type { FileDocument, FileEntry, FormatResponse, HealthResponse, VerifyResult } from '../src/lib/types.ts'
 
 const studio = resolve(import.meta.dirname, '..')
 const root = resolve(studio, '..')
 const hello = 'Experimental/Hello.lean'
 const kernel = 'N/Primes.lean'
-const expected = [
-  hello, 'Experimental/UNSAT.lean', 'Langlands/Tensors.lean', 'Langlands/Lattice.lean',
-  'Langlands/Calculus.lean', 'Langlands/Trigonometry.lean', 'Langlands/Primes.lean',
-  'Langlands/Lagrangian.lean', 'StandardModel/Spin.lean', 'StandardModel/Higgs.lean',
-  'StandardModel/Photon.lean', 'ComputerScience/IO.lean', 'ComputerScience/Process.lean',
-  'ComputerScience/QByte.lean', 'ComputerScience/String/ASCII.lean', kernel,
-]
+function domainFiles() {
+  const paths = [kernel]
+  for (const folder of ['ComputerScience', 'Experimental', 'Langlands', 'StandardModel']) {
+    const dir = resolve(root, folder)
+    for (const name of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+      if (!name.endsWith('.lean') || name.split('/').some(part => part.startsWith('.'))) continue
+      const stat = lstatSync(resolve(dir, name))
+      if (stat.isFile() && stat.nlink === 1) paths.push(folder + '/' + name)
+    }
+  }
+  return paths.sort()
+}
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 let server: ChildProcess
 let url: string
@@ -86,12 +91,14 @@ test('health reports live n-dev Lean', async () => {
   const health = await api<HealthResponse>('health')
   assert.equal(health.ok, true)
   assert.equal(health.container, 'n-dev')
-  assert.match(health.leanToolchain, /Lean .*version/)
+  assert.match(health.leanToolchain, /Lean .*version 4\.32\.2\b/)
 })
 
-test('file list and file content match the 16 allowlisted sources', async () => {
+test('file list and file content match the domain folders and the read-only kernel', async () => {
   const files = await api<FileEntry[]>('files')
-  assert.deepEqual(files.filter(f => f.group !== 'Scratch').map(f => f.path), expected)
+  const expected = domainFiles()
+  assert.deepEqual(files.filter(f => f.group !== 'Scratch').map(f => f.path).sort(), expected)
+  assert.deepEqual(files.filter(f => f.readonly).map(f => f.path), [kernel])
   for (const path of expected) {
     const { content, readonly } = await file(path)
     assert.equal(content, read(path))
@@ -100,6 +107,383 @@ test('file list and file content match the 16 allowlisted sources', async () => 
     assert.equal(joinSource(preamble, body), content)
     assert.doesNotMatch(body, /^(?:module|prelude|import)\b/)
   }
+})
+
+test('live domain discovery tracks nested files and renames without following links', async t => {
+  const dir = mkdtempSync(resolve(root, 'StandardModel/Live'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const folder = relative(root, dir)
+  const original = folder + '/First.lean'
+  const renamed = folder + '/Second.lean'
+  const source = 'prelude\nimport StandardModel.Bosons\n\ndynamize σ₁¹ and σ₁¹ as Pair and κ₂²\n    with H and H\n'
+  const listing = async () => (await api<FileEntry[]>('files')).map(f => f.path).filter(p => p.startsWith(folder + '/'))
+  assert.deepEqual(await listing(), [])
+  writeFileSync(resolve(root, original), source)
+  writeFileSync(resolve(dir, 'skip.txt'), '')
+  writeFileSync(resolve(dir, '.hidden.lean'), '')
+  symlinkSync(resolve(root, kernel), resolve(dir, 'Linked.lean'))
+  symlinkSync(resolve(root, 'N'), resolve(dir, 'Outside'))
+  linkSync(resolve(dir, 'skip.txt'), resolve(dir, 'Hard.lean'))
+  assert.deepEqual(await listing(), [original])
+  assert.equal((await file(original)).content, source)
+  for (const name of ['Linked.lean', 'Outside/Verifier.lean', 'Hard.lean', '.hidden.lean', '../Bosons.lean']) {
+    await file(folder + '/' + name, 403)
+    await api('save', { path: folder + '/' + name, original: 'stale', content: 'denied' }, 403)
+  }
+  renameSync(resolve(root, original), resolve(root, renamed))
+  assert.deepEqual(await listing(), [renamed])
+  await file(original, 403)
+  const next = await api<FileDocument>('file?axes=1&path=' + encodeURIComponent(renamed))
+  assert.equal(next.axes?.['σ₁¹'], 3)
+  assert.equal(next.readonly, false)
+  await api('save', { path: renamed, original: source, content: source + '\n' })
+  assert.equal(read(renamed), source + '\n')
+  rmSync(resolve(root, renamed))
+  assert.deepEqual(await listing(), [])
+})
+
+test('three Fermion generations share one equilibrium and turn independently', async () => {
+  const path = 'StandardModel/Fermions.lean'
+  const { content, axes } = await api<FileDocument>('file?axes=1&path=' + encodeURIComponent(path))
+  const result = await api<VerifyResult>('verify', { path, code: content })
+  verified(result)
+  assert.deepEqual(result.diagnostics, [])
+  const { body, offset } = splitPreamble(content)
+  const cycles = [
+    ['g and γ as Up and u', 'γ and W as Electron and e', 'W and Z as Down and d', 'Z and g as ElectronNeutrino and ν'],
+    ['g and W as Charm and ch', 'γ and Z as Muon and μ', 'W and g as Strange and s', 'Z and γ as MuonNeutrino and νμ'],
+    ['g and Z as Top and t', 'γ and g as Tauon and ττ', 'W and γ as Bottom and b', 'Z and W as TauNeutrino and ντ'],
+  ]
+  for (const [mode, groups, starts] of [
+    ['forward', cycles.map(rows => rows.slice(0, 3)), [4, 37, 70]],
+    ['static', [['H and H as Vacuum and v']], [85]],
+    ['backward', cycles.map(rows => [rows[2], rows[3], rows[0]]), [22, 55, 88]],
+  ] as const) {
+    const { html, lineNumbers, lineCount } = parseSource(body, mode, axes, 0, offset)
+    const text = html.replace(/<[^>]+>/g, '').trim().split('\u200b').filter(Boolean).map(s => s.trim().replace(/\s+/g, ' '))
+    assert.deepEqual(text, groups.map(rows => {
+      const named = rows.map((row, i) => ['with', 'or', 'and'][i] + ' ' + row)
+      return ['dynamize σ₁¹ and σ₁¹ as Fermion and ψ₂²', ...named].join(' ')
+    }))
+    assert.equal(html.match(/data-header/g)?.length, groups.length)
+    assert.equal(lineNumbers.length, lineCount)
+    assert.deepEqual(lineNumbers, starts.flatMap((start, i) => Array.from({ length: groups[i].length + 2 }, (_, j) => start + j)))
+  }
+  const missing = await api<VerifyResult>('verify', { code: content.slice(0, content.lastIndexOf('dynamize')) })
+  verified(missing)
+  assert.ok(missing.diagnostics.some(d => d.severity === 'warning' && d.message.includes('missing static')))
+  const moving = await api<VerifyResult>('verify', { code: content.replace(/H\s+and\s+H/, 'H and g') })
+  assert.equal(moving.leanOk, false)
+  assert.ok(moving.diagnostics.some(d => d.message.includes('every axis to be neutral')))
+  // A shared endpoint must retain its state across the two witnesses.
+  const mismatch = content.replace(/with W\s+and Z\s+as Down\s+and d/, 'with W and Z as Down and e')
+  const wrongAlias = await api<VerifyResult>('verify', { code: mismatch })
+  assert.equal(wrongAlias.leanOk, false)
+  assert.ok(wrongAlias.diagnostics.some(d => d.message.includes('does not match the checked row')))
+})
+
+test('state coloring follows declarations across imports and local shadowing', () => {
+  const code = [
+    '/- commented out', 'import Ignored', '-/', 'import Synthetic.Source',
+    'dynamize A and B as Ring and R',
+    '    with ↑ and ∅ as Blue and x',
+    '      or ─ and ↻ as Red and y',
+    '     and ↓ and ∅ as Green and z',
+  ].join('\n')
+  assert.deepEqual(sourceImports(code), ['Synthetic.Source'])
+  const index = indexSource(code, {})
+  const pair = 'dynamize R and R as Pair and P\n    with x and Red as Mixed and m'
+  const { html } = parseSource(pair, 'forward', index)
+  assert.match(html, /class="sym val-mem-pos">x</)
+  assert.match(html, /class="sym val-time-pos">Red</)
+  assert.match(html, /--state-poles:var\(--pole-mem-pos\) 30%,var\(--pole-time-pos\) 70%">m</)
+  for (const typed of ['Red′', 'y′']) {
+    const derived = parseSource(pair.replace('Red', typed), 'forward', index).html
+    assert.ok(derived.includes('class="sym val-time-neg">' + typed + '<'))
+    assert.match(derived, /--state-poles:var\(--pole-mem-pos\) 30%,var\(--pole-time-neg\) 70%">m</)
+  }
+  assert.equal(index['x′'], undefined)
+  const fixed = indexSource(code.replaceAll('and ∅', 'and ↻'), {})
+  assert.equal(fixed['y′'], fixed.y)
+  const shadowed = indexSource(code.replace('↑ and ∅', '─ and ↺'), index)
+  assert.match(parseSource(pair, 'forward', shadowed).html, /class="sym val-time-neg">x</)
+})
+
+test('imported state poles propagate through paired and nested rows without carrier rims', async () => {
+  const load = (name: string) => api<FileDocument>('file?axes=1&path=StandardModel/' + name + '.lean')
+  const fermions = await load('Fermions')
+  const hadrons = await load('Hadrons')
+  const { body } = splitPreamble(hadrons.content)
+  const equilibrium = parseSource(body, 'static', hadrons.axes).html.replace(/<[^>]+>/g, '')
+  assert.match(equilibrium, /with v\s+and v\s+as Condensate\s+and Ω/)
+  assert.equal(equilibrium.match(/dynamize/g)?.length, 1)
+  for (const mode of ['forward', 'backward'] as const) {
+    const prefix = mode === 'forward' ? 'val-' : 'anti-'
+    const { html } = parseSource(fermions.content, mode, fermions.axes)
+    for (const [state, role] of Object.entries({ g: 'mem-pos', γ: 'time-pos', W: 'mem-neg', Z: 'time-neg' })) {
+      const omitted = mode === 'forward' ? 'Z' : 'γ'
+      assert.equal(html.split('<span class="sym ' + prefix + role + '">' + state + '</span>').length - 1,
+        state === omitted ? 3 : 5)
+    }
+    const pairs = [...html.matchAll(/class="sym sym-state" style="--state-poles:([^"]+)">([^<]+)</g)]
+    assert.equal(pairs.length, 9)
+    for (const [, gradient] of pairs) assert.equal(gradient.split(',').length, 2)
+    const up = pairs.find(([, , state]) => state === 'u')![1]
+    assert.equal(up, 'var(--pole-mem-pos) 30%,var(--pole-time-pos) 70%')
+    assert.equal(html.match(/data-prism/g)?.length, 9)
+    const nested = parseSource(hadrons.content, mode, hadrons.axes).html
+    assert.ok(nested.includes('--state-poles:' + up + '">u<'))
+    assert.ok(nested.includes('--state-poles:var(--pole-mem-neg) 30%,var(--pole-time-neg) 70%">d<'))
+    assert.equal(nested.match(/data-prism/g)?.length, 27)
+    assert.doesNotMatch(nested, /̄/)
+    const lines = nested.split(/<span data-block=/).slice(1).map(s =>
+      s.slice(s.indexOf('>') + 1).replace(/<[^>]+>|\p{M}/gu, ''))
+    for (let i = 0; i < lines.length; i += 4) {
+      const block = lines.slice(i, i + 4)
+      const named = block.filter(line => line.includes(' as '))
+      assert.equal(new Set(block.map(line => line.indexOf(' and ', line.search(/\S/)))).size, 1)
+      assert.equal(new Set(named.map(line => line.indexOf(' as '))).size, 1)
+      assert.equal(new Set(named.map(line => line.lastIndexOf(' and '))).size, 1)
+    }
+    const aliases = parseSource('dynamize σ₁¹ and σ₁¹ as Sample and S₂²\n    with Gluon and Photon as First and K', mode, fermions.axes)
+    assert.ok(aliases.html.includes('--state-poles:' + up + '">K<'))
+  }
+})
+
+test('moving diagonals fail even through aliases and nested products', async () => {
+  for (const [module, axis, pairs] of [
+    ['Bosons', 'σ₁¹', ['g and g', 'γ and γ', 'W and W']],
+    ['Bosons', 'σ₁¹', ['g and Gluon', 'γ and Photon', 'W and WBoson']],
+    ['Fermions', 'ψ₂²', ['u and u', 'e and e', 'd and d']],
+    ['Fermions', 'ψ₂²', ['u and d̄', 'e and ν̄', 'd and ū']],
+  ] as const) {
+    const code = [
+      'prelude', 'import StandardModel.' + module, '',
+      `dynamize ${axis} and ${axis} as Diagonal and ρ`,
+      ...pairs.map((pair, i) => ['    with ', '      or ', '     and '][i] + pair), '',
+    ].join('\n')
+    const result = await api<VerifyResult>('verify', { code })
+    assert.equal(result.leanOk, false)
+    assert.ok(result.diagnostics.some(d => d.message.includes('invariant diagonal')))
+  }
+})
+
+test('a nested orbit depends on relative phases and ignores the choice of opening tick', async () => {
+  const header = 'prelude\nimport StandardModel.Fermions\n\n'
+  const body = [
+    'dynamize ψ₂² and ψ₂² as Cross and Ω₄⁴',
+    '    with Up and Strangē',
+    '      or Electron and MuonNeutrinō',
+    '     and Down and Charm̄',
+  ].join('\n')
+  for (const shift of [0, 1, -1]) {
+    verified(await api<VerifyResult>('verify', { code: header + rotateLoop(body, 1, shift) }))
+  }
+  const duplicate = await api<VerifyResult>('verify', { code: header + body + '\n\n' + rotateLoop(body, 1, 1) })
+  assert.equal(duplicate.leanOk, false)
+  assert.ok(duplicate.diagnostics.some(d => d.message.includes('duplicate orbit')))
+  const broken = await api<VerifyResult>('verify', { code: header + body.replace('MuonNeutrinō', 'Muon̄') })
+  assert.equal(broken.leanOk, false)
+  assert.ok(broken.diagnostics.some(d => /invalid (`dynamize` step|three-row)/.test(d.message)))
+})
+
+test('C11 checks each quadrature cycle, its dual and the equilibrium', async () => {
+  for (const [path, start, halt, cycles] of [
+    [kernel, 'τ', '0(─ ∅)', 1],
+    ['StandardModel/Bosons.lean', 'g', 'H(─ ∅)', 1],
+    ['StandardModel/Fermions.lean', 'u: g', 'H(─ ∅) + H(─ ∅)', 3],
+    ['StandardModel/Hadrons.lean', 'p: u/g', Array(4).fill('v/H(─ ∅)').join(' + '), 9],
+  ] as const) {
+    const result = await api<VerifyResult>('run', { path, code: read(path) })
+    verified(result)
+    const expectedWarnings = parseSource(read(path)).blocks.flatMap(({ rows }) =>
+      rows.some(row => row.alias) ? rows.filter(row => !row.axisBranch && !row.alias).map(row => row.line) : [])
+    assert.deepEqual(result.diagnostics.map(d => d.line), expectedWarnings)
+    for (const warning of result.diagnostics) {
+      assert.equal(warning.severity, 'warning')
+      assert.match(warning.message, /missing row alias/)
+    }
+    assert.equal(result.runOk, true, result.compileError || result.stderr)
+    assert.equal(result.exitCode, 0)
+    const lines = result.stdout!.trim().split('\n')
+    assert.equal(lines.length, 2 * cycles + 1)
+    assert.ok(lines[0].includes(start + '(↑ ∅)'))
+    if (path === kernel) assert.ok(lines[1].includes('̄(↓ ∅)'))
+    else if (path === 'StandardModel/Fermions.lean') assert.match(lines[1], /^Fermion: d: W\(↓ ∅\)/)
+    else if (path === 'StandardModel/Hadrons.lean') assert.match(lines[1], /^Hadron: n: d\/W\(↓ ∅\)/)
+    for (const line of lines.slice(0, -1)) {
+      const ticks = line.replace(/^[^:]+: /, '').split(' → ')
+      assert.equal(ticks.pop(), 'closed')
+      assert.equal(ticks.length, 5)
+      assert.equal(ticks[0], ticks[4])
+      assert.equal(new Set(ticks.slice(0, 4)).size, 4)
+    }
+    if (path === 'StandardModel/Bosons.lean') {
+      assert.equal(lines[0], 'Spin: g(↑ ∅) → γ(─ ↻) → W(↓ ∅) → Z(─ ↺) → g(↑ ∅) → closed')
+      assert.equal(lines[1], 'Spin: W(↓ ∅) → Z(─ ↺) → g(↑ ∅) → γ(─ ↻) → W(↓ ∅) → closed')
+    } else if (path === kernel) {
+      assert.equal(lines[0], 'Prime: τ(↑ ∅) → ι(─ ↻) → π(↓ ∅) → ι′(─ ↺) → τ(↑ ∅) → closed')
+      assert.match(lines[1], /\(↓ ∅\) → [^()]*\(─ ↺\) → [^()]*\(↑ ∅\) → [^()]*′[^()]*\(─ ↻\) → [^()]*\(↓ ∅\)/)
+    }
+    assert.ok(lines.at(-1)!.endsWith(halt + ' → ∅'))
+  }
+})
+
+test('gauge offsets reserve the full orbit and keep each visible separator consecutive', () => {
+  let axes = {}
+  for (const [path, count] of [
+    [kernel, 3], ['StandardModel/Bosons.lean', 3],
+    ['StandardModel/Fermions.lean', 3], ['StandardModel/Hadrons.lean', 9],
+  ] as const) {
+    const { body, offset } = splitPreamble(read(path))
+    assert.doesNotMatch(body, /̄|γ′/)
+    axes = indexSource(body, axes)
+    const { blocks } = parseSource(body, 'forward', axes)
+    const sharedStatic = path === 'StandardModel/Fermions.lean' || path === 'StandardModel/Hadrons.lean'
+    const hasVariants = path === 'StandardModel/Bosons.lean'
+    if (hasVariants) {
+      assert.deepEqual(blocks.filter(b => b.name === 'Color').map(b => b.rows.length), [3, 3, 3, 1, 3, 3, 3])
+      assert.deepEqual(blocks.filter(b => b.name === 'Spin').map(b => b.rows.length), [3, 3, 1])
+    } else {
+      assert.deepEqual(blocks.map(b => b.rows.length), [...Array(sharedStatic ? 2 * count : count).fill(3), 1])
+    }
+    const stride = 5 // header + explicit rows + separator
+    for (const mode of ['forward', 'static', 'backward'] as const) {
+      const reference = parseSource(body, mode, axes)
+      for (const gauge of [0, 1, 2] as const) {
+        const { html, lineNumbers, lineCount } = parseSource(body, mode, axes, gauge, offset)
+        if (hasVariants) {
+          assert.equal(html.slice(html.indexOf('\u200b')), reference.html.slice(reference.html.indexOf('\u200b')))
+        } else {
+          assert.equal(html, reference.html)
+        }
+        const frozen = mode === 'static'
+        const visible = frozen && sharedStatic ? [count - 1] : Array.from({ length: count }, (_, i) => i)
+        const shift = frozen ? 3 * stride : (mode === 'backward' ? 3 * stride + 3 : 0) + gauge * stride
+        assert.equal(lineCount, lineNumbers.length)
+        assert.deepEqual(lineNumbers, visible.flatMap(i => Array.from({ length: frozen ? 3 : stride },
+          (_, j) => offset + 1 + i * (6 * stride + 3) + shift + j)))
+        assert.equal(html.match(/data-header/g)?.length, visible.length)
+        assert.equal(html.match(/data-loop-row="first"/g)?.length ?? 0, frozen ? 0 : count)
+        assert.equal(html.match(/data-loop-row="last"/g)?.length ?? 0, frozen ? 0 : count)
+        const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ')
+        if (!sharedStatic && frozen) {
+          assert.match(text, /with ─ and ∅ as (Zero and 0|Higgs and H)/)
+          assert.doesNotMatch(text, /[↑↓↻↺]/)
+        } else if (!sharedStatic && mode === 'backward') {
+          const crossing = path === kernel ? 'Iota and ι' : 'ZBoson and Z'
+          assert.ok(text.includes('or ─ and ↺ as ' + crossing + ' and ↑ and ∅ as '), text)
+          assert.match(text, /with ↓ and ∅ as (Pi and π|WBoson and W)/)
+          assert.match(text, /and ↑ and ∅ as (Tau and τ|Gluon and g)/)
+        }
+      }
+    }
+    for (const block of blocks.filter(b => b.rows.length > 1)) {
+      const rotated = rotateLoop(body, block.line, 1)
+      assert.notEqual(rotated, body)
+      assert.equal(rotateLoop(rotated, block.line, 2), body)
+    }
+  }
+})
+
+test('nested companion triples retain the exact selected source order through rotation', () => {
+  const compact = (text: string) => text.trim().replace(/\s+/g, ' ')
+  for (const file of ['Fermions', 'Hadrons']) {
+    const { body } = splitPreamble(read('StandardModel/' + file + '.lean'))
+    const { blocks } = parseSource(body)
+    for (const mode of ['forward', 'backward'] as const) {
+      const selected = blocks.slice(0, -1).filter((_, i) => i % 2 === (mode === 'forward' ? 0 : 1))
+      for (const delta of [0, 1, -1]) {
+        const source = selected.reduce((code, b) => rotateLoop(code, b.line, delta), body)
+        const lines = source.split('\n')
+        const { html, sourceLines } = parseSource(source, mode)
+        const groups = html.replace(/<[^>]+>/g, '').split('\u200b').filter(Boolean).map(compact)
+        assert.deepEqual(groups, selected.map(b => compact(lines.slice(b.line - 1, b.line + 3).join(' '))))
+        assert.deepEqual(selected.map((_, i) => sourceLines[i * 5]), selected.map(b => b.line))
+      }
+    }
+  }
+})
+
+test('each source variant displays its own rows, labels and rotation target exactly once', () => {
+  const { body } = splitPreamble(read('StandardModel/Bosons.lean'))
+  const names = [
+    'Red', 'White', 'Blue', 'Green', 'Gray', 'Cyan', 'Black', 'Yellow', 'Magenta',
+    'Color', 'Spin', 'Gluon', 'Photon', 'WBoson', 'ZBoson', 'Higgs', 'g', 'γ', 'W', 'Z', 'H',
+  ]
+  const rename = (source: string) => source.replace(/[^\s]+/g, word =>
+    names.includes(word) ? 'Alias' + names.indexOf(word) : word)
+  const compact = (text: string) => text.trim().replace(/\s+/g, ' ')
+  for (const source of [body, rename(body)]) {
+    const { blocks } = parseSource(source)
+    const lines = source.split('\n')
+    const isReal = source === body
+    for (const [mode, palettes] of [
+      ['forward', ['Red White Blue', 'Green White Red', 'Blue White Green']],
+      ['static', ['Gray', 'Gray', 'Gray']],
+      ['backward', ['Cyan Black Yellow', 'Magenta Black Cyan', 'Yellow Black Magenta']],
+    ] as const) {
+      const fixed = mode === 'static'
+      const colorGlyphs = fixed ? ['─'] : mode === 'forward' ? ['↑', '─', '↓'] : ['↓', '─', '↑']
+      for (const gauge of [0, 1, 2] as const) {
+        const color = blocks[fixed ? 3 : mode === 'forward' ? gauge : 4 + gauge]
+        const spin = blocks[mode === 'forward' ? 8 : fixed ? 10 : 9]
+        const words = isReal ? palettes[gauge] : rename(palettes[gauge])
+        assert.deepEqual(color.rows.map(r => r.left), words.split(' '))
+        assert.deepEqual(color.rows.map(r => r.right), colorGlyphs)
+        const { html, sourceLines } = parseSource(source, mode, {}, gauge)
+        const groups = html.replace(/<[^>]+>/g, '').split('\u200b').filter(Boolean).map(compact)
+        assert.equal(groups.length, 3)
+        for (const [index, block] of [[0, color], [2, spin]] as const) {
+          const length = block.rows.length + 1
+          const start = index * (length + 1)
+          const selected = Array.from({ length }, (_, i) => block.line + i)
+          assert.deepEqual(sourceLines.slice(start, start + length), selected)
+          assert.equal(groups[index], compact(selected.map(n => lines[n - 1]).join(' ')))
+          assert.ok(html.includes(`data-block="${block.line}" data-header`))
+          if (!fixed) {
+            const rotated = rotateLoop(source, block.line, 1)
+            const view = parseSource(rotated, mode, {}, gauge)
+            assert.equal(view.sourceLines[start], block.line)
+            const moved = view.html.replace(/<[^>]+>/g, '').split('\u200b').map(compact)
+            assert.equal(moved[index], compact(selected.map(n => rotated.split('\n')[n - 1]).join(' ')))
+          }
+        }
+      }
+    }
+  }
+})
+
+test('each Color view checks its source aliases against the kernel selectors', async () => {
+  const { preamble, body } = splitPreamble(read('StandardModel/Bosons.lean'))
+  const { blocks } = parseSource(body)
+  const lines = body.split('\n')
+  const selectors = new Map([['↑', 'N.positive'], ['─', 'N.neutral'], ['↓', '(N.Counter N.positive)']])
+  const scopes = ['Color', 'Color.forward1', 'Color.forward2', 'Color.static',
+    'Color.backward0', 'Color.backward1', 'Color.backward2']
+  const imported: string[] = ['prelude', 'import StandardModel.Bosons', '']
+  for (const [i, block] of blocks.filter(b => b.name === 'Color').entries()) {
+    const source = lines.slice(block.line - 1, block.rows.at(-1)!.line).join('\n')
+    const witnesses = block.rows.map(({ left, right }) => [
+      `private function check${left} : N.Product (N.Product c¹) :=`,
+      `    N.closed c¹ Color.${left} ${selectors.get(right)} (N.refl c¹ Color.${left}) (N.Product c¹)`,
+      '      (fun (x : c¹) => fun (_ : c¹) => fun (k : N.Product c¹) => k x)',
+    ].join('\n'))
+    verified(await api<VerifyResult>('verify', { code: preamble + source + '\n\n' + witnesses.join('\n') + '\n' }))
+    imported.push(...witnesses.map(term => term.replace('check', 'check' + i).replaceAll('Color.', scopes[i] + '.')))
+  }
+  verified(await api<VerifyResult>('verify', { code: imported.join('\n') + '\n' }))
+})
+
+test('the backward crossing has its own checked alias distinct from Photon', async () => {
+  const code = [
+    'prelude', 'import StandardModel.Bosons', '',
+    'private function checkZ : N.Product (N.Product σ₁¹) :=',
+    '    N.closed σ₁¹ ZBoson Z (N.refl σ₁¹ Z) (N.Product σ₁¹)',
+    '      (fun (x : σ₁¹) => fun (_ : σ₁¹) => fun (k : N.Product σ₁¹) => k x)', '',
+  ].join('\n')
+  verified(await api<VerifyResult>('verify', { code }))
+  assert.equal((await api<VerifyResult>('verify', { code: code.replace('ZBoson', 'Photon') })).leanOk, false)
 })
 
 test('all three color gauges rotate forward and anti colors in lockstep', () => {
@@ -113,17 +497,20 @@ test('all three color gauges rotate forward and anti colors in lockstep', () => 
   }
 })
 
-test('N/Primes SSR has breadcrumb menus, file-wide symmetry and no manual run controls or footer', async () => {
-  const response = await fetch(url + '/N/Primes')
+async function assertViewer(path: string) {
+  const response = await fetch(url + '/' + path.replace(/\.lean$/, ''))
   assert.equal(response.status, 200)
   const html = await response.text()
   assert.match(html, /N Studio/)
   assert.match(html, /n\.svg/)
-  const textarea = html.match(/<textarea[^>]*id="code"[^>]*>([^]*?)<\/textarea>/i)
-  assert.ok(textarea)
-  assert.match(textarea[0], /readonly/i)
-  assert.equal(textarea[1], splitPreamble(read(kernel)).body)
-  assert.match(html, /id="ink"/)
+  const visible = html.replace(/<script\b[^]*?<\/script>/gi, '')
+  assert.doesNotMatch(visible, /<textarea\b|contenteditable="true"|aria-autocomplete|symbol-completions/i)
+  assert.doesNotMatch(visible, /New Scratch|Unsaved changes|Insert symbols|Search symbols|All math symbols/)
+  assert.doesNotMatch(visible, /id="(?:new|newname|save|dock|symbol-search|symbol-grid)"|lucide-lock|>Save</i)
+  const ink = visible.match(/<code\b[^>]*id="ink"[^>]*>([^]*?)<\/code>/)?.[1]
+  assert.match(visible, /aria-label="Source viewer"/)
+  assert.ok(ink)
+  assert.equal(ink, parseSource(splitPreamble(read(path)).body).html)
   const header = html.match(/<header\b[^]*?<\/header>/)?.[0]
   assert.ok(header)
   assert.match(header, /data-slot="breadcrumb"/)
@@ -142,10 +529,15 @@ test('N/Primes SSR has breadcrumb menus, file-wide symmetry and no manual run co
   assert.equal(html.match(/data-loop-row="last"/g)?.length, 3)
   assert.match(html, /<section id="workspace" data-color-gauge="0" data-time="forward" data-anti="false"/)
   assert.match(html, /data-prism/)
-  const frozen = parseSource(splitPreamble(read(kernel)).body, 'static').html.replace(/<[^>]+>/g, '')
+  const frozen = parseSource(splitPreamble(read(path)).body, 'static').html.replace(/<[^>]+>/g, '')
   assert.doesNotMatch(frozen, /[↑↓↻↺]/)
   assert.match(frozen, /─/)
   assert.match(frozen, /∅/)
+}
+
+test('read-only SSR keeps navigation, gauge, time and source without editing controls', async () => {
+  await assertViewer(kernel)
+  await assertViewer('StandardModel/Bosons.lean')
 })
 
 test('host, origin and path jail reject untrusted reads and writes', async () => {
@@ -173,7 +565,7 @@ test('format aligns columns and preserves the preamble', async () => {
   const result = await api<FormatResponse>('format', { code })
   assert.equal(result.ok, true)
   assert.equal(result.code, header + 'dynamize Wave as  σ\n    loop    ↑ and ↻ as cos\n    then    ─ and ↻ as sin\n    loop    ↑ and ↻ as cos\n')
-  for (const path of expected) {
+  for (const path of domainFiles()) {
     const source = read(path)
     const formatted = await api<FormatResponse>('format', { code: source, path })
     assert.equal(formatted.code, formatNSource(source))
@@ -181,7 +573,7 @@ test('format aligns columns and preserves the preamble', async () => {
   }
 })
 
-test('new single-orbit scratch verifies with zero axioms, saves, rejects stale writes and symlinks', async t => {
+test('new scratch with a moving and static trace verifies, saves and rejects stale writes and symlinks', async t => {
   const name = 'Test' + randomUUID().replaceAll('-', '')
   const path = 'Studio/scratch/' + name + '.lean'
   const link = 'Studio/scratch/Link' + name + '.lean'
@@ -190,7 +582,9 @@ test('new single-orbit scratch verifies with zero axioms, saves, rejects stale w
   })
   const created = await api<FileDocument>('new', { name })
   assert.equal(created.path, path)
-  assert.equal(created.content.match(/^dynamize Wave/gm)?.length, 1)
+  assert.equal(created.content.match(/^dynamize θ¹ +and ε₁ +as Wave +and σ₁¹$/gm)?.length, 2)
+  assert.match(created.content, /with ─ +and ∅ +as Rest +and ρ/)
+  assert.deepEqual(parseSource(created.content).blocks.map(b => b.rows.length), [3, 1])
   assert.match(created.content, /^prelude\nimport N.Primes\n/)
   verified(await api<VerifyResult>('verify', { code: created.content, path }))
   assert.ok((await api<FileEntry[]>('files')).some(f => f.path === path))
@@ -205,8 +599,8 @@ test('new single-orbit scratch verifies with zero axioms, saves, rejects stale w
 })
 
 test('single axis and single trace verify concurrently without duplicate anti blocks', async () => {
-  const axis = 'prelude\nimport N.Primes\n\ndynamize Direction as δ\n    loop High as ↑\n    then Mid as ─\n    then Low as ↓\n    then Mid as ─\n    loop High as ↑\n'
-  const trace = read('Langlands/Trigonometry.lean').split(/\n\n(?=dynamize Wave|structure Circle)/).slice(0, 2).join('\n\n') + '\n'
+  const axis = 'prelude\nimport N.Primes\n\ndynamize Direction as δ¹\n    loop High as ↑\n    then Mid as ─\n    then Low as ↓\n    then Mid as ─\n    loop High as ↑\n'
+  const trace = 'prelude\nimport N.Primes\n\ndynamize θ¹ and ε₁ as Wave as ω₁¹\n    loop ↑ and ∅ as a\n    then ─ and ↻ as b\n    then ↓ and ∅ as c\n    loop ↑ and ∅ as a\n'
   assert.equal(trace.match(/^dynamize /gm)?.length, 1)
   const results = await Promise.all([axis, trace].map(code => api<VerifyResult>('verify', { code })))
   results.forEach(verified)
@@ -218,32 +612,30 @@ test('axis rotation moves each branch with its symbol, preserving alignment and 
     const lines = code.split('\n')
     const header = lines.findIndex(line => line.startsWith('dynamize ' + name)) + 1
     assert.ok(header > 0)
-    const [first, second, third, fourth] = lines.slice(header, header + 4)
-    const endpoint = second.replace('then', 'loop')
-    lines.splice(header, 5, endpoint, third, fourth, first.replace('loop', 'then'), endpoint)
+    const [first, second, third] = lines.slice(header, header + 3)
+    lines.splice(header, 3, second.replace('      or', '    with'), third.replace('     and', '      or'),
+      first.replace('    with', '     and'))
     const rotated = rotateLoop(code, header, 1)
     assert.equal(rotated, lines.join('\n'))
     assert.equal(rotateLoop(rotated, header, -1), code)
   }
 })
 
-test('quadrature rotation keeps π on its state and restores both loop endpoints after a full turn', () => {
+test('quadrature rotation keeps π on its state and preserves the adjacent equilibrium', () => {
   const code = read(kernel)
   const lines = code.split('\n')
-  const header = lines.findIndex(line => line.startsWith('dynamize θ and ε as Prime as ℙ')) + 1
+  const header = lines.findIndex(line => line.startsWith('dynamize θ¹ and ε₁ as Prime and ℙ₁¹')) + 1
   assert.ok(header > 0)
   lines.splice(
     header,
-    5,
-    '    loop ─ and ↻ as Iota  as ι',
-    '    then ↓ and ∅ as Pi    as π',
-    '    then ─ and ↺ as Iota  as ι',
-    '    then ↑ and ∅ as Tau   as τ',
-    '    loop ─ and ↻ as Iota  as ι',
+    3,
+    lines[header + 1].replace('      or', '    with'),
+    lines[header + 2].replace('     and', '      or'),
+    lines[header].replace('    with', '     and'),
   )
   let rotated = rotateLoop(code, header, 1)
   assert.equal(rotated, lines.join('\n'))
-  for (let i = 0; i < 3; i++) rotated = rotateLoop(rotated, header, 1)
+  for (let i = 0; i < 2; i++) rotated = rotateLoop(rotated, header, 1)
   assert.equal(rotated, code)
   const annotated = 'dynamize Ring as ρ\r\n    loop ↑ and ↻ as a -- first\r\n    then ↓ and ↺ as b\r\n    loop ↑ and ↻ as a -- closed'
   const turn = rotateLoop(annotated, 1, -1)
@@ -261,31 +653,163 @@ test('rotation ignores unclosed loops, non-loop blocks and non-header lines', ()
   for (const line of [0, 2, 5]) assert.equal(rotateLoop(closed, line, 1), closed)
 })
 
-test('Lean audits a rotated axis and both quarter turns of Prime with zero axioms', async () => {
-  const axis = 'dynamize Direction as δ\n    loop High as ↑\n    then Mid as ─\n    then Low as ↓\n    then Mid as ─\n    loop High as ↑\n'
+test('Lean audits a rotated axis and both other openings of Prime with zero axioms', async () => {
+  const axis = 'dynamize Direction as δ¹\n    loop High as ↑\n    then Mid as ─\n    then Low as ↓\n    then Mid as ─\n    loop High as ↑\n'
   // Mid occurs twice, so start the axis at the opposite pole.
   const opposite = rotateLoop(rotateLoop(axis, 1, 1), 1, 1)
   assert.match(opposite, /loop Low as ↓/)
   verified(await api<VerifyResult>('verify', { code: 'prelude\nimport N.Primes\n\n' + opposite }))
   const kernelSource = read(kernel)
-  const prime = kernelSource.slice(kernelSource.indexOf('dynamize θ and ε as Prime as ℙ'))
+  const prime = kernelSource.slice(kernelSource.indexOf('dynamize θ¹ and ε₁ as Prime and ℙ₁¹'))
   for (const delta of [1, -1]) {
     const trace = rotateLoop(prime, 1, delta)
-    assert.equal(trace.split('\n')[1], delta === 1 ? '    loop ─ and ↻ as Iota  as ι' : '    loop ─ and ↺ as Iota  as ι')
-    // A namespace avoids redeclaring the imported π in the root scope.
-    const code = ['prelude', 'import N.Primes', '', 'namespace Rotated', trace, 'end Rotated', ''].join('\n')
-    verified(await api<VerifyResult>('verify', { code }))
+    assert.equal(trace.split('\n')[1].trim().replace(/\s+/g, ' '),
+      delta === 1 ? 'with ─ and ↻ as Iota and ι' : 'with ↓ and ∅ as Pi and π')
+    const code = kernelSource.replace(prime, trace)
+    const result = await api<VerifyResult>('run', { code })
+    verified(result)
+    assert.equal(result.runOk, true, result.compileError || result.stderr)
   }
 })
 
-test('rank mismatch and malformed indices produce Lean diagnostics', async () => {
-  for (const [alias, expected] of [['γ₁¹', "Expected 'γ₂²'"], ['γ²₂', 'write time subscripts before'], ['γ₀²', 'zero rank index is forbidden']]) {
-    const code = 'prelude\nimport StandardModel.Spin\n\nstructure Photon as ' + alias + ' with σ and σ\n'
+test('a reflected quadrature derives the other crossing without a manual label', async () => {
+  const code = [
+    'prelude', 'import N.Primes', '',
+    'dynamize θ¹ and ε₁ as Mirror and M₁¹',
+    '    with ↑ and ∅ as First and a',
+    '      or ─ and ↺ as Second and b',
+    '     and ↓ and ∅ as Third and c', '',
+    'dynamize θ¹ and ε₁ as Mirror and M₁¹',
+    '    with ─ and ∅ as Rest and r', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('run', { code })
+  verified(result)
+  assert.deepEqual(result.diagnostics, [])
+  assert.equal(result.runOk, true, result.compileError || result.stderr)
+  assert.match(result.stdout!, /a\(↑ ∅\) → b\(─ ↺\) → c\(↓ ∅\) → b′\(─ ↻\) → a\(↑ ∅\) → closed/)
+})
+
+test('all concise cycles omit the return and reject malformed triples', async () => {
+  const elementary = 'prelude\nimport N.Primes\n\ndynamize θ¹ and ε₁ as Ring and R₁¹\n'
+  const nested = 'prelude\nimport StandardModel.Bosons\n\ndynamize σ₁¹ and σ₁¹ as Pair and P₂²\n'
+  for (const [code, message] of [
+    [elementary + '    loop ↑ and ∅\n    then ─ and ↻\n    then ↓ and ∅\n    then ─ and ↺\n    loop ↑ and ∅\n', 'redundant return row'],
+    [elementary + '    with ↑ and ∅\n      or ─ and ↻\n      or ↓ and ∅\n     and ─ and ↺\n', 'redundant return row'],
+    [elementary + '    with ↑ and ∅ as a\n      or ─ and ↻ as b\n      or ↓ and ∅ as c\n     and ─ and ↺ as b\n', 'redundant return row'],
+    [elementary + '    with ↑ and ∅\n      or ↑ and ∅\n     and ↓ and ∅\n', 'invalid three-row'],
+    [elementary + '    with ─ and ↻\n      or ↓ and ↻\n     and ─ and ↻\n', 'invalid three-row'],
+    [elementary + '    with ↑ and ∅\n      or ─ and ↻\n      or ↓ and ∅\n', 'finish a moving'],
+    [nested + '    with g and γ\n      or γ and W\n      or W and Z\n     and Z and g\n', 'redundant return row'],
+  ]) {
+    const result = await api<VerifyResult>('verify', { code })
+    assert.equal(result.leanOk, false)
+    assert.ok(result.diagnostics.some(d => d.message.includes(message)), JSON.stringify(result.diagnostics))
+  }
+})
+
+test('a rotated fixed direction retains its phase at a neutral opening', async () => {
+  const code = [
+    'prelude', 'import N.Primes', '',
+    'dynamize θ¹ and ε₁ as Pendulum and R₁¹',
+    '    with ─ and ↺ as a',
+    '      or ↓ and ↺ as b',
+    '     and ↑ and ↺ as c', '',
+    'dynamize θ¹ and ε₁ as Pendulum and R₁¹',
+    '    with ─ and ∅ as Rest and r', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('run', { code })
+  verified(result)
+  assert.equal(result.runOk, true, result.compileError || result.stderr)
+  assert.match(result.stdout!, /a\(─ ↺\) → b\(↓ ↺\) → a′\(─ ↺\) → c\(↑ ↺\) → a\(─ ↺\) → closed/)
+})
+
+test('a derived crossing is a checked term and has no independent pole alias', async () => {
+  const header = 'prelude\nimport N.Primes\n\n'
+  const code = header + [
+    'private function crossing : ℙ₁¹ := Iota′',
+    'private function checked : N.Product (N.Product ℙ₁¹) :=',
+    '    N.closed ℙ₁¹ crossing ι′ (N.refl ℙ₁¹ ι′) (N.Product ℙ₁¹)',
+    '      (fun (x : ℙ₁¹) => fun (_ : ℙ₁¹) => fun (k : N.Product ℙ₁¹) => k x)', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('verify', { code })
+  verified(result)
+  assert.deepEqual(result.diagnostics, [])
+  assert.equal((await api<VerifyResult>('verify', { code: code.replace('Iota′', 'Iota') })).leanOk, false)
+  assert.equal((await api<VerifyResult>('verify', { code: code.replace('Iota′', 'Tau′') })).leanOk, false)
+})
+
+test('removed syntax, duplicate pole aliases, and malformed indices produce Lean diagnostics', async () => {
+  for (const [code, expected] of [
+    ['prelude\nimport StandardModel.Bosons\n\nstructure Legacy as ℋ with c and χ\n', '`structure` has been removed'],
+    ['prelude\nimport StandardModel.Bosons\n\ndynamize c¹ and χ₁ as Bad as β\n    loop ↑ and ∅ as Same as s\n    then ─ and ↻ as Cross as x\n    then ↓ and ∅ as Same as s\n    loop ↑ and ∅ as Same as s\n', 'duplicate row alias'],
+    ['prelude\nimport StandardModel.Bosons\n\ndynamize c¹ and χ₁ as Bad as γ²₂\n    loop ─ and ∅ as H\n    loop ─ and ∅ as H\n', 'write time subscripts before'],
+    ['prelude\nimport StandardModel.Bosons\n\ndynamize c¹ and χ₁ as Bad as γ₀²\n    loop ─ and ∅ as H\n    loop ─ and ∅ as H\n', 'zero rank index is forbidden'],
+  ]) {
     const result = await api<VerifyResult>('verify', { code })
     assert.equal(result.ok, false)
     assert.equal(result.leanOk, false)
-    assert.ok(result.diagnostics[0].message.includes(expected), JSON.stringify(result.diagnostics))
+    assert.ok(result.diagnostics.some(d => d.message.includes(expected)), JSON.stringify(result.diagnostics))
   }
+})
+
+test('bare tensor headers warn once each and still verify without axioms', async () => {
+  const code = [
+    'prelude', 'import N.Primes', '',
+    'dynamize Gain as R', '    with High as ↑', '      or Middle as ─', '     and Low as ↓', '',
+    'dynamize R and ε₁ as Signal and S', '    with ↑ and ∅', '      or ─ and ↻', '     and ↓ and ∅', '',
+    'dynamize R and ε₁ as Signal and S', '    with ─ and ∅', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('verify', { code })
+  verified(result)
+  assert.deepEqual(result.diagnostics.map(d => d.line), [4, 9, 14])
+  for (const d of result.diagnostics) {
+    assert.equal(d.severity, 'warning')
+    assert.match(d.message, /missing explicit tensor rank/)
+  }
+})
+
+test('the kernel rejects wrong axis and product ranks, including imported tensor products', async () => {
+  for (const [source, correct, wrong] of [
+    ['dynamize Gain as R¹\n    with High as ↑\n      or Center as ─\n     and Low as ↓', 'R¹', 'R₁'],
+    ['dynamize Pause as R₁\n    with Still as ∅', 'R₁', 'R¹'],
+    ['dynamize θ¹ and ε₁ as Signal and S₁¹\n    with ─ and ∅', 'S₁¹', 'S₂¹'],
+    ['dynamize ψ₂² and ψ₂² as Composite and C₄⁴\n    with v and v', 'C₄⁴', 'C₂²'],
+  ]) {
+    const code = 'prelude\nimport StandardModel.Fermions\n\n' + source + '\n'
+    verified(await api<VerifyResult>('verify', { code }))
+    const failed = await api<VerifyResult>('verify', { code: code.replace(correct, wrong) })
+    assert.equal(failed.lintOk, true)
+    assert.equal(failed.leanOk, false)
+    assert.ok(failed.diagnostics.some(d => d.severity === 'error' && /rank mismatch/.test(d.message)),
+      JSON.stringify(failed.diagnostics))
+  }
+})
+
+test('dynamize rejects layout-only products with previously valid field types', async () => {
+  const code = [
+    'prelude', 'import N.Primes', '',
+    'dynamize Tensor as 𝒯²', '    with First as θ¹', '     and Second as θ¹', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('verify', { code })
+  assert.equal(result.ok, false)
+  assert.equal(result.leanOk, false)
+  assert.ok(result.diagnostics.some(d => d.severity === 'error' && d.line >= 4))
+})
+
+test('imported carriers and ranked aliases expose compiled cyclic tensors without axioms', async () => {
+  const code = [
+    'prelude', 'import StandardModel.Hadrons', 'import Langlands.Tensors', '',
+    'private function axisDescriptor : N.CyclicTensor Polarity := θ¹.exportCyclicTensor',
+    'private function pairDescriptor : N.CyclicTensor Prime := Prime.exportCyclicTensor',
+    'private function symbolDescriptor : N.CyclicTensor Prime := ℙ₁¹.exportCyclicTensor',
+    'private function spinDescriptor : N.CyclicTensor Spin := Spin.exportCyclicTensor',
+    'private function fermionDescriptor : N.CyclicTensor Fermion := Fermion.exportCyclicTensor',
+    'private function hadronDescriptor : N.CyclicTensor Hadron := Hadron.exportCyclicTensor',
+    'private function metricDescriptor : N.CyclicTensor Metric := Metric.exportCyclicTensor', '',
+  ].join('\n')
+  const result = await api<VerifyResult>('verify', { code })
+  verified(result)
+  assert.deepEqual(result.diagnostics, [])
 })
 
 test('lint and Lean failures prevent native execution and report source locations', async () => {
@@ -314,37 +838,14 @@ test('native C11 run returns source, stdout and exit status', async () => {
   assert.equal(result.rawStdout?.trimEnd(), 'Hello world')
 })
 
-test('tag completion ranks exact words first and replaces only the trigger', () => {
-  const examples = {
-    theta: 'θ', epsilon: 'ε', prime: 'ℙ', pi: 'π', up: '↑', down: '↓', neutral: '─',
-    cw: '↻', ccw: '↺', empty: '∅', sigma: 'σ', gamma: 'γ', hbar: 'ℏ', overbar: '\u0304',
-  }
-  for (const [word, value] of Object.entries(examples)) {
-    const prefix = '𝒯 as '
-    const match = symbolCompletion(prefix + word + ' -- end', prefix.length + word.length)
-    assert.ok(match, word)
-    assert.equal(match.start, prefix.length)
-    assert.equal(match.end, prefix.length + word.length)
-    assert.equal(match.options[0].value ?? match.options[0].label, value)
-  }
-  for (const group of SYMBOL_GROUPS) for (const item of group.items) {
-    for (const word of item.tags.split(' ')) {
-      const match = symbolCompletion(word, word.length)
-      assert.ok(match?.options.some(o => o.label === item.label), word + ' ' + item.label)
-    }
-  }
-  assert.equal(symbolCompletion('the', 3)?.options[0].label, 'θ')
-  assert.equal(symbolCompletion('theorem', 3), null)
-  assert.equal(symbolCompletion('foo_theta', 9), null)
-})
-
-test('standalone prime trace couples both axes and its aliases in both views', () => {
+test('a carrier needs axis evidence and its paired states use plain pools', () => {
   const code = 'dynamize Prime as ℙ\n    loop ↑ and ↻ as π\n    then ─ and ↻\n    loop ↑ and ↻ as π'
   for (const anti of [false, true]) {
     const { html } = parseSource(code, anti)
     assert.doesNotMatch(html, anti ? /aura-fwd/ : /aura-anti/)
-    assert.deepEqual([...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['ℙ', 'π', 'π'])
-    assert.match(parseSource('dynamize Prime as ℙ', anti).html, /data-prism/)
+    assert.deepEqual([...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['ℙ'])
+    assert.equal(html.match(/class="sym sym-state"/g)?.length, 2)
+    assert.doesNotMatch(parseSource('dynamize Prime as ℙ', anti).html, /data-prism/)
   }
 })
 
@@ -359,7 +860,8 @@ test('a trace with explicit input axes mints only the new type and keeps each in
     assert.equal(blocks.at(-1)?.name, 'Prime')
     assert.equal(blocks.at(-1)?.symbol, 'ℙ')
     assert.ok(html.replace(/<[^>]*>/g, '').includes('dynamize θ and ε as Prime as ℙ'))
-    assert.deepEqual([...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['ℙ', 'π'])
+    assert.deepEqual([...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['ℙ'])
+    assert.match(html, /--state-poles:[^"]+">π</)
   }
 })
 
@@ -379,11 +881,12 @@ test('file-wide symmetry flips directions, auras and coupled states without rena
   assert.doesNotMatch(original.html, /aura-anti/)
   assert.match(plain, /structure Grove as κ with Oak as α and Elm as β/)
   assert.match(plain, /dynamize Grove as κ loop ↓ and ↺ as τ/)
-  assert.equal(flipped.html.match(/aura-anti" data-prism/g)?.length, 4)
-  assert.equal(original.html.match(/aura-fwd" data-prism/g)?.length, 4)
+  assert.equal(flipped.html.match(/aura-anti" data-prism/g)?.length, 2)
+  assert.equal(original.html.match(/aura-fwd" data-prism/g)?.length, 2)
   for (const { html } of [original, flipped]) {
     const prisms = [...html.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)]
-    assert.deepEqual(prisms.map(match => match[1]), ['κ', 'κ', 'τ', 'τ'])
+    assert.deepEqual(prisms.map(match => match[1]), ['κ', 'κ'])
+    assert.equal(html.match(/class="sym sym-state"/g)?.length, 2)
   }
   assert.deepEqual(original.blocks, flipped.blocks)
   assert.equal(parseSource(code).html, original.html)
@@ -391,7 +894,7 @@ test('file-wide symmetry flips directions, auras and coupled states without rena
   assert.equal(parseSource(comment, true).html.replace(/<[^>]*>/g, ''), comment)
 })
 
-test('real dual names and RGB/CMY/Gray gauge palettes swap truthfully across time and gauge', () => {
+test('time selects declared states and changing gauge preserves unrelated identifiers', () => {
   const primes = [
     'dynamize Polarity   as θ',
     '    loop Positivity as ↑',
@@ -421,14 +924,17 @@ test('real dual names and RGB/CMY/Gray gauge palettes swap truthfully across tim
   assert.match(pBack, /then Clockwise\s+as ↻/)
   assert.match(pBack, /loop ↓ and ∅ as Pi\s+as π/)
   assert.match(pBack, /then ↑ and ∅ as Tau\s+as τ/)
-  const pStatic = parseSource(primes, 'static').html.replace(/<[^>]*>/g, '')
-  assert.match(pStatic, /loop Neutrality as ─/)
-  assert.doesNotMatch(pStatic, /Positivity|Negativity/)
-  assert.match(pStatic, /loop Staticwise as ∅/)
-  assert.doesNotMatch(pStatic, /Clockwise|Counter-clockwise/)
+  const pStatic = parseSource(primes, 'static')
+  const pStaticText = pStatic.html.replace(/<[^>]*>/g, '')
+  assert.match(pStaticText, /loop Neutrality as ─\s+loop Neutrality as ─/)
+  assert.doesNotMatch(pStaticText, /then |Positivity|Negativity/)
+  assert.match(pStaticText, /loop Staticwise as ∅\s+loop Staticwise as ∅/)
+  assert.doesNotMatch(pStaticText, /Clockwise|Counter-clockwise/)
+  assert.match(pStaticText, /loop ─ and ∅\s+loop ─ and ∅/)
+  assert.equal(pStatic.lineCount, 11)
 
-  const spin = [
-    'dynamize Color as c',
+  const beam = [
+    'dynamize Shade as c',
     '    loop Red   as ↑',
     '    then White as ─',
     '    then Blue  as ↓',
@@ -442,44 +948,74 @@ test('real dual names and RGB/CMY/Gray gauge palettes swap truthfully across tim
     '    then Zero         as ∅',
     '    loop Right-handed as ↻',
     '',
-    'dynamize c and χ as Spin  as σ',
+    'dynamize c and χ as Beam  as σ',
     '    loop ↑ and ∅ as Red   as r',
     '    then ─ and ↻ as Green as g',
     '    then ↓ and ∅ as Blue  as b',
     '    then ─ and ↺ as White as w',
     '    loop ↑ and ∅ as Red   as r',
   ].join('\n')
-  const sGreen = parseSource(spin, 'forward', {}, 1).html.replace(/<[^>]*>/g, '')
-  assert.match(sGreen, /loop Green as ↑/)
-  assert.match(sGreen, /then White as ─/)
-  assert.match(sGreen, /then Red\s+as ↓/)
-  assert.match(sGreen, /loop ↑ and ∅ as Green as g/)
-  assert.match(sGreen, /then ─ and ↻ as Blue\s+as b/)
-  assert.match(sGreen, /then ↓ and ∅ as Red\s+as r/)
-  const sBackHtml = parseSource(spin, 'backward', {}, 0).html
+  for (const mode of ['forward', 'backward', 'static'] as const) {
+    for (const gauge of [1, 2] as const) {
+      assert.equal(parseSource(beam, mode, {}, gauge).html, parseSource(beam, mode).html)
+    }
+  }
+  const sBackHtml = parseSource(beam, 'backward', {}, 0).html
   const sBack = sBackHtml.replace(/<[^>]*>/g, '')
   assert.deepEqual([...sBackHtml.matchAll(/data-prism><span class="sym [^"]+">([^<]+)</g)].map(m => m[1]), ['σ'])
-  assert.match(sBack, /loop Cyan\s+as ↓/)
-  assert.match(sBack, /then Black\s+as ─/)
-  assert.match(sBack, /then Yellow as ↑/)
+  assert.match(sBack, /loop Blue\s+as ↓/)
+  assert.match(sBack, /then White\s+as ─/)
+  assert.match(sBack, /then Red\s+as ↑/)
   assert.match(sBack, /loop Left-handed\s+as ↺/)
-  assert.match(sBack, /loop ↓ and ∅ as Cyan\s+as c/)
-  assert.match(sBack, /then ─ and ↺ as Magenta as m/)
-  assert.match(sBack, /then ↑ and ∅ as Yellow\s+as y/)
-  assert.match(sBack, /then ─ and ↻ as Black\s+as k/)
-  const sStatic = parseSource(spin, 'static', {}, 2).html.replace(/<[^>]*>/g, '')
-  assert.match(sStatic, /loop Gray\s+as ─/)
-  assert.match(sStatic, /loop Zero\s+as ∅/)
-  assert.match(sStatic, /loop ─ and ∅ as Gray as g/)
+  assert.match(sBack, /loop ↓ and ∅ as Blue\s+as b/)
+  assert.match(sBack, /then ─ and ↺ as White\s+as w/)
+  assert.match(sBack, /then ↑ and ∅ as Red\s+as r/)
+  assert.match(sBack, /then ─ and ↻ as Green\s+as g/)
+  const sStatic = parseSource(beam, 'static', {}, 2)
+  const sStaticText = sStatic.html.replace(/<[^>]*>/g, '')
+  assert.match(sStaticText, /loop White\s+as ─\s+loop White\s+as ─/)
+  assert.match(sStaticText, /loop Zero\s+as ∅\s+loop Zero\s+as ∅/)
+  assert.match(sStaticText, /loop ─ and ∅\s+loop ─ and ∅/)
+  assert.doesNotMatch(sStaticText, /then /)
+  assert.equal(sStatic.lineCount, 11)
+})
+
+test('all ranked source headers keep their base and indices in each time and gauge', () => {
+  for (const path of [kernel, 'StandardModel/Bosons.lean', 'StandardModel/Fermions.lean',
+    'StandardModel/Hadrons.lean', 'Langlands/Tensors.lean', 'Langlands/Calculus.lean', 'Langlands/Lagrangian.lean']) {
+    const { body } = splitPreamble(read(path))
+    const lines = body.split('\n')
+    const { blocks } = parseSource(body)
+    assert.ok(blocks.length > 0, path)
+    for (const block of blocks) assert.match(block.symbol ?? '', /[₁-₉¹²³⁴-⁹]$/u, path)
+    for (const mode of ['forward', 'static', 'backward'] as const) {
+      for (const gauge of [0, 1, 2] as const) {
+        const { html, sourceLines, lineNumbers, lineCount } = parseSource(body, mode, {}, gauge)
+        assert.equal(lineCount, lineNumbers.length)
+        const headers = [...html.matchAll(/<span data-block="(\d+)" data-header>(.*?)<\/span>(?=<span(?: data-block|>)|$)/g)]
+        assert.ok(headers.length, path)
+        if (path.startsWith('Langlands/')) assert.equal(headers.length, new Set(blocks.map(b => b.symbol)).size)
+        if (mode === 'static') assert.doesNotMatch(html, /[↑↓↻↺]/)
+        for (const [, block, markup] of headers) {
+          assert.ok(sourceLines.includes(Number(block)))
+          const header = lines[Number(block) - 1]
+          const rendered = markup.replace(/<[^>]+>/g, '').trim().replace(/\s+/g, ' ')
+          assert.equal(rendered, header.trim().replace(/\s+/g, ' '))
+          const ranks = header.match(/[₀-₉]+|[⁰¹²³⁴-⁹]+/gu)
+          const painted = [...markup.matchAll(/class="sym-(sub|sup)">([^<]+)</g)]
+          assert.deepEqual(painted.map(m => m[2]), ranks, header)
+          for (const [, role, text] of painted) assert.equal(role, /[₀-₉]/.test(text) ? 'sub' : 'sup')
+        }
+      }
+    }
+  }
 })
 
 test('ranked aliases retain subscript and superscript text', () => {
-  const labels = SYMBOL_GROUPS.flatMap(g => g.items.map(i => i.label))
   const names = ['γ₂²', 'ℱ₂²', '𝕊₂²', 'Σ₂²', 'Σ₃³', '∇₂', '𝒯₃¹', 'ζ₂²']
-  for (const name of names) assert.ok(labels.includes(name))
   for (const name of [...names, 'ℤ¹⁰', 'ℤ²⁰', 'X₁₀²⁰']) {
-    const { html, blocks } = parseSource('structure Sample as ' + name)
+    const { html, blocks } = parseSource('dynamize Sample as ' + name)
     assert.equal(blocks[0].symbol, name)
-    assert.equal(html.replace(/<[^>]*>/g, ''), 'structure Sample as ' + name)
+    assert.equal(html.replace(/<[^>]*>/g, ''), 'dynamize Sample as ' + name)
   }
 })

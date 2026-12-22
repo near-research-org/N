@@ -1,5 +1,5 @@
 import Lean
-import Sugar
+import Sugarizer
 
 /-!
 # Custom zero-sugar allowlist linter for N
@@ -9,7 +9,7 @@ and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic
 
 Header:
 - All files require `prelude`. Clients importing only `N` or an audited domain module may omit `module`.
-- `Verifier` requires `module` and no imports.
+- `Verifier` requires `module` and only `public import CyclicTensor`.
 - `N` re-exports `Verifier` and the compile-time syntax from `Sugar`.
 
 Commands (allowlist only):
@@ -25,7 +25,8 @@ Commands (allowlist only):
   and term restrictions as `type` and `function`.
 
 Terms (allowlist only):
-- Identifiers, superscript-indexed names, macron-suffixed states, axis glyphs and explicit universes (`ident.{...}`).
+- Identifiers, superscript-indexed names, derived return strokes, macron-suffixed states,
+  axis glyphs and explicit universes (`ident.{...}`).
 - `Sort <level>` with explicit level (`0`, `1`, or universe variables/offsets; no `Prop`,
   no `Type`, no bare `Sort`, no constant levels `≥ 2`, no constant arithmetic, no `_`).
 - Single-binder `∀ (<name|_> : <type>), <body>` (no `→`, no multi-binder `∀`, no implicit
@@ -42,12 +43,14 @@ private def axesFile := "N/Primes.lean"
 
 private def asciiFile := "ComputerScience/String/ASCII.lean"
 private def processFile := "ComputerScience/Process.lean"
-private def higgsFile := "StandardModel/Higgs.lean"
-private def photonFile := "StandardModel/Photon.lean"
+private def modelRoot := "StandardModel.lean"
 private def computerScienceFiles := ["ComputerScience/IO.lean", processFile, "ComputerScience/QByte.lean", asciiFile]
-private def standardModelFiles := ["StandardModel/Spin.lean", higgsFile, photonFile]
-private def domainFiles := computerScienceFiles ++ standardModelFiles
-private def defaultFiles := [verifierFile, axesFile] ++ domainFiles ++
+private def clientModules (models : Array Name) : Array Name := models ++ #[
+  `N.Primes, `ComputerScience.IO, `ComputerScience.Process, `ComputerScience.QByte, `ComputerScience.String.ASCII,
+  `StandardModel,
+  `Langlands.Tensors, `Langlands.Lattice, `Langlands.Calculus]
+private def defaultFiles (models : List String) :=
+  [verifierFile, axesFile, modelRoot] ++ computerScienceFiles ++ models ++
   ["Langlands/Tensors.lean", "Langlands/Lattice.lean", "Langlands/Calculus.lean",
    "Langlands/Trigonometry.lean", "Langlands/Primes.lean", "Langlands/Lagrangian.lean",
    "Experimental/Hello.lean", "Experimental/UNSAT.lean"]
@@ -106,7 +109,8 @@ private def isBinderVar (stx : Syntax) : Bool :=
 private partial def checkTerm (ictx : InputContext) (stx : Syntax) (errs : Array String) :
     Array String := Id.run do
   let mut errs := errs
-  if stx.isIdent || #[``Sugar.glyphTerm, ``Sugar.barredTerm, ``Sugar.indexedTerm].contains stx.getKind then
+  if stx.isIdent || #[``Sugarizer.glyphTerm, ``Sugarizer.barredTerm, ``Sugarizer.strokeTerm,
+      ``Sugarizer.indexedTerm].contains stx.getKind then
     return errs
   let k := stx.getKind
   if k == ``Term.sort then
@@ -236,23 +240,34 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
   let mut errs := errs
   let k := stx.getKind
   if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc ||
-      k == ``Sugar.encodeRiver || k == ``Sugar.reversibleRiver then
+      k == ``Sugarizer.encodeRiver || k == ``Sugarizer.reversibleRiver then
     return errs
-  else if #[``Sugar.enumerateDecl, ``Sugar.enumerateRiver, ``Sugar.structureDecl,
-      ``Sugar.structureRiver, ``Sugar.recurseDecl, ``Sugar.dynamizeDecl,
-      ``Sugar.dynamizeRiver, ``Sugar.dynamizeLoop, ``Sugar.dynamizeTraceLoop].contains k then
+  else if #[``Sugarizer.enumerateDecl, ``Sugarizer.enumerateRiver, ``Sugarizer.structureDecl,
+      ``Sugarizer.structureRiver, ``Sugarizer.recurseDecl, ``Sugarizer.dynamizeDecl,
+      ``Sugarizer.dynamizeRiver, ``Sugarizer.dynamizeLoop, ``Sugarizer.dynamizeTraceLoop,
+      ``Sugarizer.dynamizeWithAxis, ``Sugarizer.dynamizeWithTrace].contains k then
     errs := checkDeclModifiers ictx stx[0] errs (requireVisibility := false)
-    if k == ``Sugar.enumerateRiver && !stx.getArgs.back!.isNone then
-      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.enumAndError}"
-    if (k == ``Sugar.dynamizeLoop || k == ``Sugar.dynamizeTraceLoop) && stx.getArgs.back!.isNone then
-      errs := errs.push s!"{fmtPos ictx stx}: {Sugar.unclosedLoopError}"
+    if k == ``Sugarizer.enumerateRiver && !stx.getArgs.back!.isNone then
+      errs := errs.push s!"{fmtPos ictx stx}: {Sugarizer.enumAndError}"
+    if (k == ``Sugarizer.dynamizeLoop || k == ``Sugarizer.dynamizeTraceLoop) && stx.getArgs.back!.isNone then
+      errs := errs.push s!"{fmtPos ictx stx}: {Sugarizer.unclosedLoopError}"
+    if k == ``Sugarizer.dynamizeWithAxis || k == ``Sugarizer.dynamizeLoop then
+      let entries := #[stx[5]] ++ stx[6].getArgs.map (·[1]) ++ stx[7].getArgs.extract 1
+      for entry in entries do
+        if entry.getArgs.back?.any Syntax.isIdent then
+          errs := errs.push s!"{fmtPos ictx entry}: expected a state glyph, not a field type in `dynamize`"
+    -- The fourth tick is implicit even when the components are products.
+    if k == ``Sugarizer.dynamizeWithTrace && !stx[10].getArgs.isEmpty && stx[11].isNone then
+      errs := errs.push s!"{fmtPos ictx stx[10].getArgs.back!}: {Sugarizer.missingTraceEnd}"
+    else if k == ``Sugarizer.dynamizeWithTrace && stx[10].getArgs.size > 1 then
+      errs := errs.push s!"{fmtPos ictx stx[11]}: {Sugarizer.redundantReturnError}"
     -- Both dynamize forms end in the optional step sequence. Catch literal
     -- moving singletons here. Named phases and closure need elaboration.
-    if (k == ``Sugar.dynamizeRiver || k == ``Sugar.dynamizeDecl) &&
+    if (k == ``Sugarizer.dynamizeRiver || k == ``Sugarizer.dynamizeDecl) &&
         stx.getArgs.back!.getArgs.isEmpty then
       if let some moving := stx.find? (fun s => s.isAtom && (s.getAtomVal == "↻" || s.getAtomVal == "↺")) then
-        errs := errs.push s!"{fmtPos ictx moving}: {Sugar.movingSingletonError}"
-  else if k == `Sugar.typeDecl then
+        errs := errs.push s!"{fmtPos ictx moving}: {Sugarizer.movingSingletonError}"
+  else if k == `Sugarizer.typeDecl then
     let mods := stx[0]
     let ty := stx[4]
     let val := stx[6]
@@ -262,7 +277,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
         s!"{fmtPos ictx ty}: `type` must declare a type returning `Sort <level>`; use `function` for values"
     errs := checkTerm ictx ty errs
     errs := checkTerm ictx val errs
-  else if k == `Sugar.functionDecl then
+  else if k == `Sugarizer.functionDecl then
     let mods := stx[0]
     let ty := stx[4]
     let val := stx[6]
@@ -280,7 +295,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
         return checkTerm ictx val errs
     let decl := stx[1]
     errs := errs.push
-      s!"{fmtPos ictx decl}: `{decl.getKind}` is forbidden; use `type` or `function` from `Sugar`"
+      s!"{fmtPos ictx decl}: `{decl.getKind}` is forbidden; use `type` or `function` from `Sugarizer`"
   else
     errs := errs.push
       s!"{fmtPos ictx stx}: disallowed command `{k}` (no sugar allowed)"
@@ -296,32 +311,178 @@ private def resolvePath (rel : String) : IO System.FilePath := do
     return fromFlake
   return direct
 
+/-- The same source tree supplies the lint targets and the allowed model imports.
+Do not follow symlinks when adding modules to the allowlist. -/
+private partial def discoverModules (dir : System.FilePath) (parent : Name) :
+    IO (Array (System.FilePath × Name)) := do
+  let mut modules := #[]
+  for entry in (← dir.readDir).qsort (fun a b => a.fileName < b.fileName) do
+    match (← entry.path.symlinkMetadata).type with
+    | .dir =>
+      modules := modules ++ (← discoverModules entry.path (Name.str parent entry.fileName))
+    | .file =>
+      if entry.path.extension == some "lean" then
+        if let some stem := entry.path.fileStem then
+          modules := modules.push (entry.path, Name.str parent stem)
+    | _ => pure ()
+  return modules
+
+/-- Extract the carrier name from a `sugarLoopHeader` node. -/
+private def loopHeaderName (hdr : Syntax) : Option Name :=
+  let args := hdr.getArgs
+  if args.size >= 5 then some args[4]!.getId
+  else if args.size >= 1 then some args[0]!.getId
+  else none
+
+/-- Return true if a `sugarDynStepRow` declares an `as` alias. -/
+private def stepRowHasAlias (stx : Syntax) : Bool :=
+  (stx.find? fun s => s.isAtom && s.getAtomVal == "as").isSome
+
+/-- A single pair, either concise or written as a closed self-loop. -/
+private def singletonPair? (stx : Syntax) : Option (Syntax × Syntax) := do
+  if stx.getKind == ``Sugarizer.dynamizeWithTrace then
+    guard (stx[8].getArgs.isEmpty && stx[10].getArgs.isEmpty && stx[11].isNone)
+    return (stx[5], stx[7])
+  guard (stx.getKind == ``Sugarizer.dynamizeTraceLoop)
+  let pair := stx[5]
+  guard (stx[6].getArgs.isEmpty && stx[8].getArgs.isEmpty && !stx[9].isNone &&
+    pair[1].getArgs.size == 1)
+  return (pair[0], pair[1][0][1])
+
+/-- A checked singleton is its own counter-state. Read only the imported
+metadata, without executing module initializers or elaborating the source. -/
+private def importedEquilibria (allowed : Array Name) (imports : Array Import) (cmds : Array Syntax) : IO NameSet := do
+  unless cmds.any (fun cmd => (singletonPair? cmd).any fun (a, b) => a[0].isIdent || b[0].isIdent) do
+    return {}
+  let deps := imports.filter fun i => !i.isMeta && allowed.contains i.module
+  if deps.isEmpty then return {}
+  let env ← importModules deps {} (trustLevel := 0) (loadExts := false)
+  let mut fixed : NameSet := {}
+  for i in [:env.header.modules.size] do
+    let source := env.header.modules[i]!.module
+    for (name, state) in Sugarizer.stateAliases.getModuleEntries env i do
+      if state.opposite == name then fixed := fixed.insert (name.replacePrefix source .anonymous)
+    for (name, state) in Sugarizer.coupledStates.getModuleEntries env i do
+      if state.opposite == name then fixed := fixed.insert (name.replacePrefix source .anonymous)
+  return fixed
+
+private def isEquilibrium (stx : Syntax) (fixed : NameSet) : Bool :=
+  let glyph := fun (s : Syntax) (g : String) =>
+    (s.find? fun t => t.isAtom && t.getAtomVal == g).isSome
+  let named := fun (s : Syntax) => s.getNumArgs == 1 && s[0].isIdent && fixed.contains s[0].getId
+  let neutral := fun s => glyph s "─" || glyph s "∅" || named s
+  (singletonPair? stx).any fun (a, b) => neutral a && neutral b
+
+/-- The two input axes can carry indices of their own. Inspect only the
+declared symbol, including digits lexed as part of the identifier. -/
+private def missingRank? (stx : Syntax) : Option Syntax := do
+  let k := stx.getKind
+  let (name, alias) ←
+    if k == ``Sugarizer.dynamizeWithTrace || k == ``Sugarizer.dynamizeTraceLoop then
+      let hdr := stx[2]
+      if hdr.getNumArgs == 7 then some (hdr[4], hdr[6])
+      else some (hdr[0], hdr[1][1])
+    else if #[``Sugarizer.dynamizeLoop, ``Sugarizer.dynamizeWithAxis,
+        ``Sugarizer.dynamizeRiver, ``Sugarizer.dynamizeDecl].contains k then
+      some (stx[2], stx[3][1])
+    else none
+  let symbol := if alias.isMissing then name else alias[0]
+  let base := if symbol.isIdent then symbol else symbol[0]
+  guard (symbol.isIdent || (symbol.getArgs.extract 1).all (fun digits => digits.getArgs.isEmpty))
+  guard (!base.isIdent || (Sugarizer.rankSuffix base.getId.getString!).isEmpty)
+  return symbol
+
+/-- A macron can be a separate token (including in `barredTerm`) or part of a
+quoted identifier. Inspect source leaves only, excluding comments and literals. -/
+private def macronWarnings (ictx : InputContext) (stx : Syntax) : Array String := Id.run do
+  let mut warnings := #[]
+  for token in stx.topDown (firstChoiceOnly := true) do
+    let text := match token with
+      | .atom _ "̄" => "̄"
+      | .ident _ raw .. => raw.toString
+      | _ => ""
+    unless text.contains '̄' do continue
+    let some start := token.getPos? | continue
+    let mut pos := start
+    for c in text.toList do
+      if c == '̄' then
+        let p := ictx.fileMap.toPosition pos
+        warnings := warnings.push
+          s!"{ictx.fileName}:{p.line}:{p.column}: warning: explicit macron (U+0304), use backward time for antiparticles"
+      pos := pos.increaseBy c.utf8Size
+  return warnings
+
+/-- Consecutive moving traces of one carrier can share one trailing equilibrium.
+Check aliases per trace, and require the equilibrium if any trace in the run is named. -/
+private def checkCommandWarnings (ictx : InputContext) (cmds : Array Syntax) (fixed : NameSet) :
+    Array String := Id.run do
+  let mut warns : Array String := #[]
+  let mut pending : Option (Name × Syntax) := none
+  let mut equilibria := fixed
+  -- The sentinel closes a run at end of input.
+  for stx in cmds.push Syntax.missing do
+    if let some symbol := missingRank? stx then
+      warns := warns.push s!"{fmtPos ictx symbol}: warning: missing explicit tensor rank on `dynamize` header (subscript q, superscript p)"
+    let isWith := stx.getKind == ``Sugarizer.dynamizeWithTrace
+    let isTrace := isWith || stx.getKind == ``Sugarizer.dynamizeTraceLoop
+    let carrier := if isTrace then loopHeaderName stx[2] else none
+    let midIdx := if isWith then 10 else 8
+    let midRows := if isTrace then stx[midIdx].getArgs.map (·[1]) else #[]
+    let extraRows := if isWith && !stx[11].isNone then midRows.push stx[11][1] else midRows
+    if let some (name, origin) := pending then
+      if carrier != some name || extraRows.isEmpty then
+        unless carrier == some name && isEquilibrium stx equilibria do
+          warns := warns.push
+            s!"{fmtPos ictx origin}: warning: missing static `(─, ∅)` equilibrium for `{name}`"
+        pending := none
+    if isTrace then
+      if isEquilibrium stx equilibria then
+        -- Both the readable name and the symbol can feed later products in this file.
+        let label := if isWith then stx[9] else stx[7]
+        for token in label.topDown (firstChoiceOnly := true) do
+          if token.isIdent then equilibria := equilibria.insert token.getId
+      let openHas := if isWith then !stx[9].isNone else !stx[7].isNone
+      let anyNamed := openHas || extraRows.any stepRowHasAlias
+      if anyNamed then
+        if !openHas then
+          warns := warns.push s!"{fmtPos ictx stx[5]}: warning: missing row alias in named `dynamize` block"
+        for r in extraRows do
+          if !stepRowHasAlias r then
+            warns := warns.push s!"{fmtPos ictx r}: warning: missing row alias in named `dynamize` block"
+        if !extraRows.isEmpty then
+          pending := carrier.map fun name => (name, stx)
+  return warns
+
 /-- Lint one Lean source file using Lean's parser. -/
-private def lintFile (env : Environment) (path : System.FilePath) : IO (Array String) := do
+private def lintFile (env : Environment) (models : Array (System.FilePath × Name))
+    (path : System.FilePath) : IO (Array String × Array String) := do
   let input ← IO.FS.readFile path
   let ictx := mkInputContext input path.toString
   let (hdr, ps, msgs) ← parseHeader ictx
   let mut ps := ps
   let mut msgs := msgs
   let mut errs : Array String := #[]
+  let mut warns := macronWarnings ictx hdr.raw
   if msgs.hasErrors then
     for m in msgs.toList do
       errs := errs.push (← m.toString)
-    return errs
+    return (errs, warns)
   let file ← IO.FS.realPath path
   let isVerifier := file == (← IO.FS.realPath (← resolvePath verifierFile))
+  let modelNames := models.map Prod.snd
+  let allowed := clientModules modelNames
   let imports := Lean.Elab.HeaderSyntax.imports hdr false
   if hdr.raw[1].isNone then
     errs := errs.push s!"{path}: missing `prelude` header"
   if isVerifier then
-    if hdr.raw[0].isNone || !imports.isEmpty then
-      errs := errs.push s!"{path}: verifier requires `module` and no imports"
+    if hdr.raw[0].isNone || imports != #[{ module := `CyclicTensor, isExported := true }] then
+      errs := errs.push s!"{path}: verifier requires `module` and only `public import CyclicTensor`"
   else if file == (← IO.FS.realPath (← resolvePath axesFile)) then
     let expected : Array Import := #[
       { module := `Verifier, isExported := true },
-      { module := `Sugar, isMeta := true, isExported := true }]
+      { module := `Sugarizer, isMeta := true, isExported := true }]
     if hdr.raw[0].isNone || imports != expected then
-      errs := errs.push s!"{path}: expected `module`, `public import Verifier` and `public meta import Sugar`"
+      errs := errs.push s!"{path}: expected `module`, `public import Verifier` and `public meta import Sugarizer`"
   else if file == (← IO.FS.realPath (← resolvePath "ComputerScience/QByte.lean")) then
     unless !hdr.raw[0].isNone && imports == #[{ module := `N.Primes, isExported := true }] do
       errs := errs.push s!"{path}: expected `module`, `prelude` and `public import N.Primes`"
@@ -333,54 +494,62 @@ private def lintFile (env : Environment) (path : System.FilePath) : IO (Array St
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `ComputerScience.IO &&
         !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import ComputerScience.IO`"
-  else if file == (← IO.FS.realPath (← resolvePath higgsFile)) ||
-      file == (← IO.FS.realPath (← resolvePath photonFile)) then
-    unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `StandardModel.Spin &&
-        !imports[0]!.isMeta do
-      errs := errs.push s!"{path}: expected `prelude` followed by `import StandardModel.Spin`"
-  else if ← domainFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
+  else if file == (← IO.FS.realPath (← resolvePath modelRoot)) then
+    unless hdr.raw[0].isNone && !imports.isEmpty &&
+        imports.all (fun i => !i.isMeta && modelNames.contains i.module) do
+      errs := errs.push s!"{path}: expected imports of discovered StandardModel modules"
+  else if let some (_, owner) := models.find? (·.1 == file) then
+    unless hdr.raw[0].isNone && !imports.isEmpty && imports.all (fun i =>
+        !i.isMeta && i.module != owner && (i.module == `N.Primes || modelNames.contains i.module)) do
+      errs := errs.push s!"{path}: expected imports of `N.Primes` or other StandardModel modules"
+  else if ← computerScienceFiles.anyM fun f => do return file == (← IO.FS.realPath (← resolvePath f)) then
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `N.Primes && !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import N.Primes`"
-  else if hdr.raw[0].isNone then
-    let allowed : Array Name := #[
-      `N.Primes, `ComputerScience.IO, `ComputerScience.Process, `ComputerScience.QByte, `ComputerScience.String.ASCII,
-      `StandardModel.Spin, `StandardModel.Higgs, `StandardModel.Photon,
-      `Langlands.Tensors, `Langlands.Lattice, `Langlands.Calculus]
+  else if hdr.raw[0].isNone || imports.any (fun i => (`StandardModel).isPrefixOf i.module) then
     unless !imports.isEmpty && imports.all (fun i => !i.isMeta && allowed.contains i.module) do
       errs := errs.push s!"{path}: expected imports of `N.Primes` or audited domain modules"
   let pmctx := { env, options := {} }
+  let mut parsedCmds : Array Syntax := #[]
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs
     ps := ps'
     msgs := msgs'
     if isTerminalCommand stx then
       break
+    parsedCmds := parsedCmds.push stx
+    warns := warns ++ macronWarnings ictx stx
     errs := checkCommand isVerifier ictx stx errs
+  warns := warns ++ checkCommandWarnings ictx parsedCmds (← importedEquilibria allowed imports parsedCmds)
   -- A recovered command can still have an allowed outer kind.
   for m in msgs.toList do
     if m.severity == .error then
       errs := errs.push (← m.toString)
-  return errs
+  return (errs, warns)
 
 /-- Entry point for `lake lint`: enforces zero-sugar kernel allowlist and mandatory `prelude`. -/
 unsafe def main (args : List String) : IO UInt32 := do
   initSearchPath (← findSysroot)
   enableInitializersExecution
-  let env ← importModules #[{ module := `Sugar, isMeta := true }] {} (loadExts := true)
-  let targets := if args.isEmpty then defaultFiles else args
+  let env ← importModules #[{ module := `Sugarizer, isMeta := true }] {} (loadExts := true)
+  let models ← discoverModules (← IO.FS.realPath (← resolvePath "StandardModel")) `StandardModel
+  let targets := if args.isEmpty then defaultFiles (models.toList.map (·.1.toString)) else args
   let mut totalErrors : Nat := 0
+  let mut totalWarnings : Nat := 0
   for raw in targets do
     let path ← resolvePath raw
     if !(← path.pathExists) then
       IO.eprintln s!"n-lint: file not found: {raw}"
       totalErrors := totalErrors + 1
       continue
-    let errs ← lintFile env path
+    let (errs, warns) ← lintFile env models path
     for e in errs do
       IO.eprintln e
+    for w in warns do
+      IO.eprintln w
     totalErrors := totalErrors + errs.size
+    totalWarnings := totalWarnings + warns.size
   if totalErrors == 0 then
-    IO.println s!"n-lint: checked {targets.length} file(s); 0 violation(s)."
+    IO.println s!"n-lint: checked {targets.length} file(s); 0 violation(s), {totalWarnings} warning(s)."
     return 0
   else
     IO.eprintln s!"n-lint: found {totalErrors} violation(s)."

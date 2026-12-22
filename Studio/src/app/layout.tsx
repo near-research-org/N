@@ -13,7 +13,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'N Studio',
-  description: 'Interactive formal verification and C11 studio for N',
+  description: 'Read-only N source viewer with live Lean and lint diagnostics',
   icons: {
     icon: '/n.svg',
   },

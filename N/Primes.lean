@@ -1,25 +1,22 @@
 module
 prelude
 public import Verifier
-public meta import Sugar
+public meta import Sugarizer
 
-dynamize Polarity   as θ
-    loop Positivity as ↑
-    then Neutrality as ─
-    then Negativity as ↓
-    then Neutrality as ─
-    loop Positivity as ↑
+dynamize Polarity   as θ¹
+    with Positivity as ↑
+      or Neutrality as ─
+     and Negativity as ↓
 
-dynamize Evolution         as ε
-    loop Clockwise         as ↻
-    then Staticwise        as ∅
-    then Counter-clockwise as ↺
-    then Staticwise        as ∅
-    loop Clockwise         as ↻
+dynamize Evolution         as ε₁
+    with Clockwise         as ↻
+      or Staticwise        as ∅
+     and Counter-clockwise as ↺
 
-dynamize θ and ε as Prime as ℙ
-    loop ↑ and ∅ as Tau   as τ
-    then ─ and ↻ as Iota  as ι
-    then ↓ and ∅ as Pi    as π
-    then ─ and ↺ as Iota  as ι
-    loop ↑ and ∅ as Tau   as τ
+dynamize θ¹ and ε₁ as Prime and ℙ₁¹
+    with ↑  and ∅  as Tau   and τ
+      or ─  and ↻  as Iota  and ι
+     and ↓  and ∅  as Pi    and π
+
+dynamize θ¹ and ε₁ as Prime and ℙ₁¹
+    with ─  and ∅  as Zero  and 0

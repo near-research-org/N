@@ -1,7 +1,7 @@
 { stdenvNoCC, fetchurl, zstd, auditSource }:
 
 let
-  version = "4.37.1";
+  version = "4.32.2";
 in
 {
   # Unpack on the host without executing or patching the Linux binaries.
@@ -10,7 +10,7 @@ in
     inherit version;
     src = fetchurl {
       url = "https://github.com/leanprover/lean4/releases/download/v${version}/lean-${version}-linux_aarch64.tar.zst";
-      hash = "sha256-WKki35Hz/7CEY58MrMLPNwcWxSCkHSbCpNp+IvwxB48=";
+      hash = "sha256-ea7n7JD3IXV9Q/dddf4uZZ3tB/C05fFWnpKsmhg+P4E=";
     };
     nativeBuildInputs = [ zstd ];
     dontFixup = true;

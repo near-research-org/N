@@ -1,13 +1,22 @@
 # N Studio
 
-From the repository root, run `python3 -B Studio/server.py` and open <http://127.0.0.1:4173>. The editor needs no package install or build. Verification uses the existing `n-dev` container and its prebuilt Lean tools. Run also needs macOS Clang at `/usr/bin/clang`.
+Studio displays Lean source from disk. Use the breadcrumbs to switch files. The viewer reloads external changes and shows live Lean and lint diagnostics. Expand the diagnostics summary for messages on lines hidden by the current view.
 
-For iPhone access on a trusted private network, bind to the Mac’s LAN address with `--host` and open `http://<Mac-LAN-IP>:4173` in Safari. The server has no authentication. Anyone who can reach it can edit the allowlisted files and run the compiler. Stop it with Control-C. The CLI accepts `--host` and `--port`, with defaults from `STUDIO_HOST` and `STUDIO_PORT`.
+- The time rail selects Forward, Static, or Backward. The three swatches select the color gauge. When the source declares companion blocks, Studio shows the matching rows and names from the file.
+- A moving pair of three-row blocks shares two endpoints. The first block shows ticks 0, 1, 2 and the second shows ticks 2, 3, 0. A final equilibrium can serve several cycles.
+- Drag or scroll a chip vertically to rotate its loop, or focus it and use the arrow keys. Rotation is a local preview. Verification always uses the file on disk.
+- Gutter numbers include the expanded time and gauge variants. Diagnostics use the original source locations.
 
-- Tap the file name to switch files or create a scratch file. Drafts survive file switching in the current tab. Save writes to disk, including for editable repository files. The kernel is read-only.
-- Verify and Run use the current buffer. Imports use the prebuilt modules in Docker. Save does not rebuild dependencies.
-- The symbol picker includes ranked aliases such as `𝒯₃¹` and `γ₂²`. Enter the Time subscript first, then the Memory superscript. Omit zero axes. When either count exceeds one, write every positive index.
-- The Visual tab previews the source. Tick follows rows in the editor. Output reports checks and native execution. The API preserves the binary’s output in `rawStdout` and terminates nonempty `stdout` with a newline.
-- Each job uses a temporary UUID directory under `Flake/Lean/.lake/studio-scratch/`. If Docker overlays `.lake` with a volume, Studio mirrors the job there and removes both directories at completion.
+## Running locally
 
-Run `python3 -B Studio/tests/test_studio.py` with Docker running and Node.js available for the syntax highlighting test. It launches its own loopback server on an ephemeral port, checks the live pipeline and file boundaries, and stops the server.
+Build the Lean modules and tools in the running `n-dev` container first.
+
+```sh
+docker exec -w /workspace/N/Flake/Lean n-dev env -u GIT_DIR -u GIT_WORK_TREE lake build Sugarizer N StandardModel nLint nCompile
+```
+
+From `Studio/`, install the locked dependencies with `npm ci`, then run `npm run build` and `npm start`. Open [Bosons](http://127.0.0.1:4173/StandardModel/Bosons) to see all seven source views.
+
+Keep the server on a trusted network. The viewer is read-only. The separate API still provides scratch creation, save, formatting, and native execution for existing clients.
+
+Run `npm run typecheck` and `node --test tests/studio.test.ts` from `Studio/`. The integration tests start a production server on an ephemeral loopback port and require the Lean dependencies of the files they exercise, including the ComputerScience modules for Hello.

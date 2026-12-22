@@ -9,7 +9,6 @@ export interface FileDocument {
   path: string
   content: string
   readonly: boolean
-  draft?: string
   axes?: Record<string, number>
 }
 
@@ -70,16 +69,4 @@ export interface ParsedBlock {
   operands?: [string, string]
   rows: ParsedRow[]
   line: number
-}
-
-export interface SymbolItem {
-  label: string
-  tags: string
-  value?: string
-}
-
-export interface SymbolGroup {
-  name: string
-  items: SymbolItem[]
-  isVal?: boolean
 }

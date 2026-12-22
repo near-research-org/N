@@ -1,4 +1,4 @@
-import { indexSource, type AxisIndex } from './language'
+import { indexSource, sourceImports, type AxisIndex } from './language'
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
@@ -21,41 +21,20 @@ export const TEMP = path.join(STUDIO, '.studio-scratch')
 export const SCRATCH = path.join(STUDIO, 'scratch')
 export const KERNEL = 'N/Primes.lean'
 
-export const FILES: readonly string[] = [
-  'Experimental/Hello.lean',
-  'Experimental/UNSAT.lean',
-  'Langlands/Tensors.lean',
-  'Langlands/Lattice.lean',
-  'Langlands/Calculus.lean',
-  'Langlands/Trigonometry.lean',
-  'Langlands/Primes.lean',
-  'Langlands/Lagrangian.lean',
-  'StandardModel/Spin.lean',
-  'StandardModel/Higgs.lean',
-  'StandardModel/Photon.lean',
-  'ComputerScience/IO.lean',
-  'ComputerScience/Process.lean',
-  'ComputerScience/QByte.lean',
-  'ComputerScience/String/ASCII.lean',
-  KERNEL,
-]
-
-export const FILE_SET = new Set<string>(FILES)
+// Only these domain roots are editable. N exposes its read-only kernel alone.
+const DOMAINS = ['Experimental', 'Langlands', 'StandardModel', 'ComputerScience']
 export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
 
 export const STARTER = `prelude
 import N.Primes
 
-structure Wave      as σ
-     with Amplitude as θ
-      and Rotation  as ε
+dynamize θ¹ and ε₁ as Wave and σ₁¹
+    with ↑ and ∅ as cos
+      or ─ and ↻ as sin
+     and ↓ and ∅ as cos'
 
-dynamize Wave as  σ
-    loop    ↑ and ↻ as cos
-    then    ─ and ↻ as sin
-    then    ↓ and ↻ as cos'
-    then    ─ and ↻ as sin'
-    loop    ↑ and ↻ as cos
+dynamize θ¹ and ε₁ as Wave and σ₁¹
+    with ─ and ∅ as Rest and ρ
 `
 
 const CONTAINER_ARGS = [
@@ -136,9 +115,9 @@ export function assertTrustedRequest(req: Request): void {
 
 export function jailedPath(target: string): string {
   const resolved = path.resolve(target)
-  requireCondition(resolved === target, 403, 'Forbidden path')
-  if (fs.existsSync(target)) {
-    const st = fs.lstatSync(target)
+  requireCondition(resolved === target && resolved.startsWith(ROOT + path.sep), 403, 'Forbidden path')
+  const st = fs.lstatSync(target, { throwIfNoEntry: false })
+  if (st) {
     requireCondition(!st.isSymbolicLink(), 403, 'Forbidden path')
     const real = fs.realpathSync(target)
     requireCondition(real === resolved, 403, 'Forbidden path')
@@ -146,16 +125,38 @@ export function jailedPath(target: string): string {
   return resolved
 }
 
+// Re-scan on every snapshot so the event stream also sees additions and renames.
+function domainSources(): Set<string> {
+  const sources = new Set<string>()
+  function visit(rel: string) {
+    const full = path.join(/* turbopackIgnore: true */ ROOT, rel)
+    try {
+      const stat = fs.lstatSync(full, { throwIfNoEntry: false })
+      if (!stat || stat.isSymbolicLink()) return
+      if (stat.isDirectory() && rel !== KERNEL) {
+        for (const name of fs.readdirSync(jailedPath(full)).sort()) {
+          if (!name.startsWith('.') && !name.includes('\\')) visit(rel + '/' + name)
+        }
+      } else if (stat.isFile() && stat.nlink === 1 && rel.endsWith('.lean') && fs.realpathSync(full) === full) {
+        sources.add(rel)
+      }
+    } catch (err) {
+      // A directory can be renamed between the stat and the read.
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+    }
+  }
+  for (const domain of DOMAINS) visit(domain)
+  visit(KERNEL)
+  return sources
+}
+
 export function resolveSourcePath(relPath: unknown, write = false): string {
   requireCondition(typeof relPath === 'string' && !relPath.includes('\0'), 403, 'Forbidden path')
-  if (FILE_SET.has(relPath)) {
-    requireCondition(!write || relPath !== KERNEL, 403, 'Forbidden path')
+  if (relPath.startsWith('Studio/scratch/')) {
+    requireCondition(SCRATCH_NAME.test(relPath.slice('Studio/scratch/'.length)))
+    jailedPath(SCRATCH)
   } else {
-    requireCondition(
-      relPath.startsWith('Studio/scratch/') && SCRATCH_NAME.test(relPath.slice('Studio/scratch/'.length)),
-      403,
-      'Forbidden path',
-    )
+    requireCondition((!write || relPath !== KERNEL) && domainSources().has(relPath))
   }
   // Workspace files are live inputs, never deployment assets.
   const target = jailedPath(path.join(/* turbopackIgnore: true */ ROOT, relPath))
@@ -167,7 +168,7 @@ export function resolveSourcePath(relPath: unknown, write = false): string {
 }
 
 export function listFiles(): FileEntry[] {
-  const paths = [...FILES]
+  const paths = [...domainSources()]
   if (fs.existsSync(SCRATCH)) {
     const scratchDir = jailedPath(SCRATCH)
     if (fs.lstatSync(scratchDir).isDirectory()) {
@@ -475,38 +476,33 @@ async function verifyCode(
   }
 
   const start = headerStart(code)
-  const isModule = /^module\b/.test(code.slice(start))
-  const kernelPath = resolveSourcePath(KERNEL)
-  const isKernel = isModule && code === fs.readFileSync(kernelPath, 'utf-8')
-  if (isModule) {
-    result.lintNote = isKernel ? 'nLint skipped for kernel module' : 'Module header skipped'
-  }
-
-  if (!isKernel) {
-    if (isModule) {
-      const rest = code.slice(start)
-      const rewritten = rest.replace(
-        /^(module\s+prelude\s+)(?:public\s+)?import\s+N\.Primes\b/,
-        (_, p1: string) => p1.replace('module', '      ') + 'import N.Primes',
-      )
-      const client = code.slice(0, start) + rewritten
-      if (client === code) {
-        result.diagnostics = [makeDiagnostic('Expected a module with prelude and import N.Primes')]
-        result.lintErrors = [result.diagnostics[0].message]
-        return result
-      }
-      await submit(client)
-    }
-    const lint = await runCommand('docker', [...DOCKER_ENV_ARGS, '.lake/build/bin/nLint', `${stem}.lean`])
-    if (lint.returncode !== 0) {
-      result.diagnostics = parseDiagnostics(cleanMessages(lint))
-      result.lintErrors = result.diagnostics.map(d => d.message)
+  const source = code.slice(start)
+  // Standalone axis views import the verifier directly and must be linted as submitted.
+  const axisModule = /^module\s+prelude\s+public\s+import\s+Verifier\s+public\s+meta\s+import\s+Sugarizer\s+dynamize\b/.test(source)
+  const clientModule = /^module\b/.test(source) && !axisModule
+  if (clientModule) {
+    const rewritten = source.replace(
+      /^(module\s+prelude\s+)(?:public\s+)?import\s+N\.Primes\b/,
+      (_, p1: string) => p1.replace('module', '      ') + 'import N.Primes',
+    )
+    if (rewritten === source) {
+      result.diagnostics = [makeDiagnostic('Expected import N.Primes or the Verifier and Sugarizer axis prelude')]
+      result.lintErrors = [result.diagnostics[0].message]
       return result
     }
-    if (isModule) {
-      await submit(code)
-    }
+    await submit(code.slice(0, start) + rewritten)
   }
+  const lint = await runCommand('docker', [...DOCKER_ENV_ARGS, '.lake/build/bin/nLint', `${stem}.lean`])
+  const lintOut = cleanMessages(lint)
+  if (lint.returncode !== 0) {
+    result.diagnostics = parseDiagnostics(lintOut)
+    result.lintErrors = result.diagnostics.map(d => d.message)
+    return result
+  }
+  const lintWarnings = lintOut.includes('warning:')
+    ? parseDiagnostics(lintOut).filter(d => d.severity === 'warning')
+    : []
+  if (clientModule) await submit(code)
   result.lintOk = true
 
   const check = await runCommand('docker', [
@@ -532,6 +528,7 @@ async function verifyCode(
     result.ok = true
     result.auditOk = true
     result.axiomsUsed = 0
+    if (lintWarnings.length > 0) result.diagnostics = lintWarnings
   } else {
     const violations = [...summary.matchAll(/→ \[([^\]]+)\]/g)]
     if (violations.length > 0) {
@@ -616,15 +613,19 @@ export function errorResponse(err: unknown): Response {
   return Response.json({ error: 'Local file or tool unavailable' }, { status: 500, headers: { 'Cache-Control': 'no-store' } })
 }
 
-// Resolve only allowlisted imports, without sending imported source text to the client.
-export function importedAxes(code: string, seen = new Set<string>()): AxisIndex {
+// Walk dependencies first. Every module sees the axis and state declarations
+// of its imports, even when a shared dependency was visited on another branch.
+export function importedAxes(code: string, remaining = domainSources()): AxisIndex {
   let axes: AxisIndex = {}
-  for (const [, name] of code.matchAll(/^\s*(?:public\s+)?(?:meta\s+)?import\s+(\S+)/gm)) {
-    const rel = name.replaceAll('.', '/') + '.lean'
-    if (!FILE_SET.has(rel) || seen.has(rel)) continue
-    seen.add(rel)
-    const imported = fs.readFileSync(resolveSourcePath(rel), 'utf8')
-    axes = indexSource(imported, { ...axes, ...importedAxes(imported, seen) })
+  function visit(source: string) {
+    for (const name of sourceImports(source)) {
+      const rel = name.replaceAll('.', '/') + '.lean'
+      if (!remaining.delete(rel)) continue
+      const imported = fs.readFileSync(jailedPath(path.join(/* turbopackIgnore: true */ ROOT, rel)), 'utf8')
+      visit(imported)
+      axes = indexSource(imported, axes)
+    }
   }
+  visit(code)
   return axes
 }
