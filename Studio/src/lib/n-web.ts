@@ -180,9 +180,9 @@ export function createWasmRuntimeKernel(wasm: NWasmRuntime): NRuntimeKernel {
     if (t0.length !== 8) continue
     const t1 = wasm.stepOrbit(oi, 1)
     const isStatic = t0.every((v, k) => v === t1[k])
-    if (isStatic) idleOrbit = oi
-    else if (t0[0] > 0) fwdOrbit = oi
-    else if (t0[0] < 0) dualOrbit = oi
+    if (isStatic && idleOrbit < 0) idleOrbit = oi
+    else if (!isStatic && t0[0] > 0 && fwdOrbit < 0) fwdOrbit = oi
+    else if (!isStatic && t0[0] < 0 && dualOrbit < 0) dualOrbit = oi
   }
   if (fwdOrbit < 0 || dualOrbit < 0 || idleOrbit < 0) {
     throw new Error('ComputerScience.Runtime WASM missing expected 2-leaf Runtime orbits')
@@ -213,7 +213,7 @@ export function getRuntimeKernel(): NRuntimeKernel | null {
   return activeRuntimeKernel
 }
 
-export function loadNRuntimeKernel(url = '/api/compile?module=ComputerScience.DataStructures.Runtime&target=wasm'): Promise<NRuntimeKernel> {
+export function loadNRuntimeKernel(url = '/api/compile?module=ComputerScience.UTM&target=wasm'): Promise<NRuntimeKernel> {
   if (!cachedRuntimeKernel) {
     cachedRuntimeKernel = loadNWasm(url)
       .then(wasm => {

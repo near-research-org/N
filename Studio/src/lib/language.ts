@@ -58,8 +58,9 @@ function paintCarrier(token: string, face: string): string {
   const rank = token.match(RANKED)
   if (!rank) return paint(token, 'sym ' + face)
   const [, base, sub, sup] = rank
+  const cols = columns(token)
   const parts = paint(base, 'sym-base') + (sub ? paint(sub, 'sym-sub') : '') + (sup ? paint(sup, 'sym-sup') : '')
-  return `<span class="sym ${face}">${parts}</span>`
+  return `<span class="sym sym-carrier ${face}" style="--cols:${cols}">${parts}</span>`
 }
 
 // The low bits describe the carrier. Higher bits record which poles are
@@ -125,6 +126,9 @@ function paintState(token: string, state: number, mode: TimeDirection): string {
   return aura(`<span class="sym sym-state" style="--state-poles:${stops.join(',')}">${escapeHtml(token)}</span>`, mode)
 }
 
+const rowAtoms = (row: ParsedBlock['rows'][number]): string[] =>
+  row.atoms ?? (row.axisBranch ? [row.right] : [row.left, row.right])
+
 // Resolve dependencies to a fixed point. Poles flow from operands to state
 // labels only, never back into the carrier or into rows of another cycle.
 export function inferAxes(blocks: ScannedBlock[], imported: AxisIndex = {}): Map<string, number> {
@@ -155,15 +159,19 @@ export function inferAxes(blocks: ScannedBlock[], imported: AxisIndex = {}): Map
       let bits = 0
       for (const input of b.operands ?? []) bits |= axisOf(input, axes)
       for (const row of b.rows) {
-        bits |= axisOf(row.right, axes)
-        if (b.kind === 'dynamize' && !row.axisBranch) bits |= axisOf(row.left, axes)
+        if (b.kind === 'dynamize' && !row.axisBranch) {
+          for (const atom of rowAtoms(row)) bits |= axisOf(atom, axes)
+        } else {
+          bits |= axisOf(row.right, axes)
+        }
       }
       bits ||= axisOf(b.symbol ?? b.name, axes)
       bind(b.name, bits)
       bind(b.symbol, bits)
       for (const row of b.rows) {
         if (b.kind !== 'dynamize' || row.axisBranch) continue
-        const state = stateOf(row.left, axes) | stateOf(row.right, axes)
+        let state = 0
+        for (const atom of rowAtoms(row)) state |= stateOf(atom, axes)
         bind(row.alias, bits | state)
         bind(row.label, bits | state)
       }
@@ -171,13 +179,14 @@ export function inferAxes(blocks: ScannedBlock[], imported: AxisIndex = {}): Map
       // even when the other selector turns through both neutral crossings.
       const rows = b.rows[0]?.conn === 'loop' ? b.rows.slice(0, -1) : b.rows
       if (b.kind !== 'dynamize' || rows.length !== 3 || rows.some(r => r.axisBranch)) continue
-      const pairs = rows.map(r => [stateOf(r.left, axes), stateOf(r.right, axes)])
-      if (pairs.some(pair => pair.some(value => !value))) continue
-      const fixed = pairs[0].map((value, i) => pairs.every(pair => pair[i] === value))
+      const tuples = rows.map(r => rowAtoms(r).map(atom => stateOf(atom, axes)))
+      if (tuples.some(tuple => tuple.some(value => !value))) continue
+      const fixed = tuples[0].map((value, i) => tuples.every(tuple => tuple[i] === value))
       rows.forEach((row, i) => {
-        const [left, right] = pairs[i].map((value, j) => fixed[j] ? value : halfTurn(value))
-        if (pairs.some(([a, b], j) => j !== i && a === left && b === right)) return
-        for (const name of [row.label, row.alias]) if (name) bind(name + '′', bits | left | right)
+        const turned = tuples[i].map((value, j) => fixed[j] ? value : halfTurn(value))
+        if (tuples.some((tuple, j) => j !== i && tuple.length === turned.length && tuple.every((v, k) => v === turned[k]))) return
+        const stateBits = turned.reduce((acc, value) => acc | value, bits)
+        for (const name of [row.label, row.alias]) if (name) bind(name + '′', stateBits)
       })
     }
   }
@@ -270,13 +279,35 @@ function scan(code: string) {
     }
     take(line.length, depth > 0)
     const clean = text.trim().replace(/\s+/g, ' ')
-    const header = clean.match(/^(?:(?:public|private|protected) )*(structure|enumerate|dynamize|encode) (?:([^ :]+) and ([^ :]+) as )?([^ :]+)(?: (?:as|and) ([^ :]+))?/)
-    const row = clean.match(/^(with|then|loop|and|or) (.+?) (and|as) (\S+)(?: as (\S+))?(?: (?:as|and) (\S+))?$/)
+    const header = clean.match(/^(?:(?:public|private|protected) )*(structure|enumerate|dynamize|encode) (?:([^ :]+(?: and [^ :]+)+) as )?([^ :]+)(?: (?:as|and) ([^ :]+))?/)
+    const axisRow = block?.kind === 'dynamize' && !block.operands
+      ? clean.match(/^(with|then|loop|and|or) (.+?) as ([↑─↓↻∅↺→←])$/u)
+      : null
+    const tupleRow = !axisRow && block?.kind === 'dynamize'
+      ? clean.match(/^(with|then|loop|and|or) (\S+(?: and \S+)+)(?: as (\S+)(?: (?:as|and) (\S+))?)?$/)
+      : null
+    const row = !axisRow && !tupleRow
+      ? clean.match(/^(with|then|loop|and|or) (.+?) (and|as) (\S+)(?: as (\S+))?(?: (?:as|and) (\S+))?$/)
+      : null
     if (header) {
       const kind = header[1] as ParsedBlock['kind']
-      block = { kind, name: header[4], symbol: header[5], rows: [], line: index + 1 }
-      if (header[2]) block.operands = [header[2], header[3]]
+      block = { kind, name: header[3], symbol: header[4], rows: [], line: index + 1 }
+      if (header[2]) block.operands = header[2].split(' and ')
       blocks.push(block)
+    } else if (axisRow && block) {
+      block.rows.push({ conn: axisRow[1], left: axisRow[2], right: axisRow[3], axisBranch: true, line: index + 1 })
+    } else if (tupleRow && block) {
+      const atoms = tupleRow[2].split(' and ')
+      block.rows.push({
+        conn: tupleRow[1],
+        left: atoms[0],
+        right: atoms[1],
+        atoms,
+        alias: tupleRow[4] ?? tupleRow[3],
+        label: tupleRow[4] ? tupleRow[3] : undefined,
+        axisBranch: false,
+        line: index + 1,
+      })
     } else if (row && block && block.kind === 'dynamize' && row[3] === 'as' && !/^[↑─↓↻∅↺→←]$/u.test(row[4])) {
       // Type slots are not states. Keep invalid text visible for diagnostics.
       block = null
@@ -286,7 +317,7 @@ function scan(code: string) {
       block = null
     }
     const kind: LineKind = header ? null : block?.kind
-    const isAxisLoop = kind === 'dynamize' && row?.[3] === 'as'
+    const isAxisLoop = kind === 'dynamize' && (Boolean(axisRow) || row?.[3] === 'as')
     return { chunks, kind: isAxisLoop ? 'enumerate' : kind, block: clean ? block : null, code: text.trimEnd() }
   })
 
@@ -387,8 +418,8 @@ function isMovingBlock(block: ParsedBlock): boolean {
   return block.rows[0].conn === 'loop' && block.rows.at(-1)?.conn === 'loop' && block.rows.some(r => r.conn === 'then')
 }
 
-function isStatePair(row: ParsedBlock['rows'][number]): boolean {
-  return !row.axisBranch && !/[↑─↓↻∅↺]/u.test(row.left + row.right)
+function isStateTuple(row: ParsedBlock['rows'][number]): boolean {
+  return !row.axisBranch && rowAtoms(row).every(atom => !/[↑─↓↻∅↺]/u.test(atom))
 }
 
 function isStaticBlock(block: ParsedBlock, moving: ParsedBlock): boolean {
@@ -398,16 +429,24 @@ function isStaticBlock(block: ParsedBlock, moving: ParsedBlock): boolean {
   const closed = rows.length === 2 && rows.every(r => r.conn === 'loop')
   // A product of products spells its equilibrium with state aliases. Lean
   // checks their fields. Don't hide a repetition of a moving state.
-  if (singleton && isStatePair(rows[0]) && moving.rows.every(isStatePair)) {
-    return !moving.rows.some(r => r.left === rows[0].left || r.right === rows[0].right)
+  if (singleton && isStateTuple(rows[0]) && moving.rows.every(isStateTuple)) {
+    const staticAtoms = rowAtoms(rows[0])
+    return !moving.rows.some(r => {
+      const mAtoms = rowAtoms(r)
+      return staticAtoms.some((atom, idx) => mAtoms[idx] === atom)
+    })
   }
-  // Determine each neutral from its own column. A tensor can have two
-  // slots of the same variance or either ordering of distinct variances.
-  const neutralAt = (slot: 'left' | 'right', value: string) =>
-    (value === '─' || value === '∅') && moving.rows.every(row =>
-      (staticOf(row[slot]) ?? row[slot]) === value)
+  // Determine each neutral from its own column. A tensor can have slots
+  // of the same variance or any ordering of distinct variances.
+  const neutralAt = (slot: number, value: string) =>
+    (value === '─' || value === '∅') && moving.rows.every(row => {
+      const mVal = rowAtoms(row)[slot]
+      return (staticOf(mVal) ?? mVal) === value
+    })
   return (singleton || closed) && rows.every(r =>
-    neutralAt('right', r.right) && (r.axisBranch || neutralAt('left', r.left)))
+    r.axisBranch
+      ? neutralAt(0, r.right)
+      : rowAtoms(r).every((val, slot) => neutralAt(slot, val)))
 }
 
 // A run of consecutive cycles on the same carrier shares its final equilibrium.
@@ -420,7 +459,8 @@ function findStaticCompanions(blocks: ParsedBlock[], lines: ParsedLine[]): Map<n
       if (!isMovingBlock(moving) || !isStaticBlock(equilibrium, moving)) break
       if (lines.slice(moving.rows.at(-1)!.line, blocks[i + 1].line - 1).some(line => line.code)) break
       if (moving.name !== equilibrium.name || (moving.symbol && equilibrium.symbol && moving.symbol !== equilibrium.symbol)) break
-      if (moving.operands && equilibrium.operands && moving.operands.some((a, j) => a !== equilibrium.operands?.[j])) break
+      if (moving.operands && equilibrium.operands &&
+          (moving.operands.length !== equilibrium.operands.length || moving.operands.some((a, j) => a !== equilibrium.operands?.[j]))) break
       companions.set(i, end)
     }
   }
@@ -432,7 +472,11 @@ function findStaticCompanions(blocks: ParsedBlock[], lines: ParsedLine[]): Map<n
 function pairedStrokes(forward: ScannedBlock, backward: ScannedBlock): boolean {
   if (![forward, backward].every(b => isUniqueRowBlock(b) && b.rows.length === 3 &&
       b.rows.every(r => !r.axisBranch))) return false
-  const matches = forward.rows.map(a => backward.rows.findIndex(b => a.left === b.left && a.right === b.right &&
+  const sameAtoms = (a: ParsedBlock['rows'][number], b: ParsedBlock['rows'][number]) => {
+    const xs = rowAtoms(a), ys = rowAtoms(b)
+    return xs.length === ys.length && xs.every((v, k) => v === ys[k])
+  }
+  const matches = forward.rows.map(a => backward.rows.findIndex(b => sameAtoms(a, b) &&
     a.alias === b.alias && a.label === b.label))
   const gap = matches.indexOf(-1)
   if (gap < 0) return false
@@ -531,6 +575,51 @@ function transformDisplay(
     const last = blocks[end]
     for (let i = blocks[start].line - 1; i < selected.line - 1; i++) dropped.add(i)
     for (let i = selected.rows.at(-1)!.line; i < last.rows.at(-1)!.line; i++) dropped.add(i)
+    // Tighten column spacing on the visible coupled block without mutating its glyphs.
+    if (selected.kind === 'dynamize' && selected.operands && selected.rows.length > 0 && selected.rows.every(r => !r.axisBranch)) {
+      const hdrIdx = selected.line - 1
+      const [hdrBody, hdrComment] = splitLineComment(lines[hdrIdx] ?? '')
+      const hdrCoupled = hdrBody.match(/^(\s*(?:(?:public|private|protected)\s+)*dynamize\s+)(\S+(?:\s+and\s+\S+)+)\s+as\s+(\S+)\s+(as|and)\s+(\S+)$/u)
+      if (hdrCoupled) {
+        const parsed = selected.rows.map(r => {
+          const lineIdx = r.line - 1
+          const [body, comment] = splitLineComment(lines[lineIdx] ?? '')
+          const m = body.match(/^(\s*)(loop|then|with|or|and)\s+(\S+(?:\s+and\s+\S+)+)(?:\s+as\s+(\S+)(?:\s+(as|and)\s+(\S+))?)?$/u)
+          if (!m) return null
+          return { lineIdx, indent: m[1], conn: m[2], atoms: m[3].trim().split(/\s+and\s+/), name: m[6] ? m[4] : undefined, symConn: m[6] ? m[5] : (m[4] ? 'as' : undefined), sym: m[6] ?? m[4], comment }
+        })
+        if (parsed.every(Boolean)) {
+          const rows = parsed as NonNullable<typeof parsed[number]>[]
+          const hdrOps = hdrCoupled[2].trim().split(/\s+and\s+/)
+          const arity = Math.max(hdrOps.length, ...rows.map(r => r.atoms.length))
+          const colWidths = Array.from({ length: arity }, (_, k) =>
+            Math.max(columns(hdrOps[k] ?? ''), ...rows.map(r => columns(r.atoms[k] ?? ''))))
+          const joinCols = (items: string[], padLast: boolean) => {
+            const parts = items.map((item, k) => k < items.length - 1 || padLast ? padColumn(item, colWidths[k]) : item)
+            return parts.slice(0, -1).map(part => `${part}and `).join('') + (parts.at(-1) ?? '')
+          }
+          const hdrLeft = `${hdrCoupled[1]}${joinCols(hdrOps, true)}as ${hdrCoupled[3]}`
+          const hasPairedSym = rows.some(row => Boolean(row.name && row.sym))
+          const rowLefts = rows.map(row =>
+            row.name
+              ? `${row.indent}${row.conn} ${joinCols(row.atoms, true)}as ${row.name}`
+              : row.sym
+                ? `${row.indent}${row.conn} ${joinCols(row.atoms, true)}as ${row.sym}`
+                : `${row.indent}${row.conn} ${joinCols(row.atoms, false)}`,
+          )
+          const maxLeft = hasPairedSym
+            ? Math.max(columns(hdrLeft), ...rows.map((row, idx) => row.name ? columns(rowLefts[idx]) : 0))
+            : columns(hdrLeft)
+          lines[hdrIdx] = `${padColumn(hdrLeft, maxLeft)}${hdrCoupled[4]} ${hdrCoupled[5]}${hdrComment}`
+          rows.forEach((row, idx) => {
+            const left = rowLefts[idx]
+            lines[row.lineIdx] = row.name && row.sym
+              ? `${padColumn(left, maxLeft)}${row.symConn ?? 'and'} ${row.sym}${row.comment}`
+              : `${left}${row.comment}`
+          })
+        }
+      }
+    }
   }
 
   for (const [moving, equilibrium] of companions) {
@@ -616,8 +705,7 @@ function transformDisplay(
       lineIdx: number
       indent: string
       conn: string
-      lhs: string
-      rhs: string
+      atoms: string[]
       name?: string
       symConn?: string
       sym?: string
@@ -628,14 +716,15 @@ function transformDisplay(
     for (const r of block.rows) {
       const lineIdx = r.line - 1
       const [body, comment] = splitLineComment(lines[lineIdx] ?? '')
-      const m = body.match(/^(\s*)(loop|then|with|or|and)\s+(\S+)\s+and\s+(\S+)(?:\s+as\s+(\S+))?(?:\s+(as|and)\s+(\S+))?$/u)
+      const m = body.match(/^(\s*)(loop|then|with|or|and)\s+(\S+(?:\s+and\s+\S+)+)(?:\s+as\s+(\S+)(?:\s+(as|and)\s+(\S+))?)?$/u)
       if (!m) continue
-      const [, indent, conn, lhs, rhs, a1, sep2, a2] = m
+      const [, indent, conn, rawTuple, a1, sep2, a2] = m
+      const atoms = rawTuple.trim().split(/\s+and\s+/)
       const name = a2 ? a1 : undefined
       const symConn = a2 ? sep2 : (a1 ? 'as' : undefined)
       const sym = a2 ?? a1
-      const key = `${lhs}|${rhs}`
-      const row = { lineIdx, indent, conn, lhs, rhs, name, symConn, sym, comment }
+      const key = atoms.join('|')
+      const row = { lineIdx, indent, conn, atoms, name, symConn, sym, comment }
       if (!byTuple.has(key)) byTuple.set(key, row)
       parsedRows.push(row)
     }
@@ -644,16 +733,16 @@ function transformDisplay(
     const isUniqueTrace = isUniqueRowBlock(block)
     const isClosedLoop = isUniqueTrace || (parsedRows[0].conn === 'loop' && parsedRows.at(-1)?.conn === 'loop')
     // Named operands don't have glyphs to invert at paint time. A half-turn
-    // moves the entire pair and its labels while retaining the row connector.
-    const turnPairs = mode === 'backward' && isClosedLoop && block.rows.every(isStatePair)
+    // moves the entire tuple and its labels while retaining the row connector.
+    const turnPairs = mode === 'backward' && isClosedLoop && block.rows.every(isStateTuple)
       && parsedRows.length === (isUniqueTrace ? 4 : 5)
     let changed = false
     const nextRows = parsedRows.map((row, idx) => {
       if (turnPairs) {
         changed = true
-        const { lhs, rhs, name, symConn, sym, lineIdx } = parsedRows[(idx + 2) % 4]
+        const { atoms, name, symConn, sym, lineIdx } = parsedRows[(idx + 2) % 4]
         origins[row.lineIdx] = lineIdx + 1
-        return { ...row, lhs, rhs, name, symConn, sym }
+        return { ...row, atoms, name, symConn, sym }
       }
       let nextName = row.name
       let nextSym = row.sym
@@ -663,7 +752,7 @@ function transformDisplay(
         nextSym = undefined
         nextSymConn = undefined
       } else if (mode === 'backward') {
-        const flippedKey = `${oppositeOf(row.lhs) ?? row.lhs}|${oppositeOf(row.rhs) ?? row.rhs}`
+        const flippedKey = row.atoms.map(atom => oppositeOf(atom) ?? atom).join('|')
         const flipped = byTuple.get(flippedKey)
         // A synthesized return shares the declared crossing's display
         // label. An explicit opposite row owns its label, even if unnamed.
@@ -702,22 +791,43 @@ function transformDisplay(
 
     const hdrIdx = block.line - 1
     const [hdrBody, hdrComment] = splitLineComment(lines[hdrIdx] ?? '')
+    const hdrCoupled = block.operands
+      ? hdrBody.match(/^(\s*(?:(?:public|private|protected)\s+)*dynamize\s+)(\S+(?:\s+and\s+\S+)+)\s+as\s+(\S+)\s+(as|and)\s+(\S+)$/u)
+      : null
     const hdrMatch = hdrBody.match(/^(\s*(?:(?:public|private|protected)\s+)*dynamize\s+.+)\s(as|and)\s+(\S+)$/u)
-    const lhsWidth = Math.max(columns(block.operands?.[0] ?? ''), ...keptRows.map(row => columns(row.lhs)))
-    const rhsWidth = Math.max(columns(block.operands?.[1] ?? ''), ...keptRows.map(row => columns(row.rhs)))
+    const arity = Math.max(block.operands?.length ?? 0, ...keptRows.map(row => row.atoms.length))
+    const colWidths = Array.from({ length: arity }, (_, k) =>
+      Math.max(columns(block.operands?.[k] ?? ''), ...keptRows.map(row => columns(row.atoms[k] ?? ''))))
+    const hasPairedSym = keptRows.some(row => Boolean(row.name && row.sym))
     const rowLefts = keptRows.map(row => {
-      const left = `${row.indent}${row.conn} ${padColumn(row.lhs, lhsWidth)}and `
-      return left + (row.name ? `${padColumn(row.rhs, rhsWidth)}as ${row.name}` : row.rhs)
+      const hasTrailing = Boolean(row.name || row.sym)
+      const parts = row.atoms.map((atom, k) =>
+        k < row.atoms.length - 1 || hasTrailing ? padColumn(atom, colWidths[k]) : atom)
+      const joined = parts.slice(0, -1).map(part => `${part}and `).join('') + (parts.at(-1) ?? '')
+      if (row.name) return `${row.indent}${row.conn} ${joined}as ${row.name}`
+      if (row.sym) return `${row.indent}${row.conn} ${joined}as ${row.sym}`
+      return `${row.indent}${row.conn} ${joined}`
     })
-    const hdrLeft = hdrMatch ? hdrMatch[1] : ''
-    // Retain a shared alias column even when the visible companion has shorter names.
-    const maxLeft = Math.max(columns(hdrLeft), ...rowLefts.map(columns))
-    if (hdrMatch) {
-      lines[hdrIdx] = `${padColumn(hdrLeft, maxLeft)}${hdrMatch[2]} ${hdrMatch[3]}${hdrComment}`
+    let hdrLeft = hdrMatch ? hdrMatch[1] : ''
+    let hdrSep = hdrMatch ? hdrMatch[2] : ''
+    let hdrSym = hdrMatch ? hdrMatch[3] : ''
+    if (hdrCoupled) {
+      const hdrOps = hdrCoupled[2].trim().split(/\s+and\s+/)
+      const hdrParts = hdrOps.map((op, k) => padColumn(op, colWidths[k]))
+      const hdrJoined = hdrParts.slice(0, -1).map(part => `${part}and `).join('') + (hdrParts.at(-1) ?? '')
+      hdrLeft = `${hdrCoupled[1]}${hdrJoined}as ${hdrCoupled[3]}`
+      hdrSep = hdrCoupled[4]
+      hdrSym = hdrCoupled[5]
+    }
+    const maxLeft = hasPairedSym
+      ? Math.max(columns(hdrLeft), ...keptRows.map((row, idx) => row.name ? columns(rowLefts[idx]) : 0))
+      : columns(hdrLeft)
+    if (hdrCoupled || hdrMatch) {
+      lines[hdrIdx] = `${padColumn(hdrLeft, maxLeft)}${hdrSep} ${hdrSym}${hdrComment}`
     }
     keptRows.forEach((row, idx) => {
       const left = rowLefts[idx]
-      lines[row.lineIdx] = row.sym
+      lines[row.lineIdx] = row.name && row.sym
         ? `${padColumn(left, maxLeft)}${row.symConn ?? 'as'} ${row.sym}${row.comment}`
         : `${left}${row.comment}`
     })

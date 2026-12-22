@@ -1197,6 +1197,29 @@ private def elabStateId (id : Ident) (expected : Option Expr) : TermElabM Expr :
         if let [(key, [])] ← resolveGlobalName id.getId then
           if (← getConstInfo key).type.isSort then return Lean.mkConst key
       throwErrorAt id "unknown identifier {id}: no verified counter-state"
+  if let some exp := expected then
+    let candidates ← resolveGlobalName id.getId
+    let mut found : Array Expr := #[]
+    for (key, projs) in candidates do
+      if projs.isEmpty then
+        let cand := Lean.mkConst key
+        if ← Meta.withReducible (Meta.isDefEq (← Meta.inferType cand) exp) then
+          found := found.push cand
+    if found.isEmpty && id.getId.isAtomic then
+      let env ← getEnv
+      let short := id.getId.getString!
+      for (key, _) in (coupledStates.getState env).toList do
+        if key.getString! == short then
+          let cand := Lean.mkConst key
+          if ← Meta.withReducible (Meta.isDefEq (← Meta.inferType cand) exp) then
+            found := found.push cand
+      for (key, _) in (stateAliases.getState env).toList do
+        if key.getString! == short then
+          let cand := Lean.mkConst key
+          if ← Meta.withReducible (Meta.isDefEq (← Meta.inferType cand) exp) then
+            found := found.push cand
+    if found.size == 1 then
+      return found[0]!
   elabTerm id expected
 
 open Lean Elab Term in
@@ -1221,7 +1244,7 @@ elab "sugarTuple% " ctor:ident "[" args:ident,* "]" : term => do
     if #["↑", "─", "↓", "↻", "∅", "↺", "→", "←"].any (Name.mkSimple · == arg.getId) then
       if let some scopedId ← axisGlyph? field arg.getId then
         id := mkIdentFrom arg scopedId
-    let v ← elabStateId id none
+    let v ← elabStateId id (some field)
     let actual ← inferType v
     unless ← withReducible (isDefEq actual field) do
       throwErrorAt arg "`dynamize` type mismatch: {arg} has type {actual}, expected {field}"
@@ -2236,19 +2259,44 @@ private def inferLoopField (arg : Ident) (axis : Option Ident) : CommandElabM (N
     return (Name.mkSimple owner.getString!, mkIdentFrom arg (`_root_ ++ privateToUserName nominal))
 
 open Lean Elab Command in
-/-- Elaborate the opening pair as ordinary unpinned structure fields. Two
-states of the same product need distinct projection names. -/
+/-- Elaborate the opening tuple as ordinary unpinned structure fields. Repeated
+component types get distinct projection names. -/
 private def inferLoopCarrier (mods : TSyntax `Lean.Parser.Command.declModifiers)
     (name : Ident) (aliasName : TSyntax `sugarAxis) (opening : Array (Array (Ident × String)))
-    (components : Option (Ident × Ident)) :
+    (components : Option (Array Ident)) :
     CommandElabM Unit := do
-  let #[#[(lhs, _), (rhs, _)]] := opening
-    | throwErrorAt name "expected two opening operands for the `dynamize` carrier"
-  let (left, a) ← inferLoopField lhs (components.map Prod.fst)
-  let (right, b) ← inferLoopField rhs (components.map Prod.snd)
+  let #[row] := opening
+    | throwErrorAt name "expected one opening tuple for the `dynamize` carrier"
+  unless row.size >= 2 do
+    throwErrorAt name "expected at least two opening operands for the `dynamize` carrier"
+  if let some comps := components then
+    unless comps.size == row.size do
+      throwErrorAt name s!"`dynamize` header has {comps.size} component(s), but opening row has {row.size}"
+  let mut rawFields : Array (Ident × Name × Ident) := #[]
+  for i in [:row.size] do
+    let (arg, _) := row[i]!
+    let (fname, fty) ← inferLoopField arg (components.bind (·[i]?))
+    rawFields := rawFields.push (arg, fname, fty)
   let sym ← liftMacroM (axisId aliasName)
-  let (left, right) := if left == right then (`First, `Second) else (left, right)
-  let fields := #[(some (mkIdentFrom lhs left), a), (some (mkIdentFrom rhs right), b)]
+  let fields : Array (Option Ident × Ident) :=
+    if rawFields.size == 2 && rawFields[0]!.2.1 == rawFields[1]!.2.1 then
+      let (a0, _, t0) := rawFields[0]!
+      let (a1, _, t1) := rawFields[1]!
+      #[(some (mkIdentFrom a0 `First), t0), (some (mkIdentFrom a1 `Second), t1)]
+    else Id.run do
+      let mut counts : Std.HashMap Name Nat := {}
+      for (_, fname, _) in rawFields do
+        counts := counts.insert fname (counts.getD fname 0 + 1)
+      let mut seen : Std.HashMap Name Nat := {}
+      let mut out : Array (Option Ident × Ident) := #[]
+      for (arg, fname, fty) in rawFields do
+        let mut finalName := fname
+        if counts.getD fname 0 > 1 then
+          let idx := seen.getD fname 0 + 1
+          seen := seen.insert fname idx
+          finalName := Name.mkSimple s!"{fname.getString!}{idx}"
+        out := out.push (some (mkIdentFrom arg finalName), fty)
+      return out
   let (layout, rank) ← resolveLayout fields
   checkRank sym rank
   let localName := (← getCurrNamespace) ++ name.getId
@@ -2264,7 +2312,7 @@ private def inferLoopCarrier (mods : TSyntax `Lean.Parser.Command.declModifiers)
   let products := products.getState (← getEnv)
   let coupled := layout.all fun field => products.contains field.owner
   expandBlock mods fun mods => do
-    let doc ← `(docComment| /-- Verified pair of cyclic carriers. -/)
+    let doc ← `(docComment| /-- Verified product of cyclic carriers. -/)
     mkContProductBlock mods doc name (some sym) fields coupled
   recordProduct name (some sym) layout rank
 
@@ -2272,10 +2320,20 @@ private def inferLoopCarrier (mods : TSyntax `Lean.Parser.Command.declModifiers)
 declare_syntax_cat sugarLoopHeader
 /-- Original trace header. -/
 syntax ident (" as " sugarDynName)? : sugarLoopHeader
-/-- Explicit pair of component types, carrier name, and symbol (`as <Name> as <Sym>`). -/
-syntax sugarAxis " and " sugarAxis " as " ident " as " sugarDynName : sugarLoopHeader
-/-- Explicit pair of component types, carrier name, and symbol (`as <Name> and <Sym>`). -/
-syntax sugarAxis " and " sugarAxis " as " ident " and " sugarDynName : sugarLoopHeader
+/-- Explicit tuple of component types, carrier name, and symbol (`as <Name> as <Sym>`). -/
+syntax sugarAxis " and " sugarAxis (" and " sugarAxis)* " as " ident " as " sugarDynName : sugarLoopHeader
+/-- Explicit tuple of component types, carrier name, and symbol (`as <Name> and <Sym>`). -/
+syntax sugarAxis " and " sugarAxis (" and " sugarAxis)* " as " ident " and " sugarDynName : sugarLoopHeader
+
+private def parseLoopHeader (header : Lean.TSyntax `sugarLoopHeader) :
+    Lean.MacroM (Lean.Ident × Option (Lean.TSyntax `sugarDynName) × Option (Array Lean.Ident)) := do
+  match header with
+  | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis $[and $rest:sugarAxis]* as $n:ident as $sym:sugarDynName) =>
+    return (n, some sym, some (← (#[a, b] ++ rest).mapM axisId))
+  | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis $[and $rest:sugarAxis]* as $n:ident and $sym:sugarDynName) =>
+    return (n, some sym, some (← (#[a, b] ++ rest).mapM axisId))
+  | `(sugarLoopHeader| $n:ident $[as $sym:sugarDynName]?) => return (n, sym, none)
+  | _ => Lean.Macro.throwErrorAt header "invalid trace header"
 
 open Lean Elab Term Meta in
 /-- Recover a missing projection from the two phase starts or a fixed direction. -/
@@ -2304,7 +2362,7 @@ open Lean Elab Term Meta in
 ticks. Find that pair across *all* leaves, including the hidden phases
 of neutral crossings. The remaining state determines the omitted tick.
 The ordinary trace checker verifies the completed order and closure. -/
-private def coupledReturn (states : Array Expr) : TermElabM (Nat × Ident × Ident) := do
+private def coupledReturn (states : Array Expr) : TermElabM (Nat × Array Ident) := do
   let phases ← states.mapM fun row => do
     (← stateLeaves row).mapM fun leaf => do
       let (_, some phase) ← stateFields leaf
@@ -2326,8 +2384,9 @@ private def coupledReturn (states : Array Expr) : TermElabM (Nat × Ident × Ide
     let a := phases[(index + 1) % 3]!
     let b := phases[(index + 2) % 3]!
     if ← (a.zip b).allM fun (p, q) => isDefEq (mkApp (Lean.mkConst ``N.halfTurn) p) q then
-      let #[lhs, rhs] := states[index]!.consumeMData.getAppArgs | throwError "expected a pair of states"
-      return (gap, ← turn lhs, ← turn rhs)
+      let args := states[index]!.consumeMData.getAppArgs
+      if args.size < 2 then throwError "expected a coupled state tuple"
+      return (gap, ← args.mapM turn)
   throwError "invalid three-row cycle: no simultaneous half-turn of the component phases"
 
 open Lean Elab Command in
@@ -2342,12 +2401,13 @@ private def completeRows (ty : Ident) (opening : TSyntax `sugarDynInitTuple)
   let owner ← liftTermElabM do
     return (← Meta.withReducible (Meta.whnf (← Term.elabType ty))).constName?
   let layouts := products.getState env
-  let some #[left, right] := owner.bind layouts.find? | return rows
+  let some fields := owner.bind layouts.find? | return rows
   let selectors := axes.getState env
-  let nested := layouts.contains left.owner && layouts.contains right.owner
-  let xs := selectors.getD left.owner #[]
-  let ys := selectors.getD right.owner #[]
-  unless nested || (xs.size == 3 && ys.size == 3) do return rows
+  let nested := !fields.isEmpty && fields.all (fun f => layouts.contains f.owner)
+  let primitive := fields.size == 2 &&
+    (selectors.getD fields[0]!.owner #[]).size == 3 &&
+    (selectors.getD fields[1]!.owner #[]).size == 3
+  unless nested || primitive do return rows
   let mut operands := #[(← liftMacroM (parseInitTuple opening)).map Prod.fst]
   let mut labels := #[← liftMacroM (label.toArray.flatMapM rowLabels)]
   for row in rows do
@@ -2357,12 +2417,14 @@ private def completeRows (ty : Ident) (opening : TSyntax `sugarDynInitTuple)
     operands := operands.push (tuple.map Prod.fst)
     labels := labels.push (output.getD #[])
   let ctor := mkIdentFrom ty (ty.getId ++ `mk)
-  let (gap, x, y) ← liftTermElabM do
+  let (gap, turnIds) ← liftTermElabM do
     let states ← operands.mapM fun (args : Array Ident) => do
       Term.elabTerm (← `(sugarTuple% $ctor [$args,*])) none
     if states.size == 4 then
       throwErrorAt rows.back! redundantReturnError
     if nested then return ← withRef ty (coupledReturn states)
+    let xs := selectors.getD fields[0]!.owner #[]
+    let ys := selectors.getD fields[1]!.owner #[]
     let pairs ← states.mapM fun value => do
       let #[p, e] := value.consumeMData.getAppArgs | throwErrorAt ty "expected two selectors"
       pure (p, e)
@@ -2372,14 +2434,17 @@ private def completeRows (ty : Ident) (opening : TSyntax `sugarDynInitTuple)
         if ← Meta.isDefEq (Lean.mkConst key) target then
           return mkIdentFrom ty (`_root_ ++ privateToUserName key)
       throwErrorAt ty "the return selector is missing from its declared axis"
-    return (gap, ← select xs p, ← select ys e)
+    return (gap, #[← select xs p, ← select ys e])
   let opposite := (gap + 2) % 4
   let ids := labels[if opposite < gap then opposite else opposite - 1]!
   let derived := ids.map fun id => mkIdentFrom id (id.getId.appendAfter "′")
+  let head := turnIds[0]!
+  let tail := turnIds.extract 1
+  let tuple ← `(sugarDynStepTuple| $head:ident $[and $tail:ident]*)
   let stroke ← match derived with
-    | #[sym, name] => `(sugarDynStepRow| $x:ident and $y:ident as $name:ident and $sym:ident)
-    | #[sym] => `(sugarDynStepRow| $x:ident and $y:ident as $sym:ident)
-    | _ => `(sugarDynStepRow| $x:ident and $y:ident)
+    | #[sym, name] => `(sugarDynStepRow| $tuple:sugarDynStepTuple as $name:ident and $sym:ident)
+    | #[sym] => `(sugarDynStepRow| $tuple:sugarDynStepTuple as $sym:ident)
+    | _ => `(sugarDynStepRow| $tuple:sugarDynStepTuple)
   return rows.insertIdx! (gap - 1) stroke
 
 /-- Cyclic vertical trace: opens and closes with `loop` on the exact same tuple,
@@ -2399,14 +2464,7 @@ elab_rules : command
         $[then $rows:sugarDynStepRow]* $[loop $close:sugarDynStepRow]?) => inDomain do
     let some close := close
       | throwErrorAt (rows.back?.map (·.raw) |>.getD first.raw) unclosedLoopError
-    let (name, aliasName, components) ← liftMacroM do
-      match header with
-      | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis as $n:ident as $sym:sugarDynName) =>
-        return (n, some sym, some (← axisId a, ← axisId b))
-      | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis as $n:ident and $sym:sugarDynName) =>
-        return (n, some sym, some (← axisId a, ← axisId b))
-      | `(sugarLoopHeader| $n:ident $[as $sym:sugarDynName]?) => return (n, sym, none)
-      | _ => Lean.Macro.throwErrorAt header "invalid trace header"
+    let (name, aliasName, components) ← liftMacroM (parseLoopHeader header)
     -- Compare parsed atoms, including every component. Reprinting also
     -- includes trailing comments and can obscure a valid closing row.
     let opening ← liftMacroM <| (#[first] ++ rest).mapM parseInitTuple
@@ -2470,14 +2528,7 @@ elab_rules : command
     let restAtoms := #[second] ++ tail
     let first ← liftMacroM `(sugarDynInitTuple| $head:sugarDynAtom $[and $restAtoms:sugarDynAtom]*)
     let rows := mid ++ last.toArray
-    let (name, aliasName, components) ← liftMacroM do
-      match header with
-      | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis as $n:ident as $sym:sugarDynName) =>
-        return (n, some sym, some (← axisId a, ← axisId b))
-      | `(sugarLoopHeader| $a:sugarAxis and $b:sugarAxis as $n:ident and $sym:sugarDynName) =>
-        return (n, some sym, some (← axisId a, ← axisId b))
-      | `(sugarLoopHeader| $n:ident $[as $sym:sugarDynName]?) => return (n, sym, none)
-      | _ => Lean.Macro.throwErrorAt header "invalid trace header"
+    let (name, aliasName, components) ← liftMacroM (parseLoopHeader header)
     let opening ← liftMacroM <| #[first].mapM parseInitTuple
     if let some alias := aliasName then
       if components.isSome || (← resolveGlobalName name.getId).isEmpty then

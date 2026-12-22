@@ -57,6 +57,7 @@ export interface ParsedRow {
   conn: string
   left: string
   right: string
+  atoms?: string[]
   alias?: string
   axisBranch?: boolean
   line: number
@@ -66,7 +67,7 @@ export interface ParsedBlock {
   kind: 'structure' | 'enumerate' | 'dynamize' | 'encode'
   name: string
   symbol?: string
-  operands?: [string, string]
+  operands?: string[]
   rows: ParsedRow[]
   line: number
 }

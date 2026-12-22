@@ -63,7 +63,7 @@ function measurePools(ink: HTMLElement, source: HTMLElement): Pool[] {
       const match = active.find(p => p.block === block && p.loop === loop && p.prism === run.prism && p.kind === run.kind
         && minX < p.maxX && maxX > p.minX
         && minX >= p.leftLimit && maxX <= p.rightLimit
-        && p.minX >= leftLimit && p.maxX <= rightLimit)
+        && p.minX >= leftLimit - padX && p.maxX <= rightLimit + padX)
       if (match) {
         match.minX = Math.min(match.minX, minX)
         match.maxX = Math.max(match.maxX, maxX)
@@ -217,16 +217,20 @@ function locateIssues(diagnostics: Diagnostic[], lines: number[]) {
   return visible
 }
 
-function measureIssues(ink: HTMLElement, source: HTMLElement, rows: Map<number, Diagnostic>) {
+function measureIssues(ink: HTMLElement, source: HTMLElement, rows: Map<number, Diagnostic>, pools: Pool[]) {
   const base = source.getBoundingClientRect()
   return [...rows].map(([row, diagnostic]) => {
     const line = ink.children[row]
     const range = document.createRange()
     range.selectNodeContents(line)
     const rect = line.getBoundingClientRect()
+    const top = rect.top - base.top
+    const bottom = rect.bottom - base.top
+    const poolRight = pools.reduce((max, p) =>
+      p.maxY > top + 2 && p.minY < bottom - 2 ? Math.max(max, p.maxX) : max, 0)
     return {
-      diagnostic, top: rect.top - base.top, height: rect.height,
-      left: Math.max(rect.left, range.getBoundingClientRect().right) - base.left + 18,
+      diagnostic, top, height: rect.height,
+      left: Math.max(rect.left - base.left, range.getBoundingClientRect().right - base.left, poolRight) + 18,
     }
   })
 }
@@ -250,8 +254,9 @@ export function Editor({ studio }: { studio: Studio }) {
     const layer = ink.current, parent = source.current
     if (!layer || !parent) return
     const paint = () => {
-      setPools(measurePools(layer, parent))
-      setIssues(measureIssues(layer, parent, visible))
+      const measured = measurePools(layer, parent)
+      setPools(measured)
+      setIssues(measureIssues(layer, parent, visible, measured))
     }
     paint()
     const observer = new ResizeObserver(paint)

@@ -336,7 +336,7 @@ private def discoverAuditedModules (root : System.FilePath) :
 /-- Extract the carrier name from a `sugarLoopHeader` node. -/
 private def loopHeaderName (hdr : Syntax) : Option Name :=
   let args := hdr.getArgs
-  if args.size >= 5 then some args[4]!.getId
+  if args.size >= 7 then some args[args.size - 3]!.getId
   else if args.size >= 1 then some args[0]!.getId
   else none
 
@@ -344,11 +344,12 @@ private def loopHeaderName (hdr : Syntax) : Option Name :=
 private def stepRowHasAlias (stx : Syntax) : Bool :=
   (stx.find? fun s => s.isAtom && s.getAtomVal == "as").isSome
 
-/-- A single static pair in a concise `dynamize` block. -/
-private def singletonPair? (stx : Syntax) : Option (Syntax × Syntax) := do
+/-- A single static tuple in a concise `dynamize` block. -/
+private def singletonTuple? (stx : Syntax) : Option (Array Syntax) := do
   guard (stx.getKind == ``Sugarizer.dynamizeWithTrace)
-  guard (stx[8].getArgs.isEmpty && stx[10].getArgs.isEmpty && stx[11].isNone)
-  return (stx[5], stx[7])
+  guard (stx[10].getArgs.isEmpty && stx[11].isNone)
+  let tail := stx[8].getArgs.map (·[1])
+  return #[stx[5], stx[7]] ++ tail
 
 /-- Extract the resolved name of a `sugarDynAtom` (identifier or numeric state identity like `0`). -/
 private def dynAtomName? (s : Syntax) : Option Name :=
@@ -360,6 +361,24 @@ private def dynAtomName? (s : Syntax) : Option Name :=
       some (Name.mkSimple s[0][0][0].getAtomVal)
     else none
   else none
+
+/-- Return `(stx, name)` when a row has a capitalized readable name without a short alias. -/
+private def missingShortAlias? (label : Syntax) : Option (Syntax × Name) := do
+  if label.getNumArgs == 1 then
+    let name ← dynAtomName? label[0]
+    let s := name.getString!
+    guard (!s.isEmpty && s.front.isUpper)
+    return (label[0], name)
+  else none
+
+private def stepRowMissingShortAlias? (r : Syntax) : Option (Syntax × Name) := do
+  guard (r.getNumArgs == 3 && !r[2].isNone)
+  let outTuple := r[2][1]
+  guard (outTuple.getNumArgs >= 2 && outTuple[1].getArgs.isEmpty)
+  let name ← dynAtomName? outTuple[0]
+  let s := name.getString!
+  guard (!s.isEmpty && s.front.isUpper)
+  return (outTuple[0], name)
 
 /-- Read equilibrium states once across all audited modules (without executing initializers). -/
 private def loadEquilibria (audited : Array (System.FilePath × Name)) :
@@ -393,16 +412,17 @@ private def isEquilibrium (stx : Syntax) (fixed : NameSet) : Bool :=
     (s.find? fun t => t.isAtom && t.getAtomVal == g).isSome
   let named := fun (s : Syntax) => (dynAtomName? s).any fixed.contains
   let neutral := fun s => glyph s "─" || glyph s "∅" || named s
-  (singletonPair? stx).any fun (a, b) => neutral a && neutral b
+  (singletonTuple? stx).any fun atoms => atoms.all neutral
 
-/-- The two input axes can carry indices of their own. Inspect only the
+/-- Input axes can carry indices of their own. Inspect only the
 declared symbol, including digits lexed as part of the identifier. -/
 private def missingRank? (stx : Syntax) : Option Syntax := do
   let k := stx.getKind
   let (name, alias) ←
     if k == ``Sugarizer.dynamizeWithTrace then
       let hdr := stx[2]
-      if hdr.getNumArgs == 7 then some (hdr[4], hdr[6])
+      let args := hdr.getArgs
+      if args.size >= 7 then some (args[args.size - 3]!, args[args.size - 1]!)
       else some (hdr[0], hdr[1][1])
     else if #[``Sugarizer.dynamizeWithAxis, ``Sugarizer.dynamizeRiver,
         ``Sugarizer.dynamizeDecl].contains k then
@@ -466,9 +486,13 @@ private def checkCommandChecks (ictx : InputContext) (cmds : Array Syntax) (fixe
       if anyNamed then
         if !openHas then
           warns := warns.push s!"{fmtPos ictx stx[5]}: warning: missing row alias in named `dynamize` block"
+        else if let some (pos, name) := missingShortAlias? stx[9][1] then
+          warns := warns.push s!"{fmtPos ictx pos}: warning: missing short alias for `{name}`"
         for r in extraRows do
           if !stepRowHasAlias r then
             warns := warns.push s!"{fmtPos ictx r}: warning: missing row alias in named `dynamize` block"
+          else if let some (pos, name) := stepRowMissingShortAlias? r then
+            warns := warns.push s!"{fmtPos ictx pos}: warning: missing short alias for `{name}`"
         if !extraRows.isEmpty then
           pending := carrier.map fun name => (name, stx)
   return (errs, warns)

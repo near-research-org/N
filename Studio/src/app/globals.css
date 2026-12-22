@@ -201,7 +201,7 @@
 
 .n-editor-plane {
   font-family: 'SF Mono', ui-monospace, Menlo, monospace;
-  font-size: 16px;
+  font-size: clamp(11px, 2.25vw, 14px);
   line-height: 1.58;
   font-variant-ligatures: none;
   font-kerning: none;
@@ -400,6 +400,18 @@
 .sym-both:not(:has(.sym-base)) {
   background-image: linear-gradient(180deg, var(--fwd-red) 30%, var(--fwd-green) 50%, var(--fwd-blue) 70%);
   filter: drop-shadow(0 0 6px color-mix(in srgb, var(--fwd-mid) 45%, transparent));
+}
+.sym-carrier {
+  display: inline-block;
+  width: calc(var(--cols) * 1ch);
+  text-align: center;
+  white-space: nowrap;
+}
+.sym-carrier > .sym-base {
+  font-size: 0.88em;
+}
+.sym-carrier > :is(.sym-sub, .sym-sup) {
+  font-size: 0.84em;
 }
 /* Native sub/superscript digits stay on the source baseline. Override
    the transparent fill inherited from the carrier's gradient. */

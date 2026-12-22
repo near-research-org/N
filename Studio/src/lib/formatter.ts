@@ -9,6 +9,8 @@ const RIVER_ENTRY = new RegExp(`^[ \\t]*(with|or|and)[ \\t]+(?:${FIELD_STR}|(\\S
 const AXIS_ENTRY = new RegExp(`^[ \\t]*(loop|then)[ \\t]+(?:${FIELD_STR}|(\\S+))$`, 'u')
 const BYTE_ENTRY = /^[ \t]*(with|or|and)\s+(\S+)\s+as\s+([↑↓](?:\s+[↑↓]){7})$/u
 const DYNAMIZE_HEADER = new RegExp(`${PREFIX}(dynamize)\\s+([^\\s:]+)(?:\\s+as\\s+([^\\s:]+))?(\\s*:)?$`)
+const COUPLED_DYNAMIZE_HEADER = new RegExp(`${PREFIX}(dynamize)\\s+(\\S+(?:\\s+and\\s+\\S+)+)\\s+as\\s+(\\S+)(?:\\s+(as|and)\\s+(\\S+))?(\\s*:)?$`, 'u')
+const COUPLED_DYNAMIZE_ENTRY = /^\s*(with|or|and|loop|then)\s+(\S+(?:\s+and\s+\S+)+)(?:\s+as\s+(\S+)(?:\s+(as|and)\s+(\S+))?)?$/u
 const DYNAMIZE_ENTRY = /^\s*(with|loop|then|and)\s+(─+(?:\s+─+)*|[^\s,]+(?:\s+␣\s+[^\s,]+)*)\s+and\s+([^\s,]+)(?:\s*,\s*([^\s,]+\s+and\s+[^\s,]+)(?:\s+as\s+([^\s,]+(?:\s+(?:and\s+)?[^\s,]+)?))?|\s+as\s+([^\s,]+))?$/u
 
 const COMBINING = /\p{M}/u
@@ -163,6 +165,110 @@ function matchDynRow(code: string): DynRow | null {
   }
 }
 
+interface CoupledDynHeader {
+  keyword: string
+  keywordStart: number
+  keywordEnd: number
+  operands: string[]
+  name: string
+  symSep?: string
+  symbol?: string
+  colon?: string
+  end: number
+}
+
+function matchCoupledDynHeader(code: string): CoupledDynHeader | null {
+  const m = COUPLED_DYNAMIZE_HEADER.exec(code)
+  if (!m) return null
+  const keyword = m[2]
+  const keywordStart = code.indexOf(keyword, m[1].length)
+  return {
+    keyword,
+    keywordStart,
+    keywordEnd: keywordStart + keyword.length,
+    operands: m[3].trim().split(/\s+and\s+/),
+    name: m[4],
+    symSep: m[5],
+    symbol: m[6],
+    colon: m[7],
+    end: m[0].length,
+  }
+}
+
+interface CoupledDynRow {
+  keyword: string
+  atoms: string[]
+  label?: string
+  symSep?: string
+  sym?: string
+  end: number
+}
+
+function matchCoupledDynRow(code: string): CoupledDynRow | null {
+  const m = COUPLED_DYNAMIZE_ENTRY.exec(code)
+  if (!m) return null
+  const a1 = m[3]
+  const sep = m[4]
+  const a2 = m[5]
+  return {
+    keyword: m[1],
+    atoms: m[2].trim().split(/\s+and\s+/),
+    label: a2 ? a1 : undefined,
+    symSep: a2 ? sep : (a1 ? 'as' : undefined),
+    sym: a2 ?? a1,
+    end: m[0].length,
+  }
+}
+
+function alignCoupledDynamize(lines: string[], codes: string[], start: number, header: CoupledDynHeader): void {
+  const rows: Array<{ i: number; row: CoupledDynRow }> = []
+  for (let i = start + 1; i < codes.length; i++) {
+    const code = codes[i]
+    if (!code) continue
+    const row = matchCoupledDynRow(code)
+    if (!row) {
+      const firstWord = code.trim().split(/\s+/, 1)[0]
+      if (firstWord === 'with' || firstWord === 'or' || firstWord === 'loop' || firstWord === 'then' || firstWord === 'and') return
+      break
+    }
+    rows.push({ i, row })
+  }
+  if (rows.length === 0) return
+  const arity = header.operands.length
+  if (rows.some(({ row }) => row.atoms.length !== arity)) return
+
+  const prefix = codes[start].slice(0, header.keywordStart).replace(/\S/g, ' ')
+  const keywordWidth = displayWidth(header.keyword)
+  const colWidths = header.operands.map((op, k) =>
+    Math.max(displayWidth(op), ...rows.map(({ row }) => displayWidth(row.atoms[k]))))
+  const hasPairedSym = rows.some(({ row }) => Boolean(row.label && row.sym))
+  const labelWidth = hasPairedSym
+    ? Math.max(displayWidth(header.name), ...rows.map(({ row }) => displayWidth(row.label ?? '')))
+    : displayWidth(header.name)
+
+  const formatTuple = (items: string[], hasTrailing: boolean) =>
+    items
+      .map((item, k) => item + (k < items.length - 1 || hasTrailing ? padding(item, colWidths[k]) : ''))
+      .join(' and ')
+
+  let hdrLine = codes[start].slice(0, header.keywordEnd) + ' ' + formatTuple(header.operands, true) + ' as ' + header.name
+  if (header.symbol) {
+    hdrLine += padding(header.name, labelWidth) + ' ' + (header.symSep ?? 'and') + ' ' + header.symbol
+  }
+  if (header.colon) hdrLine += header.colon
+  lines[start] = hdrLine + lines[start].slice(header.end)
+
+  for (const { i, row } of rows) {
+    let body = prefix + rjust(row.keyword, keywordWidth) + ' ' + formatTuple(row.atoms, Boolean(row.label || row.sym))
+    if (row.label && row.sym) {
+      body += ' as ' + row.label + padding(row.label, labelWidth) + ' ' + (row.symSep ?? 'and') + ' ' + row.sym
+    } else if (row.sym) {
+      body += ' as ' + row.sym
+    }
+    lines[i] = body + lines[i].slice(row.end)
+  }
+}
+
 function alignDynamize(lines: string[], codes: string[], start: number, header: DynHeader): void {
   const rows: Array<{ i: number; row: DynRow }> = []
   for (let i = start + 1; i < codes.length; i++) {
@@ -310,6 +416,12 @@ export function formatNSource(text: string): string {
         const symStart = code.lastIndexOf(sym)
         entries.push([i, left, symStart])
       }
+      continue
+    }
+
+    const coupledH = matchCoupledDynHeader(code)
+    if (coupledH) {
+      alignCoupledDynamize(lines, codes, i, coupledH)
       continue
     }
 
