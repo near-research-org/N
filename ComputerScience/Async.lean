@@ -1,23 +1,20 @@
-import ComputerScience.Result
+prelude
+import ComputerScience.IO
 
-namespace N
+dynamize Outcome as ω¹
+    with Ok      as ↑
+      or Pending as ─
+     and Error   as ↓
 
-universe «1»
-universe «2»
+dynamize ω¹ and λ₁ as Async      and α₁¹
+    with ↑  and ∅  as Resolved   and ok
+      or ─  and ↻  as Running    and run
+     and ↓  and ∅  as Rejected   and err
 
-abbrev Async (Error : Type «1») (Value : Type «2») : Type (max «1» «2») :=
-  Option (Result.{«1», «2»} Error Value)
+dynamize ω¹ and λ₁ as Async      and α₁¹
+    with ↓  and ∅  as Rejected   and err
+      or ─  and ↺  as Cancelling and can
+     and ↑  and ∅  as Resolved   and ok
 
-def Async.pending {Error : Type «1»} {Value : Type «2»} : Async.{«1», «2»} Error Value :=
-  none
-
-def Async.ok {Error : Type «1»} {Value : Type «2»} (value : Value) : Async.{«1», «2»} Error Value :=
-  some (.ok value)
-
-def Async.error {Error : Type «1»} {Value : Type «2»} (reason : Error) : Async.{«1», «2»} Error Value :=
-  some (.error reason)
-
-def Async.done : Async Empty Unit :=
-  Async.ok Unit.unit
-
-end N
+dynamize ω¹ and λ₁ as Async      and α₁¹
+    with ─  and ∅  as Pending    and p

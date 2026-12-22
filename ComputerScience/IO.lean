@@ -1,48 +1,25 @@
 prelude
 import N.Primes
 
-dynamize Memory      as μ
-    loop Durable     as ↑
-    then Propagating as ─
-    then Ephemeral   as ↓
-    then Propagating as ─
-    loop Durable     as ↑
+dynamize Memory      as μ¹
+    with Durable     as ↑
+      or Propagating as ─
+     and Ephemeral   as ↓
 
-dynamize Memory      as μ̄
-    loop Ephemeral   as ↓
-    then Propagating as ─
-    then Durable     as ↑
-    then Propagating as ─
-    loop Ephemeral   as ↓
+dynamize Compute as λ₁
+    with Input   as ↻
+      or Idle    as ∅
+     and Output  as ↺
 
-dynamize Compute as λ
-    loop Input   as ↻
-    then Idle    as ∅
-    then Output  as ↺
-    then Idle    as ∅
-    loop Input   as ↻
+dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+    with ↑  and ∅  as Stored   and s
+      or ─  and ↻  as Read     and r
+     and ↓  and ∅  as Volatile and v
 
-dynamize Compute as λ̄
-    loop Output  as ↺
-    then Idle    as ∅
-    then Input   as ↻
-    then Idle    as ∅
-    loop Output  as ↺
+dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+    with ↓  and ∅  as Volatile and v
+      or ─  and ↺  as Write    and w
+     and ↑  and ∅  as Stored   and s
 
-structure Register as ℛ
-     with Memory   as ↓
-      and Compute  as λ
-
-dynamize Register as  ℛ
-    loop        ↓ and ↻
-    then        ↓ and ∅
-    then        ↓ and ↺
-    then        ↓ and ∅
-    loop        ↓ and ↻
-
-dynamize Register as  ℛ
-    loop        ↑ and ↺
-    then        ↑ and ∅
-    then        ↑ and ↻
-    then        ↑ and ∅
-    loop        ↑ and ↺
+dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+    with ─  and ∅  as Rest     and z

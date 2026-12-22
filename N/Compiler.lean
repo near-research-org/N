@@ -20,8 +20,6 @@ private structure Program where
   coupled : Array (Name × Sugarizer.CoupledState) := #[]
   orbits : Array Sugarizer.Orbit := #[]
   companions : Array Sugarizer.Orbit := #[]
-  reversibles : Array Sugarizer.Reversible := #[]
-  tables : Array Name := #[]
 
 -- The finite interface can reference inductive indices, records and equality
 -- proofs from Lean's core. Follow only the declarations used by the verified
@@ -52,10 +50,7 @@ private def load (root : Name) : IO Program := do
     let products := Sugarizer.products.getModuleEntries env i
     let orbits := Sugarizer.orbits.getModuleEntries env i
     let companions := Sugarizer.explicitOrbits.getModuleEntries env i
-    let reversibles := Sugarizer.reversibles.getModuleEntries env i
-    let tables := Sugarizer.encodedTables.getModuleEntries env i
-    if axes.isEmpty && products.isEmpty && orbits.isEmpty && companions.isEmpty && reversibles.isEmpty &&
-        tables.isEmpty then
+    if axes.isEmpty && products.isEmpty && orbits.isEmpty && companions.isEmpty then
       if m.module == root then throw <| IO.userError s!"{root} contains no verified rivers"
       if m.module != `Verifier then continue
     for c in data.constants do
@@ -73,10 +68,8 @@ private def load (root : Name) : IO Program := do
       products := program.products ++ products
       names := program.names ++ Sugarizer.stateAliases.getModuleEntries env i
       coupled := program.coupled ++ Sugarizer.coupledStates.getModuleEntries env i
-      tables := program.tables ++ tables
       orbits := if m.module == root then orbits else program.orbits
-      companions := if m.module == root then companions else program.companions
-      reversibles := if m.module == root then reversibles else program.reversibles }
+      companions := if m.module == root then companions else program.companions }
   return { program with env := ← replayChecked env roots }
 
 -- Replay adds local declarations directly to the kernel environment. They
@@ -469,139 +462,9 @@ private def emitRunner (p : Program) (o : Sugarizer.Orbit) (i : Nat) : IO String
     printRow parts (o.coupled && !o.labels.isEmpty) ++ "    }\n" ++
     (← terminal p o parts) ++ "    return true;\n}\n\n"
 
--- A table and its byte type can come from different modules. Recover the
--- three constructor names from the verified high/low product hierarchy.
-private def byteCtors (p : Program) (table : Name) : IO (Array Name) := do
-  let some (.defnInfo first) := p.find? (Name.str table (Sugarizer.asciiKey 0))
-    | throw <| IO.userError s!"missing first byte of {table}"
-  let some ctor := first.value.consumeMData.getAppFn.constName?
-    | throw <| IO.userError s!"missing byte constructor of {table}"
-  let mut owner := ctor.getPrefix
-  let mut ctors := #[]
-  for _ in [:3] do
-    let #[hi, lo] ← p.layout owner | throw <| IO.userError s!"invalid byte layout {owner}"
-    unless hi.owner == lo.owner do throw <| IO.userError s!"inconsistent halves of {owner}"
-    ctors := ctors.push (owner ++ `mk)
-    owner := hi.owner
-  return ctors
-
--- Rebuild a canonical ternary octet for comparison with the replayed term.
-private def octet (ctors : Array Name) (bits : Array Int) : Expr := Id.run do
-  let mut layer := bits.map fun q =>
-    if q == 0 then mkConst ``N.neutral else if q == 1 then mkConst ``N.positive
-    else mkApp (mkConst ``N.Counter) (mkConst ``N.positive)
-  for ctor in ctors.reverse do
-    layer := (Array.range (layer.size / 2)).map fun i => mkApp2 (mkConst ctor) layer[2*i]! layer[2*i+1]!
-  return layer[0]!
-
-private def collapsed (i : Nat) : Array Int :=
-  (Array.range 8).map fun j => if i.testBit (7-j) then 1 else -1
-
--- Decode the replayed constructors, high half first at each level. Never
--- substitute a character's source spelling or its row number for its bits.
-private def asciiTable (p : Program) (table : Name) : IO String := do
-  let ctors ← byteCtors p table
-  let mut code := s!"const uint8_t {ctype table}[128] = " ++ "{"
-  for i in [:128] do
-    let key := Name.str table (Sugarizer.asciiKey i)
-    let some (.defnInfo info) := p.find? key | throw <| IO.userError s!"missing {key}"
-    let mut layer := #[info.value]
-    for ctor in ctors do
-      let mut next := #[]
-      for e in layer do
-        let e := e.consumeMData
-        unless e.isAppOfArity ctor 2 do throw <| IO.userError s!"expected {ctor} in {key}"
-        next := next ++ e.getAppArgs
-      layer := next
-    let mut value := 0
-    for bit in layer do
-      value := 2 * value
-      if Kernel.isDefEqGuarded p.env {} bit (mkConst ``N.positive) then value := value + 1
-      else unless Kernel.isDefEqGuarded p.env {} bit (mkApp (mkConst ``N.Counter) (mkConst ``N.positive)) do
-        throw <| IO.userError s!"uncollapsed qubit in {key}"
-    unless value == i do throw <| IO.userError s!"incorrect encoding for {key}"
-    if i % 16 == 0 then code := code ++ "\n   "
-    code := code ++ s!" {value},"
-  return code ++ "\n};\n\n"
-
-private def sequenceBytes (seq : Expr) : IO (Array Expr) := do
-  let .lam _ _ sink _ := seq.consumeMData | throw <| IO.userError "missing transaction sink"
-  let .lam _ _ body _ := sink.consumeMData | throw <| IO.userError "missing transaction stop"
-  let mut next := body.consumeMData
-  let mut bytes := #[]
-  while next != mkBVar 0 do
-    let .app call tail := next | throw <| IO.userError "invalid transaction tail"
-    let .app f byte := call.consumeMData | throw <| IO.userError "invalid transaction call"
-    unless f.consumeMData == mkBVar 1 do throw <| IO.userError "invalid transaction sink"
-    bytes := bytes.push byte.consumeMData
-    next := tail.consumeMData
-  return bytes
-
--- The volatile selector passes through the neutral crossing before reversal.
--- Recover the output from the dual, checking all three rows before writing.
-private def emitReversible (p : Program) (r : Sugarizer.Reversible) : IO String := do
-  let some (.defnInfo info) := p.find? r.witness | throw <| IO.userError s!"missing {r.witness}"
-  let some (rows, #[]) := Sugarizer.traceBody info.value | throw <| IO.userError "invalid transaction"
-  let #[start, pos, middle, zero, finish, neg] := rows | throw <| IO.userError "expected three rows"
-  let fields ← p.layout r.owner
-  let layout ← IO.ofExcept (Sugarizer.reversibleLayout p.env (lookup p.axes) r.owner fields)
-  unless layout.polarity == r.polarity && layout.evolution == r.evolution do
-    throw <| IO.userError s!"inconsistent field owners for {r.witness}"
-  let mut channels := #[]
-  for state in #[start, middle, finish], axis in #[layout.forward, layout.idle, layout.reverse] do
-    let expected := mkApp2 (mkConst layout.ctor) (mkConst layout.neutral) (mkConst axis)
-    unless Kernel.isDefEqGuarded p.env {} state expected do
-      throw <| IO.userError s!"invalid transaction state for {r.witness}"
-    channels := channels.push (← p.selector r.evolution (mkConst axis))
-  let input ← sequenceBytes pos
-  let idle ← sequenceBytes zero
-  let output ← sequenceBytes neg
-  unless !input.isEmpty && idle.size == input.size && output.size == input.size do
-    throw <| IO.userError "inconsistent transaction lengths"
-  let mut code := "    {\n        const int axis[] = { " ++ String.intercalate ", " channels.toList ++ " };\n"
-  code := code ++ "        const struct { uint8_t ascii; int8_t bits[3][8]; } rows[] = {\n"
-  for byte in input, neutral in idle, dual in output do
-    let some name := byte.constName? | throw <| IO.userError "expected ASCII byte"
-    let table := name.getPrefix
-    unless p.tables.contains table do throw <| IO.userError s!"unverified ASCII table {table}"
-    let ctors ← byteCtors p table
-    let some i := (Array.range 128).find? (fun i => name == Name.str table (Sugarizer.asciiKey i))
-      | throw <| IO.userError s!"unknown ASCII byte {name}"
-    let bits := collapsed i
-    let mut groups := #[]
-    for term in #[byte, neutral, dual], qs in #[bits, Array.replicate 8 0, bits.map Neg.neg] do
-      unless Kernel.isDefEqGuarded p.env {} term (octet ctors qs) do
-        throw <| IO.userError s!"incorrect transaction transformation for {name}"
-      groups := groups.push ("{ " ++ String.intercalate ", " (qs.toList.map toString) ++ " }")
-    code := code ++ "            { " ++ s!"{ctype table}[{i}]" ++ ", { " ++
-      String.intercalate ", " groups.toList ++ " } },\n"
-  return code ++ lines [
-    "        };",
-    "        uint8_t restored[sizeof rows / sizeof rows[0]];",
-    "        if (axis[0] != 1 || axis[1] != 0 || axis[2] != -1) return 1;",
-    "        for (size_t i = 0; i < sizeof restored; ++i) {",
-    "            uint8_t value = 0;",
-    "            for (unsigned j = 0; j < 8; ++j) {",
-    "                int input = (rows[i].ascii & (128u >> j)) ? 1 : -1;",
-    "                volatile int q = input;",
-    "                if (q != rows[i].bits[0][j]) return 1;",
-    "                q -= input;",
-    "                if (q != rows[i].bits[1][j]) return 1;",
-    "                q -= input;",
-    "                if (q != rows[i].bits[2][j]) return 1;",
-    "                value = (uint8_t)((value << 1) | (-q == 1));",
-    "            }",
-    "            if (value != rows[i].ascii) return 1;",
-    "            restored[i] = value;",
-    "        }",
-    "        if (fwrite(restored, 1, sizeof restored, stdout) != sizeof restored) return 1;",
-    "        if (fflush(stdout) == EOF) return 1;",
-    "    }"]
-
 private def emit (p : Program) : IO String := do
   let mut code := lines ["/* Generated by nCompile from kernel-checked N declarations. */",
     "#include <stdint.h>", "#include <stdio.h>", "#include <stdbool.h>", ""]
-  for table in p.tables do code := code ++ (← asciiTable p table)
   -- Bind the verified ranks to nominal carrier names. Unicode written
   -- indices are a source notation, never the compiler's source of truth.
   for (owner, q, r) in p.ranks do
@@ -632,7 +495,6 @@ private def emit (p : Program) : IO String := do
     let failure := literal (display o.witness ++ " failed its runtime checks")
     body := body ++ lines [s!"    if (!{runner o i}()) " ++ "{",
       s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return 1;", "    }"]
-  for r in p.reversibles do body := body ++ (← emitReversible p r)
   return code ++ body ++ "    return 0;\n}\n"
 
 end Native

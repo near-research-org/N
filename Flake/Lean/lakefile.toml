@@ -7,7 +7,7 @@ lintDriver = "nLint"
 testDriver = "nAudit"
 testDriverArgs = [
   "Verifier", "N.Primes",
-  "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
+  "ComputerScience.IO", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8",
   "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons",
   "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals"
 ]
@@ -55,7 +55,9 @@ roots = ["N.Primes"]
 [[lean_lib]]
 name = "ComputerScience"
 srcDir = "."
-roots = ["ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII"]
+roots = ["ComputerScience.IO", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8"]
+# Module names match primary carrier names (QByte, Async, UTF8) under auto-namespacing.
+leanOptions = { linter.extra.dupNamespace = false }
 
 [[lean_lib]]
 name = "StandardModel"

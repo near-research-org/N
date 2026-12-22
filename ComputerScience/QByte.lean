@@ -1,48 +1,46 @@
-module
 prelude
-public import N.Primes
+import N.Primes
 
-dynamize Qubit         as ψ
-    loop One           as ↑
-    then Superposition as ─
-    then Zero          as ↓
-    then Superposition as ─
-    loop One           as ↑
+dynamize Qubit         as ψ¹
+    with One           as ↑
+      or Superposition as ─
+     and Zero          as ↓
 
-dynamize Qubit         as ψ̄
-    loop Zero          as ↓
-    then Superposition as ─
-    then One           as ↑
-    then Superposition as ─
-    loop Zero          as ↓
+dynamize ψ¹ and ψ¹ as QPair    and ψ²
+    with ↑  and ─  as High     and h
+      or ─  and ↑  as Low      and l
+     and ↓  and ─  as ZeroHigh and zh
 
-structure QPair as ψ²
-     with High  as ψ
-      and Low   as ψ
+dynamize ψ¹ and ψ¹ as QPair    and ψ²
+    with ↓  and ─  as ZeroHigh and zh
+      or ─  and ↓  as OneLow   and ol
+     and ↑  and ─  as High     and h
 
-structure QNibble as ψ⁴
-     with High    as ψ²
-      and Low     as ψ²
+dynamize ψ¹ and ψ¹ as QPair    and ψ²
+    with ─  and ─  as Neutral  and n
 
-structure QByte as ψ⁸
-     with High  as ψ⁴
-      and Low   as ψ⁴
+dynamize ψ² and ψ² as QNibble    and ψ⁴
+    with h  and l  as NibbleHigh and nh
+      or l  and zh as NibbleMid  and nm
+     and zh and ol as NibbleLow  and nl
 
-/-! Lift a selector operation through each high/low continuation pair. -/
-@[expose] public function QByte.mapHalves :
-    ∀ (A : Sort 1), ∀ (_ : ∀ (_ : A), A), ∀ (_ : N.Pair A A), N.Pair A A :=
-    fun (A : Sort 1) => fun (f : ∀ (_ : A), A) => fun (x : N.Pair A A) =>
-    fun (k : ∀ (_ : A), ∀ (_ : A), Sort 0) =>
-    x (fun (a : A) => fun (b : A) => k (f a) (f b))
+dynamize ψ² and ψ² as QNibble    and ψ⁴
+    with zh and ol as NibbleLow  and nl
+      or ol and h  as NibbleBack and nb
+     and h  and l  as NibbleHigh and nh
 
-@[expose] public function QByte.map : ∀ (_ : ∀ (_ : ψ), ψ), ∀ (_ : ψ⁸), ψ⁸ :=
-    fun (f : ∀ (_ : ψ), ψ) => QByte.mapHalves ψ⁴ (QByte.mapHalves ψ² (QByte.mapHalves ψ f))
+dynamize ψ² and ψ² as QNibble    and ψ⁴
+    with n  and n  as NibbleIdle and ni
 
-@[expose] public function QByte.counter : ∀ (_ : ψ⁸), ψ⁸ := QByte.map N.Counter
+dynamize ψ⁴ and ψ⁴ as QByte    and ψ⁸
+    with nh and nm as ByteHigh and bh
+      or nm and nl as ByteMid  and bm
+     and nl and nb as ByteLow  and bl
 
-@[expose] public function QByte.cancel : ∀ (_ : ψ⁸), ψ⁸ :=
-    QByte.map (fun (q : ψ) => N.combine q (N.Counter q))
+dynamize ψ⁴ and ψ⁴ as QByte    and ψ⁸
+    with nl and nb as ByteLow  and bl
+      or nb and nh as ByteBack and bb
+     and nh and nm as ByteHigh and bh
 
-@[expose] public function QByte.idle : ψ⁸ :=
-    (fun (p : ψ²) => QByte.mk (QNibble.mk p p) (QNibble.mk p p))
-        (QPair.mk Qubit.Superposition Qubit.Superposition)
+dynamize ψ⁴ and ψ⁴ as QByte    and ψ⁸
+    with ni and ni as ByteIdle and bi

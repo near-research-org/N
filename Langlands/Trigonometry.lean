@@ -1,41 +1,28 @@
 prelude
 import Langlands.Tensors
 
-structure Wave      as σ
-     with Amplitude as 𝒰
-      and Rotation  as 𝒟
+dynamize 𝒰¹ and 𝒟₁ as Wave      and σ₁¹
+    with ↑  and ∅  as Cosine    and cos
+      or ─  and ↻  as Sine      and sin
+     and ↓  and ∅  as NegCosine and ncos
 
-dynamize Wave as  σ
-    loop    ↑ and ↻ as cos
-    then    ─ and ↻ as sin
-    then    ↓ and ↻ as cos'
-    then    ─ and ↻ as sin'
-    loop    ↑ and ↻ as cos
+dynamize 𝒰¹ and 𝒟₁ as Wave      and σ₁¹
+    with ↓  and ∅  as NegCosine and ncos
+      or ─  and ↺  as NegSine   and nsin
+     and ↑  and ∅  as Cosine    and cos
 
-dynamize Wave as  σ
-    loop    ↓ and ↺ as cos̄
-    then    ─ and ↺ as sin̄
-    then    ↑ and ↺ as cos'̄
-    then    ─ and ↺ as sin'̄
-    loop    ↓ and ↺ as cos̄
+dynamize 𝒰¹ and 𝒟₁ as Wave      and σ₁¹
+    with ─  and ∅  as Origin    and zero
 
-dynamize Wave as  σ
-    with    ↑ and ∅ as 1
+dynamize σ₁¹  and σ₁¹  as Circle and 𝕊₂²
+    with cos  and sin  as East   and e0
+      or sin  and ncos as North  and e1
+     and ncos and nsin as West   and e2
 
-structure Circle as 𝕊₂²
-     with X      as σ
-      and Y      as σ
+dynamize σ₁¹  and σ₁¹  as Circle and 𝕊₂²
+    with ncos and nsin as West   and e2
+      or nsin and cos  as South  and e3
+     and cos  and sin  as East   and e0
 
-dynamize Circle as  𝕊₂²
-    loop    cos and sin
-    then    sin and cos'
-    then   cos' and sin'
-    then   sin' and cos
-    loop    cos and sin
-
-dynamize Circle as  𝕊₂²
-    loop    cos̄ and sin̄
-    then    sin̄ and cos'̄
-    then   cos'̄ and sin'̄
-    then   sin'̄ and cos̄
-    loop    cos̄ and sin̄
+dynamize σ₁¹  and σ₁¹  as Circle and 𝕊₂²
+    with zero and zero as Center and c0
