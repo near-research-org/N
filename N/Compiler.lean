@@ -767,18 +767,488 @@ private def emitMetal (p : Program) : IO String := do
     "}"]
   return code
 
+/-! ## Direct WebAssembly Binary (`.wasm`, MVP 1.0) Backend -/
+
+private def selectorInt (p : Program) (owner : Name) (v : Expr) : IO Int := do
+  let i ← p.index owner v
+  let some vs := lookup p.axes owner | throw <| IO.userError s!"unknown axis {owner}"
+  return if vs.size == 3 then #[1, 0, -1][i]! else Int.ofNat i
+
+private def projectionInts (p : Program) (owner : Name) : IO (Array Int) := do
+  let some vs := lookup p.axes owner | throw <| IO.userError s!"missing phase axis {owner}"
+  (Array.range 4).mapM fun i => do
+    let phase := Sugarizer.phaseAt i
+    let visible := if vs.size == 4 then phase else mkApp (mkConst ``N.polarity) phase
+    selectorInt p owner visible
+
+private partial def uleb128 (v : Nat) : Array UInt8 := Id.run do
+  let mut n := v
+  let mut out : Array UInt8 := #[]
+  repeat
+    let b : UInt8 := UInt8.ofNat (n % 128)
+    n := n / 128
+    if n == 0 then
+      out := out.push b
+      break
+    out := out.push (b ||| 0x80)
+  return out
+
+private partial def sleb128 (v : Int) : Array UInt8 := Id.run do
+  let mut n := v
+  let mut out : Array UInt8 := #[]
+  repeat
+    let b : UInt8 := UInt8.ofNat (Int.emod n 128).toNat
+    n := Int.ediv n 128
+    let signBit := (b &&& 0x40) != 0
+    if (n == 0 && !signBit) || (n == -1 && signBit) then
+      out := out.push b
+      break
+    out := out.push (b ||| 0x80)
+  return out
+
+private def wasmStr (s : String) : Array UInt8 :=
+  let bs := s.toUTF8.data
+  uleb128 bs.size ++ bs
+
+private def wasmVec (items : Array (Array UInt8)) : Array UInt8 := Id.run do
+  let mut out := uleb128 items.size
+  for it in items do out := out ++ it
+  return out
+
+private def wasmSection (id : UInt8) (payload : Array UInt8) : Array UInt8 :=
+  #[id] ++ uleb128 payload.size ++ payload
+
+private def pushI32LE (buf : Array UInt8) (v : Int) : Array UInt8 :=
+  let u : UInt32 := UInt32.ofNat (Int.emod v 4294967296).toNat
+  buf |>.push u.toUInt8
+      |>.push (u >>> 8).toUInt8
+      |>.push (u >>> 16).toUInt8
+      |>.push (u >>> 24).toUInt8
+
+private def wasmConst (v : Int) : Array UInt8 := #[0x41] ++ sleb128 v
+private def wasmLocalGet (i : Nat) : Array UInt8 := #[0x20] ++ uleb128 i
+private def wasmLocalSet (i : Nat) : Array UInt8 := #[0x21] ++ uleb128 i
+private def wasmLocalTee (i : Nat) : Array UInt8 := #[0x22] ++ uleb128 i
+private def wasmLoad (off : Nat) : Array UInt8 := #[0x28, 0x02] ++ uleb128 off
+private def wasmStore (off : Nat) : Array UInt8 := #[0x36, 0x02] ++ uleb128 off
+private def wasmCall (idx : Nat) : Array UInt8 := #[0x10] ++ uleb128 idx
+
+private def wasmBody (localI32Count : Nat) (instrs : Array UInt8) : Array UInt8 :=
+  let locals := if localI32Count == 0 then #[0x00] else #[0x01] ++ uleb128 localI32Count ++ #[0x7F]
+  let body := locals ++ instrs ++ #[0x0B]
+  uleb128 body.size ++ body
+
+private def wasmFuncLeafStep : Array UInt8 :=
+  -- params: 0=statePtr, 1=specPtr
+  -- locals: 2=movingIdx, 3=canRot, 4=rot, 5=dir, 6=phase
+  let code : Array UInt8 :=
+    -- movingIdx = load(specPtr + 0); if movingIdx == 2 return
+    wasmLocalGet 1 ++ wasmLoad 0 ++ wasmLocalTee 2 ++ wasmConst 2 ++ #[0x46, 0x04, 0x40, 0x0F, 0x0B] ++
+    -- canRot = load(specPtr + 4); rot = load(statePtr + 12)
+    wasmLocalGet 1 ++ wasmLoad 4 ++ wasmLocalSet 3 ++
+    wasmLocalGet 0 ++ wasmLoad 12 ++ wasmLocalSet 4 ++
+    -- dir = (canRot != 0 && rot != 0) ? 1 : (movingIdx == 1 ? 1 : load(statePtr + 4))
+    wasmLocalGet 3 ++ wasmLocalGet 4 ++ #[0x6C] ++ #[0x04, 0x7F] ++
+      wasmConst 1 ++
+    #[0x05] ++
+      wasmLocalGet 2 ++ wasmConst 1 ++ #[0x46, 0x04, 0x7F] ++
+        wasmConst 1 ++
+      #[0x05] ++
+        wasmLocalGet 0 ++ wasmLoad 4 ++
+      #[0x0B] ++
+    #[0x0B] ++ wasmLocalSet 5 ++
+    -- phase = (load(statePtr + 8) + 4 + dir) & 3; store(statePtr + 8, phase)
+    wasmLocalGet 0 ++
+      wasmLocalGet 0 ++ wasmLoad 8 ++ wasmConst 4 ++ #[0x6A] ++
+      wasmLocalGet 5 ++ #[0x6A] ++ wasmConst 3 ++ #[0x71] ++ wasmLocalTee 6 ++
+    wasmStore 8 ++
+    -- vis = load(specPtr + 8 + phase * 4)
+    -- if movingIdx == 0: store(statePtr + 0, vis) else store(statePtr + 4, vis)
+    wasmLocalGet 2 ++ #[0x45, 0x04, 0x40] ++
+      wasmLocalGet 0 ++
+        wasmLocalGet 1 ++ wasmLocalGet 6 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 8 ++
+      wasmStore 0 ++
+    #[0x05] ++
+      wasmLocalGet 0 ++
+        wasmLocalGet 1 ++ wasmLocalGet 6 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 8 ++
+      wasmStore 4 ++
+    #[0x0B] ++
+    -- if canRot != 0 && rot != 0: store(statePtr + 4, load(specPtr + 24 + ((phase + rot) & 3) * 4))
+    wasmLocalGet 3 ++ wasmLocalGet 4 ++ #[0x6C, 0x04, 0x40] ++
+      wasmLocalGet 0 ++
+        wasmLocalGet 1 ++
+        wasmLocalGet 6 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmConst 3 ++ #[0x71] ++
+        wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 24 ++
+      wasmStore 4 ++
+    #[0x0B]
+  wasmBody 5 code
+
+private def wasmFuncMemCopy : Array UInt8 :=
+  -- params: 0=dst, 1=src, 2=count (i32 words); local 3=i
+  let code : Array UInt8 :=
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 3 ++ wasmLocalGet 2 ++ #[0x4E, 0x0D, 0x01] ++
+      wasmLocalGet 0 ++ wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++
+      wasmLocalGet 1 ++ wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 0 ++
+      wasmStore 0 ++
+      wasmLocalGet 3 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 3 ++
+      #[0x0C, 0x00, 0x0B, 0x0B]
+  wasmBody 1 code
+
+private def wasmFuncMemEq : Array UInt8 :=
+  -- params: 0=a, 1=b, 2=count (i32 words); local 3=i; returns i32
+  let code : Array UInt8 :=
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 3 ++ wasmLocalGet 2 ++ #[0x4E, 0x0D, 0x01] ++
+      wasmLocalGet 0 ++ wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 0 ++
+      wasmLocalGet 1 ++ wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C, 0x6A] ++ wasmLoad 0 ++
+      #[0x47, 0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+      wasmLocalGet 3 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 3 ++
+      #[0x0C, 0x00, 0x0B, 0x0B] ++
+    wasmConst 1
+  wasmBody 1 code
+
+private def wasmFuncStepAll : Array UInt8 :=
+  -- params: 0=statePtr, 1=specPtr, 2=numLeaves; local 3=j
+  let code : Array UInt8 :=
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 3 ++ wasmLocalGet 2 ++ #[0x4E, 0x0D, 0x01] ++
+      wasmLocalGet 0 ++ wasmLocalGet 3 ++ wasmConst 16 ++ #[0x6C, 0x6A] ++
+      wasmLocalGet 1 ++ wasmLocalGet 3 ++ wasmConst 40 ++ #[0x6C, 0x6A] ++
+      wasmCall 0 ++
+      wasmLocalGet 3 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 3 ++
+      #[0x0C, 0x00, 0x0B, 0x0B]
+  wasmBody 1 code
+
+private def wasmFuncVerify (orbitTableBase orbitCount : Nat) : Array UInt8 :=
+  -- param: 0=cycles
+  -- locals: 1=o, 2=hdr, 3=numLeaves, 4=rowCount, 5=isHalt, 6=specPtr, 7=rowsPtr,
+  --         8=c, 9=r, 10=words, 11=combExp, 12=sum, 13=tmp
+  let code : Array UInt8 :=
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 1 ++ wasmConst orbitCount ++ #[0x4E, 0x0D, 0x01] ++
+      -- hdr = orbitTableBase + o * 24
+      wasmConst orbitTableBase ++ wasmLocalGet 1 ++ wasmConst 24 ++ #[0x6C, 0x6A] ++ wasmLocalTee 2 ++
+      wasmLoad 0 ++ wasmLocalSet 3 ++ -- numLeaves
+      wasmLocalGet 2 ++ wasmLoad 4 ++ wasmLocalSet 4 ++ -- rowCount
+      wasmLocalGet 2 ++ wasmLoad 8 ++ wasmLocalSet 5 ++ -- isHalt
+      wasmLocalGet 2 ++ wasmLoad 12 ++ wasmLocalSet 6 ++ -- specPtr
+      wasmLocalGet 2 ++ wasmLoad 16 ++ wasmLocalSet 7 ++ -- rowsPtr
+      wasmLocalGet 2 ++ wasmLoad 20 ++ wasmLocalSet 11 ++ -- combExp
+      wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C] ++ wasmLocalSet 10 ++ -- words = numLeaves * 4
+      -- Copy row 0 into scratch [0..]
+      wasmConst 0 ++ wasmLocalGet 7 ++ wasmLocalGet 10 ++ wasmCall 1 ++
+      -- Branch on isHalt == 0 (moving cycle)
+      wasmLocalGet 5 ++ #[0x45, 0x04, 0x40] ++
+        wasmConst 0 ++ wasmLocalSet 8 ++
+        #[0x02, 0x40, 0x03, 0x40] ++
+          wasmLocalGet 8 ++ wasmLocalGet 0 ++ #[0x4E, 0x0D, 0x01] ++
+          wasmConst 0 ++ wasmLocalSet 9 ++
+          #[0x02, 0x40, 0x03, 0x40] ++
+            wasmLocalGet 9 ++ wasmLocalGet 4 ++ #[0x4E, 0x0D, 0x01] ++
+            wasmLocalGet 9 ++ #[0x04, 0x40] ++
+              wasmConst 0 ++ wasmLocalGet 6 ++ wasmLocalGet 3 ++ wasmCall 3 ++
+            #[0x0B] ++
+            -- mem_eq(0, rowsPtr + r * words * 4, words)
+            wasmConst 0 ++
+            wasmLocalGet 7 ++ wasmLocalGet 9 ++ wasmLocalGet 10 ++ #[0x6C] ++ wasmConst 4 ++ #[0x6C, 0x6A] ++
+            wasmLocalGet 10 ++ wasmCall 2 ++
+            #[0x45, 0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+            wasmLocalGet 9 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 9 ++
+            #[0x0C, 0x00, 0x0B, 0x0B] ++
+          wasmLocalGet 8 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 8 ++
+          #[0x0C, 0x00, 0x0B, 0x0B] ++
+        -- Final closure check against row 0
+        wasmConst 0 ++ wasmLocalGet 7 ++ wasmLocalGet 10 ++ wasmCall 2 ++
+        #[0x45, 0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+      #[0x05] ++
+        -- Static halt (isHalt == 1) vs combine halt (isHalt == 2)
+        wasmLocalGet 5 ++ wasmConst 1 ++ #[0x46, 0x04, 0x40] ++
+          -- Check every leaf has val1 == 0
+          wasmConst 0 ++ wasmLocalSet 9 ++
+          #[0x02, 0x40, 0x03, 0x40] ++
+            wasmLocalGet 9 ++ wasmLocalGet 3 ++ #[0x4E, 0x0D, 0x01] ++
+            wasmLocalGet 9 ++ wasmConst 16 ++ #[0x6C] ++ wasmLoad 4 ++
+            #[0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+            wasmLocalGet 9 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 9 ++
+            #[0x0C, 0x00, 0x0B, 0x0B] ++
+          -- Step once and verify unchanged
+          wasmConst 0 ++ wasmLocalGet 6 ++ wasmLocalGet 3 ++ wasmCall 3 ++
+          wasmConst 0 ++ wasmLocalGet 7 ++ wasmLocalGet 10 ++ wasmCall 2 ++
+          #[0x45, 0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+        #[0x05] ++
+          -- Combine halt on 2 leaves: check direction sum == 0
+          -- dir_a = load(specPtr) == 1 ? 1 : load(4); dir_b = load(specPtr + 40) == 1 ? 1 : load(20)
+          wasmLocalGet 6 ++ wasmLoad 0 ++ wasmConst 1 ++ #[0x46, 0x04, 0x7F] ++
+            wasmConst 1 ++ #[0x05] ++ wasmConst 4 ++ wasmLoad 0 ++ #[0x0B] ++
+          wasmLocalGet 6 ++ wasmLoad 40 ++ wasmConst 1 ++ #[0x46, 0x04, 0x7F] ++
+            wasmConst 1 ++ #[0x05] ++ wasmConst 20 ++ wasmLoad 0 ++ #[0x0B] ++
+          #[0x6A] ++ wasmLocalSet 12 ++
+          -- clamp(sum): (sum > 0) - (sum < 0) != 0 => fail
+          wasmLocalGet 12 ++ wasmConst 0 ++ #[0x4A] ++
+          wasmLocalGet 12 ++ wasmConst 0 ++ #[0x48, 0x6B] ++
+          #[0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+          -- if combExp != 99: check clamp(load(0) + load(16)) == combExp
+          wasmLocalGet 11 ++ wasmConst 99 ++ #[0x47, 0x04, 0x40] ++
+            wasmConst 0 ++ wasmLoad 0 ++ wasmConst 16 ++ wasmLoad 0 ++ #[0x6A] ++ wasmLocalSet 13 ++
+            wasmLocalGet 13 ++ wasmConst 0 ++ #[0x4A] ++
+            wasmLocalGet 13 ++ wasmConst 0 ++ #[0x48, 0x6B] ++
+            wasmLocalGet 11 ++ #[0x47, 0x04, 0x40] ++ wasmConst 0 ++ #[0x0F, 0x0B] ++
+          #[0x0B] ++
+        #[0x0B] ++
+      #[0x0B] ++
+      wasmLocalGet 1 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 1 ++
+      #[0x0C, 0x00, 0x0B, 0x0B] ++
+    wasmConst 1
+  wasmBody 13 code
+
+private def wasmFuncStepOrbit (orbitTableBase orbitCount : Nat) : Array UInt8 :=
+  -- params: 0=orbitIdx, 1=steps; locals: 2=hdr, 3=numLeaves, 4=specPtr, 5=rowsPtr, 6=i
+  let code : Array UInt8 :=
+    -- if orbitIdx < 0 || orbitIdx >= orbitCount return -1
+    wasmLocalGet 0 ++ wasmConst 0 ++ #[0x48, 0x04, 0x40] ++ wasmConst (-1) ++ #[0x0F, 0x0B] ++
+    wasmLocalGet 0 ++ wasmConst orbitCount ++ #[0x4E, 0x04, 0x40] ++ wasmConst (-1) ++ #[0x0F, 0x0B] ++
+    wasmConst orbitTableBase ++ wasmLocalGet 0 ++ wasmConst 24 ++ #[0x6C, 0x6A] ++ wasmLocalTee 2 ++
+    wasmLoad 0 ++ wasmLocalSet 3 ++
+    wasmLocalGet 2 ++ wasmLoad 12 ++ wasmLocalSet 4 ++
+    wasmLocalGet 2 ++ wasmLoad 16 ++ wasmLocalSet 5 ++
+    wasmConst 0 ++ wasmLocalGet 5 ++ wasmLocalGet 3 ++ wasmConst 4 ++ #[0x6C] ++ wasmCall 1 ++
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 6 ++ wasmLocalGet 1 ++ #[0x4E, 0x0D, 0x01] ++
+      wasmConst 0 ++ wasmLocalGet 4 ++ wasmLocalGet 3 ++ wasmCall 3 ++
+      wasmLocalGet 6 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 6 ++
+      #[0x0C, 0x00, 0x0B, 0x0B] ++
+    wasmLocalGet 3
+  wasmBody 5 code
+
+private def emitWasm (p : Program) : IO ByteArray := do
+  for (owner, q, r) in p.ranks do
+    p.checkRank owner q r
+  let dataBase : Nat := 4096
+  let orbitCount := p.orbits.size
+  let orbitTableBytes := orbitCount * 24
+  let mut payload : Array UInt8 := #[]
+  let mut headers : Array (Array Int) := #[]
+  for o in p.orbits do
+    checkWitness p o
+    let source ← preferredRows p o
+    let parts ← components p o.owner "" (source.rows.map fun row => ("", row)) p.products.size
+    let o := { o with labels := source.labels }
+    let starts ← parts.mapM (opening p o)
+    let specPtr := dataBase + orbitTableBytes + payload.size
+    -- Emit leaf specs (10 i32s = 40 bytes per leaf)
+    for part in parts do
+      let fs := part.fields
+      let mIdx := movingIndex fs
+      let f := fs[mIdx]!
+      let isSingleton := (lookup p.axes f.owner).any (·.size == 1)
+      let cRot := canRotate p fs
+      let vis ← if isSingleton then pure #[0, 0, 0, 0] else projectionInts p f.owner
+      let sec ← if cRot then projectionInts p fs[1]!.owner else pure #[0, 0, 0, 0]
+      payload := pushI32LE payload (if isSingleton then 2 else Int.ofNat mIdx)
+      payload := pushI32LE payload (if cRot then 1 else 0)
+      for v in vis do payload := pushI32LE payload v
+      for v in sec do payload := pushI32LE payload v
+    -- Emit expected rows (4 i32s = 16 bytes per leaf per row)
+    let rowsPtr := dataBase + orbitTableBytes + payload.size
+    let rows := if o.halts.isEmpty then o.rows.push o.rows[0]! else o.rows
+    let mut phases : Array Expr := #[]
+    for row in rows, i in [:rows.size] do
+      let index := i % o.rows.size
+      let label := lookup o.labels index
+      if o.coupled && !o.labels.isEmpty then
+        if let some name := label then
+          unless Kernel.isDefEqGuarded p.env {} (mkConst name) row do
+            throw <| IO.userError s!"state {name} does not match its trace"
+      let mut next := #[]
+      for part in parts, j in [:parts.size] do
+        let (_, arg) := part.rows[index]!
+        let fs := part.fields
+        let key := if o.coupled then arg.consumeMData.constName? else label
+        let entry := key.bind (lookup p.names)
+        let fields := (entry.map (·.fields)).getD arg.consumeMData.getAppArgs
+        unless fields.size == 2 && oscillator p fs do throw <| IO.userError "invalid oscillator"
+        let axis := movingIndex fs
+        let direction := if axis == 1 then mkConst ``N.positive else fields[1]!
+        let (start, offset) := starts[j]!
+        let mut phase := fields[axis]!
+        if i != 0 then phase := phases[j]!
+        else if let some first := start then phase := first
+        else if let some e := entry then phase := e.phase
+        else if o.counter && axis == 1 then phase := Sugarizer.counterTurnaroundPhase phase
+        else if (lookup p.axes fs[axis]!.owner).any (·.size != 4) then
+          phase := mkApp (mkConst ``N.initialPhase) phase
+        next := next.push (if offset != 0 then mkApp (mkConst ``N.quarterTurn) phase
+          else mkApp2 (mkConst ``N.tick) direction phase)
+        if let some name := key then
+          let some e := entry | throw <| IO.userError s!"unknown state {name}"
+          unless Kernel.isDefEqGuarded p.env {} phase e.phase do
+            throw <| IO.userError s!"phase mismatch for {name}"
+          let value := mkAppN (mkConst (part.owner ++ `mk)) fields
+          unless Kernel.isDefEqGuarded p.env {} (mkConst name) arg &&
+              Kernel.isDefEqGuarded p.env {} arg value do
+            throw <| IO.userError s!"state {name} does not match its trace"
+        let v0 ← selectorInt p fs[0]!.owner fields[0]!
+        let v1 ← selectorInt p fs[1]!.owner fields[1]!
+        let ph ← phaseIndex p.env phase
+        payload := pushI32LE payload v0
+        payload := pushI32LE payload v1
+        payload := pushI32LE payload (Int.ofNat ph)
+        payload := pushI32LE payload (Int.ofNat offset)
+      phases := next
+    let isHalt : Int :=
+      if o.halts.isEmpty then 0
+      else if o.halts.any (·.isAppOf ``N.combine) then 2
+      else 1
+    let mut combExp : Int := 99
+    if isHalt == 2 then
+      if let some obs := o.observation then
+        let axis := parts[0]!.fields[0]!.owner
+        if (lookup p.axes axis).any (·.size == 3) then
+          combExp ← selectorInt p axis obs.consumeMData.getAppArgs[0]!
+    headers := headers.push #[Int.ofNat parts.size, Int.ofNat rows.size, isHalt,
+      Int.ofNat specPtr, Int.ofNat rowsPtr, combExp]
+  let mut dataBytes : Array UInt8 := #[]
+  for h in headers do
+    for v in h do dataBytes := pushI32LE dataBytes v
+  dataBytes := dataBytes ++ payload
+  -- Types:
+  -- 0: (i32, i32) -> ()
+  -- 1: (i32, i32, i32) -> ()
+  -- 2: (i32, i32, i32) -> (i32)
+  -- 3: (i32) -> (i32)
+  -- 4: (i32, i32) -> (i32)
+  -- 5: () -> (i32)
+  let typeSec := wasmSection 1 <| wasmVec #[
+    #[0x60, 0x02, 0x7F, 0x7F, 0x00],
+    #[0x60, 0x03, 0x7F, 0x7F, 0x7F, 0x00],
+    #[0x60, 0x03, 0x7F, 0x7F, 0x7F, 0x01, 0x7F],
+    #[0x60, 0x01, 0x7F, 0x01, 0x7F],
+    #[0x60, 0x02, 0x7F, 0x7F, 0x01, 0x7F],
+    #[0x60, 0x00, 0x01, 0x7F]
+  ]
+  let mut funcTypes : Array (Array UInt8) := #[#[0], #[1], #[2], #[1], #[3], #[4], #[5]]
+  let mut bodies : Array (Array UInt8) := #[
+    wasmFuncLeafStep,
+    wasmFuncMemCopy,
+    wasmFuncMemEq,
+    wasmFuncStepAll,
+    wasmFuncVerify dataBase orbitCount,
+    wasmFuncStepOrbit dataBase orbitCount,
+    wasmBody 0 (wasmConst orbitCount)
+  ]
+  let mut exports : Array (Array UInt8) := #[
+    wasmStr "memory" ++ #[0x02, 0x00],
+    wasmStr "n_verify" ++ #[0x00] ++ uleb128 4,
+    wasmStr "n_step_orbit" ++ #[0x00] ++ uleb128 5,
+    wasmStr "n_orbit_count" ++ #[0x00] ++ uleb128 6
+  ]
+  let mut nextFunc := 7
+  for (owner, q, r) in p.ranks do
+    funcTypes := funcTypes.push #[5] |>.push #[5]
+    bodies := bodies.push (wasmBody 0 (wasmConst q)) |>.push (wasmBody 0 (wasmConst r))
+    exports := exports.push (wasmStr s!"{ctype owner}_rank_q" ++ #[0x00] ++ uleb128 nextFunc)
+    exports := exports.push (wasmStr s!"{ctype owner}_rank_p" ++ #[0x00] ++ uleb128 (nextFunc + 1))
+    nextFunc := nextFunc + 2
+  let funcSec := wasmSection 3 (wasmVec funcTypes)
+  let totalBytes := dataBase + dataBytes.size
+  let pages := max 1 ((totalBytes + 65535) / 65536)
+  let memSec := wasmSection 5 (wasmVec #[#[0x00] ++ uleb128 pages])
+  let exportSec := wasmSection 7 (wasmVec exports)
+  let codeSec := wasmSection 10 (wasmVec bodies)
+  let dataSeg := #[0x00] ++ wasmConst dataBase ++ #[0x0B] ++ uleb128 dataBytes.size ++ dataBytes
+  let dataSec := wasmSection 11 (wasmVec #[dataSeg])
+  let magic : Array UInt8 := #[0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00]
+  return ByteArray.mk (magic ++ typeSec ++ funcSec ++ memSec ++ exportSec ++ codeSec ++ dataSec)
+
+/-! ## OpenQASM 3.0 Quantum Circuit (`.qasm`, AWS Braket / IBM Quantum) Backend -/
+
+private def qasmPrep (q : Nat) (isStatic : Bool) (ph : Nat) : String :=
+  if isStatic then s!"h q[{q}];\n"
+  else match ph % 4 with
+  | 0 => ""
+  | 1 => s!"rx(pi/2) q[{q}];\n"
+  | 2 => s!"rx(pi) q[{q}];\n"
+  | _ => s!"rx(-pi/2) q[{q}];\n"
+
+private def qasmUnprep (q : Nat) (isStatic : Bool) (ph : Nat) : String :=
+  if isStatic then s!"h q[{q}];\n"
+  else match ph % 4 with
+  | 0 => ""
+  | 1 => s!"rx(-pi/2) q[{q}];\n"
+  | 2 => s!"rx(-pi) q[{q}];\n"
+  | _ => s!"rx(pi/2) q[{q}];\n"
+
+private def emitQasm (p : Program) : IO String := do
+  for (owner, q, r) in p.ranks do
+    p.checkRank owner q r
+  let mut qIdx : Nat := 0
+  let mut comments := ""
+  let mut prep := ""
+  let mut ticks := #["", "", "", ""]
+  let mut unprep := ""
+  for o in p.orbits, oi in [:p.orbits.size] do
+    checkWitness p o
+    let source ← preferredRows p o
+    let parts ← components p o.owner "" (source.rows.map fun row => ("", row)) p.products.size
+    let o := { o with labels := source.labels }
+    let starts ← parts.mapM (opening p o)
+    let isStatic := !o.halts.isEmpty && !o.halts.any (·.isAppOf ``N.combine)
+    for part in parts, j in [:parts.size] do
+      let (_, arg) := part.rows[0]!
+      let fs := part.fields
+      let label := lookup o.labels 0
+      let key := if o.coupled then arg.consumeMData.constName? else label
+      let entry := key.bind (lookup p.names)
+      let fields := (entry.map (·.fields)).getD arg.consumeMData.getAppArgs
+      unless fields.size == 2 && oscillator p fs do throw <| IO.userError "invalid oscillator"
+      let axis := movingIndex fs
+      let (start, offset) := starts[j]!
+      let mut phase := fields[axis]!
+      if let some first := start then phase := first
+      else if let some e := entry then phase := e.phase
+      else if o.counter && axis == 1 then phase := Sugarizer.counterTurnaroundPhase phase
+      else if (lookup p.axes fs[axis]!.owner).any (·.size != 4) then
+        phase := mkApp (mkConst ``N.initialPhase) phase
+      let ph ← phaseIndex p.env phase
+      let dirVal ← if offset != 0 || axis == 1 then pure (1 : Int) else selectorInt p fs[1]!.owner fields[1]!
+      let gate := if dirVal < 0 then "rx(-pi/2)" else "rx(pi/2)"
+      let modeTag := if isStatic then "static |+>" else if dirVal < 0 then s!"bwd phase={ph}" else s!"fwd phase={ph}"
+      comments := comments ++ s!"// q[{qIdx}]: {display o.owner} orbit {oi} leaf {j} ({modeTag})\n"
+      prep := prep ++ qasmPrep qIdx isStatic ph
+      for t in [:4] do
+        ticks := ticks.set! t (ticks[t]! ++ s!"{gate} q[{qIdx}];\n")
+      unprep := unprep ++ qasmUnprep qIdx isStatic ph
+      qIdx := qIdx + 1
+  if qIdx == 0 then
+    return "// Generated by nCompile (--target qasm) from kernel-checked N declarations.\nOPENQASM 3.0;\n"
+  let mut out := "// Generated by nCompile (--target qasm) from kernel-checked N declarations.\n"
+  out := out ++ "OPENQASM 3.0;\n"
+  out := out ++ comments
+  out := out ++ s!"qubit[{qIdx}] q;\n"
+  out := out ++ s!"bit[{qIdx}] c;\n\n"
+  if !prep.isEmpty then
+    out := out ++ "// Prepare verified initial N phases\n" ++ prep ++ "\n"
+  for t in [:4] do
+    out := out ++ s!"// Tick {t + 1} (quarter-turn U^4 = I)\n" ++ ticks[t]! ++ "\n"
+  if !unprep.isEmpty then
+    out := out ++ "// Uncompute initial phases (ideal closure => all-zero measurement)\n" ++ unprep ++ "\n"
+  out := out ++ "c = measure q;\n"
+  return out
+
 end Native
 
-/-- Emit standalone C11 or Apple Metal compute shader for a previously compiled module. -/
+/-- Emit standalone C11, Apple Metal compute shader, WebAssembly binary (`.wasm`), or OpenQASM 3.0 circuit. -/
 def main (args : List String) : IO Unit := do
   let (name, target, path) ← match args with
     | [name, "--out", path] => pure (name, "c", path)
     | [name, "--target", target, "--out", path] => pure (name, target, path)
     | [name, "--out", path, "--target", target] => pure (name, target, path)
-    | _ => throw <| IO.userError "usage: nCompile MODULE [--target c|metal] --out FILE"
+    | _ => throw <| IO.userError "usage: nCompile MODULE [--target c|metal|wasm|qasm] --out FILE"
   let p ← Native.load name.toName
-  let output ← match target with
-    | "c" => Native.emit p
-    | "metal" => Native.emitMetal p
-    | _ => throw <| IO.userError s!"unsupported target `{target}`; expected `c` or `metal`"
-  IO.FS.writeFile path output
+  match target with
+  | "c" => IO.FS.writeFile path (← Native.emit p)
+  | "metal" => IO.FS.writeFile path (← Native.emitMetal p)
+  | "wasm" => IO.FS.writeBinFile path (← Native.emitWasm p)
+  | "qasm" => IO.FS.writeFile path (← Native.emitQasm p)
+  | _ => throw <| IO.userError s!"unsupported target `{target}`; expected `c`, `metal`, `wasm`, or `qasm`"
