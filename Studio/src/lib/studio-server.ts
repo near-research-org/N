@@ -22,7 +22,7 @@ export const SCRATCH = path.join(STUDIO, 'scratch')
 export const KERNEL = 'N/Primes.lean'
 
 // Only these domain roots are editable. N exposes its read-only kernel alone.
-const DOMAINS = ['Experimental', 'Langlands', 'StandardModel', 'ComputerScience']
+const DOMAINS = ['Langlands', 'StandardModel', 'ComputerScience']
 export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
 
 export const STARTER = `prelude

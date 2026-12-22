@@ -1,16 +1,15 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["N", "ComputerScience", "StandardModel", "Langlands", "Experimental", "nLint", "nCompile"]
+defaultTargets = ["N", "ComputerScience", "StandardModel", "Langlands", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
-  "CyclicTensor", "Verifier", "N.Primes",
+  "Verifier", "N.Primes",
   "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
   "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons",
-  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian",
-  "Experimental.Hello", "Experimental.UNSAT"
+  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian"
 ]
 
 [leanOptions]
@@ -37,11 +36,6 @@ globs = []
 defaultFacets = []
 
 [[lean_lib]]
-name = "CyclicTensor"
-srcDir = "N"
-roots = ["CyclicTensor"]
-
-[[lean_lib]]
 name = "Verifier"
 srcDir = "N"
 roots = ["Verifier"]
@@ -66,7 +60,7 @@ roots = ["ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte
 [[lean_lib]]
 name = "StandardModel"
 srcDir = "."
-roots = ["StandardModel", "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons"]
+roots = ["StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons"]
 
 [[lean_lib]]
 name = "Langlands"
@@ -82,14 +76,10 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["ComputerScience", "StandardModel", "Langlands", "Experimental", "axiomAudit/«axiom-audit»"]
+needs = ["ComputerScience", "StandardModel", "Langlands", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"
 srcDir = "N"
 root = "Linter"
 supportInterpreter = true
-
-[[lean_lib]]
-name = "Experimental"
-roots = ["Experimental.Hello", "Experimental.UNSAT"]

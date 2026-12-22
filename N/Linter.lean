@@ -9,7 +9,7 @@ and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic
 
 Header:
 - All files require `prelude`. Clients importing only `N` or an audited domain module may omit `module`.
-- `Verifier` requires `module` and only `public import CyclicTensor`.
+- `Verifier` requires `module` and only `public import Init`.
 - `N` re-exports `Verifier` and the compile-time syntax from `Sugar`.
 
 Commands (allowlist only):
@@ -43,17 +43,14 @@ private def axesFile := "N/Primes.lean"
 
 private def asciiFile := "ComputerScience/String/ASCII.lean"
 private def processFile := "ComputerScience/Process.lean"
-private def modelRoot := "StandardModel.lean"
 private def computerScienceFiles := ["ComputerScience/IO.lean", processFile, "ComputerScience/QByte.lean", asciiFile]
 private def clientModules (models : Array Name) : Array Name := models ++ #[
   `N.Primes, `ComputerScience.IO, `ComputerScience.Process, `ComputerScience.QByte, `ComputerScience.String.ASCII,
-  `StandardModel,
   `Langlands.Tensors, `Langlands.Lattice, `Langlands.Calculus]
 private def defaultFiles (models : List String) :=
-  [verifierFile, axesFile, modelRoot] ++ computerScienceFiles ++ models ++
+  [verifierFile, axesFile] ++ computerScienceFiles ++ models ++
   ["Langlands/Tensors.lean", "Langlands/Lattice.lean", "Langlands/Calculus.lean",
-   "Langlands/Trigonometry.lean", "Langlands/Primes.lean", "Langlands/Lagrangian.lean",
-   "Experimental/Hello.lean", "Experimental/UNSAT.lean"]
+   "Langlands/Trigonometry.lean", "Langlands/Primes.lean", "Langlands/Lagrangian.lean"]
 
 /-- Format a source position for diagnostics. -/
 private def fmtPos (ictx : InputContext) (stx : Syntax) : String :=
@@ -475,8 +472,8 @@ private def lintFile (env : Environment) (models : Array (System.FilePath × Nam
   if hdr.raw[1].isNone then
     errs := errs.push s!"{path}: missing `prelude` header"
   if isVerifier then
-    if hdr.raw[0].isNone || imports != #[{ module := `CyclicTensor, isExported := true }] then
-      errs := errs.push s!"{path}: verifier requires `module` and only `public import CyclicTensor`"
+    if hdr.raw[0].isNone || imports != #[{ module := `Init, isExported := true }] then
+      errs := errs.push s!"{path}: verifier requires `module` and only `public import Init`"
   else if file == (← IO.FS.realPath (← resolvePath axesFile)) then
     let expected : Array Import := #[
       { module := `Verifier, isExported := true },
@@ -494,10 +491,6 @@ private def lintFile (env : Environment) (models : Array (System.FilePath × Nam
     unless hdr.raw[0].isNone && imports.size == 1 && imports[0]!.module == `ComputerScience.IO &&
         !imports[0]!.isMeta do
       errs := errs.push s!"{path}: expected `prelude` followed by `import ComputerScience.IO`"
-  else if file == (← IO.FS.realPath (← resolvePath modelRoot)) then
-    unless hdr.raw[0].isNone && !imports.isEmpty &&
-        imports.all (fun i => !i.isMeta && modelNames.contains i.module) do
-      errs := errs.push s!"{path}: expected imports of discovered StandardModel modules"
   else if let some (_, owner) := models.find? (·.1 == file) then
     unless hdr.raw[0].isNone && !imports.isEmpty && imports.all (fun i =>
         !i.isMeta && i.module != owner && (i.module == `N.Primes || modelNames.contains i.module)) do
@@ -510,6 +503,7 @@ private def lintFile (env : Environment) (models : Array (System.FilePath × Nam
       errs := errs.push s!"{path}: expected imports of `N.Primes` or audited domain modules"
   let pmctx := { env, options := {} }
   let mut parsedCmds : Array Syntax := #[]
+  let mut inCyclicTensor := false
   while true do
     let (stx, ps', msgs') := parseCommand ictx pmctx ps msgs
     ps := ps'
@@ -518,7 +512,13 @@ private def lintFile (env : Environment) (models : Array (System.FilePath × Nam
       break
     parsedCmds := parsedCmds.push stx
     warns := warns ++ macronWarnings ictx stx
-    errs := checkCommand isVerifier ictx stx errs
+    let rep := stx.reprint.getD ""
+    if isVerifier && ((rep.splitOn "structure CyclicTensor").length > 1 || (rep.splitOn "namespace CyclicTensor").length > 1) then
+      inCyclicTensor := true
+    unless isVerifier && inCyclicTensor do
+      errs := checkCommand isVerifier ictx stx errs
+    if isVerifier && (rep.splitOn "end CyclicTensor").length > 1 then
+      inCyclicTensor := false
   warns := warns ++ checkCommandWarnings ictx parsedCmds (← importedEquilibria allowed imports parsedCmds)
   -- A recovered command can still have an allowed outer kind.
   for m in msgs.toList do

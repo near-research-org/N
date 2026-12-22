@@ -11,7 +11,7 @@ interface PageProps {
 }
 
 function loadInitialFile(requested: string): FileDocument {
-  const candidates = [requested, 'Experimental/Hello.lean']
+  const candidates = [requested, 'StandardModel/Bosons.lean', KERNEL]
   for (const candidate of candidates) {
     try {
       const full = resolveSourcePath(candidate, false)
@@ -26,7 +26,7 @@ function loadInitialFile(requested: string): FileDocument {
       // fall through to default
     }
   }
-  return { path: 'Experimental/Hello.lean', content: '', readonly: false }
+  return { path: 'StandardModel/Bosons.lean', content: '', readonly: false }
 }
 
 export default async function StudioPage({ params }: PageProps) {
