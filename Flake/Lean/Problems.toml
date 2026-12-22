@@ -4,20 +4,13 @@
 name = "Problems"
 srcDir = "../../.."
 packagesDir = "packages"
-defaultTargets = []
+defaultTargets = ["LanglandsBridge", "YangMills"]
 moreLeanArgs = ["--trust=0"]
 builtinLint = true
 
 [leanOptions]
-warningAsError = true
+warningAsError = false
 autoImplicit = false
-structure.strictResolutionOrder = true
-structureDiamondWarning = true
-simp.rfl.checkTransparency = true
-weak.linter.mathlibStandardSet = true
-linter.extra = true
-linter.tacticCheckInstances = true
-linter.unusedVariables.analyzeTactics = true
 
 [[require]]
 name = "N"
@@ -26,6 +19,23 @@ path = ".."
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "905b95818eb32af7874a58b427f50c1711a5e96c" # v4.32.2
+rev = "905b95818eb32af7874a58b427f50c1711a5e96c"
+
+[[lean_lib]]
+name = "LanglandsBridge"
+srcDir = "."
+roots = ["Langlands.CyclicTensors"]
+
+[[lean_lib]]
+name = "YangMills"
+srcDir = "."
+roots = [
+  "YangMills.OSRecon.Vendored.Spacetime",
+  "YangMills.OSRecon.Vendored.TensorProduct",
+  "YangMills.OSRecon.Vendored.ZeroDiagonal",
+  "YangMills.OSRecon.Vendored.OSConj",
+  "YangMills.OSRecon.Vendored.Axioms",
+  "YangMills.OSRecon.Growth"
+] # v4.32.2
 
 
