@@ -10,9 +10,9 @@ and enforces a strict kernel-only allowlist (default-deny for all Lean syntactic
 Header:
 - All files require `prelude`.
 - `N/Verifier.lean` requires `module`, `prelude`, and only `public import Init`.
-- `N/Primes.lean` requires `module`, `prelude`, `public import Verifier`, and
+- `Math/FTN.lean` requires `module`, `prelude`, `public import Verifier`, and
   `public meta import Sugarizer`.
-- Domain files require `prelude` and non-meta imports of `N.Primes` or other
+- Domain files require `prelude` and non-meta imports of `Math.FTN` or other
   audited N modules discovered from `Flake/Lean/lakefile.toml`.
 
 Commands (allowlist only):
@@ -26,7 +26,7 @@ Commands (allowlist only):
 open Lean Parser
 
 private def verifierRel := "N/Verifier.lean"
-private def axesRel := "N/Primes.lean"
+private def axesRel := "Math/FTN.lean"
 private def lakefileRel := "Flake/Lean/lakefile.toml"
 
 /-- Format a source position for diagnostics. -/
@@ -515,7 +515,7 @@ private def lintFile (env : Environment) (root : System.FilePath)
         errs := errs.push s!"{path}: `module` is forbidden in domain files; start with `prelude`"
       unless !imports.isEmpty && imports.all (fun i =>
           !i.isMeta && some i.module != selfMod && allowed.contains i.module) do
-        errs := errs.push s!"{path}: expected non-meta imports of `N.Primes` or audited N modules"
+        errs := errs.push s!"{path}: expected non-meta imports of `Math.FTN` or audited N modules"
   let pmctx := { env, options := {} }
   let mut parsedCmds : Array Syntax := #[]
   let mut inCyclicTensor := false

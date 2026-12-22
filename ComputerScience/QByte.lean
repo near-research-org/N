@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize Qubit         as ψ¹
     with One           as ↑

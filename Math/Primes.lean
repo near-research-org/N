@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize θ¹ and θ¹ as ZetaMemory and ζ²
     with ↑  and ─  as zm0

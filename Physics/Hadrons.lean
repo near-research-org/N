@@ -1,5 +1,5 @@
 prelude
-import StandardModel.Fermions
+import Physics.Fermions
 
 dynamize ψ₂² and ψ₂² as Hadron        and ℋ₄⁴
     with u   and d   as Proton        and p

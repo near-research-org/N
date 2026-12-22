@@ -1,6 +1,6 @@
 prelude
-import Langlands.Reals
-import Langlands.Lagrangian
+import Math.Reals
+import Math.Lagrangian
 
 dynamize Belief    as b¹
     with Certain   as ↑

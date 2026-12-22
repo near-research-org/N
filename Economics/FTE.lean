@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize Incentive   as γ¹
     with Cooperative as ↑

@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize Memory      as μ¹
     with Durable     as ↑

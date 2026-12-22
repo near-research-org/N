@@ -9,9 +9,9 @@ import type { Diagnostic, FileEntry, HealthResponse, VerifyResult } from './type
 
 function resolveRoot(): string {
   const cwd = process.cwd()
-  if (fs.existsSync(path.join(cwd, 'N/Primes.lean'))) return cwd
+  if (fs.existsSync(path.join(cwd, 'Math/FTN.lean'))) return cwd
   const parent = path.resolve(cwd, '..')
-  if (fs.existsSync(path.join(parent, 'N/Primes.lean'))) return parent
+  if (fs.existsSync(path.join(parent, 'Math/FTN.lean'))) return parent
   return parent
 }
 
@@ -19,7 +19,7 @@ export const ROOT = resolveRoot()
 export const STUDIO = path.join(ROOT, 'Studio')
 export const TEMP = path.join(STUDIO, '.studio-scratch')
 export const SCRATCH = path.join(STUDIO, 'scratch')
-export const KERNEL = 'N/Primes.lean'
+export const KERNEL = 'Math/FTN.lean'
 
 // Non-domain workspace directories. N exposes its read-only kernel alone.
 const SYSTEM_DIRS = new Set(['Flake', 'Studio', 'N'])
@@ -35,7 +35,7 @@ function discoverDomains(): string[] {
 }
 
 export const STARTER = `prelude
-import N.Primes
+import Math.FTN
 
 dynamize θ¹ and ε₁ as Wave and σ₁¹
     with ↑ and ∅ as cos
@@ -491,11 +491,11 @@ async function verifyCode(
   const clientModule = /^module\b/.test(source) && !axisModule
   if (clientModule) {
     const rewritten = source.replace(
-      /^(module\s+prelude\s+)(?:public\s+)?import\s+N\.Primes\b/,
-      (_, p1: string) => p1.replace('module', '      ') + 'import N.Primes',
+      /^(module\s+prelude\s+)(?:public\s+)?import\s+Math\.FTN\b/,
+      (_, p1: string) => p1.replace('module', '      ') + 'import Math.FTN',
     )
     if (rewritten === source) {
-      result.diagnostics = [makeDiagnostic('Expected import N.Primes or the Verifier and Sugarizer axis prelude')]
+      result.diagnostics = [makeDiagnostic('Expected import Math.FTN or the Verifier and Sugarizer axis prelude')]
       result.lintErrors = [result.diagnostics[0].message]
       return result
     }

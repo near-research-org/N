@@ -1,5 +1,5 @@
 prelude
-import Langlands.Lagrangian
+import Math.Lagrangian
 
 dynamize Charge    as q¹
     with Gain      as ↑

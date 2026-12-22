@@ -1,5 +1,5 @@
 prelude
-import Langlands.Tensors
+import Math.Tensors
 
 dynamize Derivative as Δ¹
     with Increasing as ↑

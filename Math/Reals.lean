@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize Trit     as t¹
     with PlusOne  as ↑

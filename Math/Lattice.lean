@@ -1,5 +1,5 @@
 prelude
-import Langlands.Tensors
+import Math.Tensors
 
 dynamize 𝒰¹ and 𝒰¹ as Lattice2 and ℤ²
     with ↑  and ─  as z2a

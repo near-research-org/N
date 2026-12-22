@@ -14,9 +14,9 @@ export function urlForPath(filePath: string): string {
 }
 
 export function pathFromSlug(slug?: string[]): string {
-  if (!slug || slug.length === 0) return 'StandardModel/Bosons.lean'
+  if (!slug || slug.length === 0) return 'Physics/ToE.lean'
   const clean = slug.map(s => decodeURIComponent(s)).join('/').replace(/^\/+|\/+$/g, '')
-  if (!clean) return 'StandardModel/Bosons.lean'
+  if (!clean) return 'Physics/ToE.lean'
   const withExt = clean.endsWith('.lean') ? clean : `${clean}.lean`
   if (withExt.startsWith('Scratch/')) return `Studio/scratch/${withExt.slice(8)}`
   return withExt

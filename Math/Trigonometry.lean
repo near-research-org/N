@@ -1,5 +1,5 @@
 prelude
-import Langlands.Tensors
+import Math.Tensors
 
 dynamize 𝒰¹ and 𝒟₁ as Wave      and σ₁¹
     with ↑  and ∅  as Cosine    and cos

@@ -1,6 +1,6 @@
 prelude
-import Langlands.Tensors
-import Langlands.Calculus
+import Math.Tensors
+import Math.Calculus
 
 -- Configuration and velocity form the two arguments of L.
 dynamize 𝒰¹ and 𝒟₁ as DiscreteLagrangian and ℒ₁¹

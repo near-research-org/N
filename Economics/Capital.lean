@@ -1,7 +1,7 @@
 prelude
-import Economics.NearHypotheses
-import Langlands.Noether
-import Langlands.Reals
+import Economics.FTE
+import Math.Noether
+import Math.Reals
 
 dynamize ℋ₁¹ and 𝒥₁¹ as Allocation and 𝒜₂²
     with c   and jb  as Compound   and f0

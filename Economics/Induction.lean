@@ -1,7 +1,7 @@
 prelude
 import ComputerScience.IO
 import ComputerScience.Async
-import Langlands.Information
+import Math.Information
 import Economics.Capital
 
 dynamize 𝒞₁¹  and α₁¹ as Specialist and 𝒮₂²

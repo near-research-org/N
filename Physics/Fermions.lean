@@ -1,5 +1,5 @@
 prelude
-import StandardModel.Bosons
+import Physics.ToE
 
 dynamize σ₁¹ and σ₁¹ as Fermion          and ψ₂²
     with g   and γ   as Up               and u

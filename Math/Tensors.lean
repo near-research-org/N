@@ -1,5 +1,5 @@
 prelude
-import N.Primes
+import Math.FTN
 
 dynamize Contravariant as 𝒰¹
     with Positive      as ↑
