@@ -134,7 +134,7 @@ syntax "₈" : sugarSub
 /-- Subscript 9. -/
 syntax "₉" : sugarSub
 
-/-- Axis aliases admit λ, ∇, ∫, Σ only in a type slot, leaving Lean's built-in syntax intact. -/
+/-- Axis aliases admit λ, ∇, ∫, Σ, $ only in a type slot, leaving Lean's built-in syntax intact. -/
 declare_syntax_cat sugarAxis
 /-- Lean includes Time subscripts in the identifier. Memory superscripts follow. -/
 syntax ident (noWs sugarSup)* : sugarAxis
@@ -146,6 +146,8 @@ syntax "∇" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 syntax "∫" : sugarAxis
 /-- Summation with optional Time and Memory indices (`Σ`, `Σ₂²`, `Σ₃³`). -/
 syntax "Σ" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
+/-- Currency / price sign with optional Time and Memory indices (`$₁¹`). -/
+syntax "$" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 
 /-- Preserve out-of-order indices so the rank checker can diagnose them. -/
 syntax (priority := low) ident (noWs (sugarSup <|> sugarSub))+ : sugarAxis
@@ -153,6 +155,8 @@ syntax (priority := low) ident (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 syntax (priority := low) "∇" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 /-- Recover malformed summation indices for the same diagnostic. -/
 syntax (priority := low) "Σ" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
+/-- Recover malformed price indices for the same diagnostic. -/
+syntax (priority := low) "$" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 
 private def indexedName (base : Lean.Syntax) (digits : Array Lean.Syntax) : Lean.Name :=
   let name := if base.isIdent then base.getId else Lean.Name.mkSimple base.getAtomVal

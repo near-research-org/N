@@ -9,7 +9,7 @@ const RESERVED = new Set<string>([
 ])
 
 // Preserve each Unicode index as written, including zeros within multi-digit ranks.
-const RANKED = /^([\p{L}_∇∫][\p{L}\p{M}\p{Nd}_'.]*)(?=[₁-₉¹²³⁴-⁹])([₁-₉][₀-₉]*)?([¹²³⁴-⁹][⁰¹²³⁴-⁹]*)?$/u
+const RANKED = /^([\p{L}_∇∫$][\p{L}\p{M}\p{Nd}_'.]*)(?=[₁-₉¹²³⁴-⁹])([₁-₉][₀-₉]*)?([¹²³⁴-⁹][⁰¹²³⁴-⁹]*)?$/u
 const SYMBOL_RE = /^[\p{Script=Greek}\u2100-\u214F\u2200-\u22FF\u{1D400}-\u{1D7FF}][⁺⁻ⁿⁱᵢ]*$/u
 
 export function escapeHtml(s: string): string {
