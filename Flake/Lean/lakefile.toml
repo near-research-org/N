@@ -1,17 +1,16 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "GameDev", "nLint", "nCompile"]
+defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
   "Verifier", "Math.FTN",
-  "ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8",
+  "ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.Screen",
   "Physics.ToE", "Physics.Fermions", "Physics.Hadrons",
   "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
-  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction",
-  "GameDev.Engine"
+  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"
 ]
 
 [leanOptions]
@@ -57,7 +56,7 @@ roots = ["Math.FTN", "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trig
 [[lean_lib]]
 name = "ComputerScience"
 srcDir = "."
-roots = ["ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8"]
+roots = ["ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.Screen"]
 # Module names match primary carrier names (QByte, Async, UTF8) under auto-namespacing.
 leanOptions = { linter.extra.dupNamespace = false }
 
@@ -71,11 +70,6 @@ name = "Economics"
 srcDir = "."
 roots = ["Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"]
 
-[[lean_lib]]
-name = "GameDev"
-srcDir = "."
-roots = ["GameDev.Engine"]
-
 [[lean_exe]]
 name = "nCompile"
 srcDir = "N"
@@ -85,7 +79,7 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Math", "ComputerScience", "Physics", "Economics", "GameDev", "axiomAudit/«axiom-audit»"]
+needs = ["Math", "ComputerScience", "Physics", "Economics", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

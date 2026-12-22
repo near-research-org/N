@@ -1,7 +1,7 @@
 'use client'
 
-import { Fragment } from 'react'
-import { Check, ChevronDown } from 'lucide-react'
+import { Fragment, useState } from 'react'
+import { Box, Check, ChevronDown, Code2 } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb'
@@ -13,6 +13,7 @@ import type { TimeDirection } from '@/lib/language'
 import { domainLabel, urlForPath } from '@/lib/paths'
 import type { FileDocument, FileEntry } from '@/lib/types'
 import { Editor } from './Editor'
+import { Viewport } from './Viewport'
 import { useStudio } from './useStudio'
 
 type Studio = ReturnType<typeof useStudio>
@@ -182,13 +183,39 @@ function TimeRail({ studio }: { studio: Studio }) {
 
 export function StudioApp({ initialFile, initialFiles }: { initialFile: FileDocument; initialFiles: FileEntry[] }) {
   const studio = useStudio(initialFile, initialFiles)
+  const [view, setView] = useState<'code' | 'viewport'>('code')
+  const showingViewport = view === 'viewport'
   return <div id="studio" className="flex min-h-0 flex-col">
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
       <FileNavigation studio={studio} />
       <MemoryGauge studio={studio} />
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant={showingViewport ? 'secondary' : 'ghost'}
+            size="icon-xs"
+            aria-label={showingViewport ? 'Switch to source view' : 'Switch to 3D viewport'}
+            aria-pressed={showingViewport}
+            onClick={() => setView(v => (v === 'code' ? 'viewport' : 'code'))}
+          >
+            {showingViewport ? <Code2 className="size-3.5" /> : <Box className="size-3.5" />}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{showingViewport ? 'Source view' : '3D viewport'}</TooltipContent>
+      </Tooltip>
     </header>
     <main className="flex min-h-0 min-w-0 flex-1">
-      <Editor key={studio.doc.path} studio={studio} />
+      {showingViewport ? (
+        <Viewport
+          key={studio.doc.path}
+          docPath={studio.doc.path}
+          time={studio.time}
+          gauge={studio.gauge}
+        />
+      ) : (
+        <Editor key={studio.doc.path} studio={studio} />
+      )}
       <TimeRail studio={studio} />
     </main>
   </div>
