@@ -1,6 +1,6 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "nLint", "nCompile"]
+defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "GameDev", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
@@ -10,7 +10,8 @@ testDriverArgs = [
   "ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8",
   "Physics.ToE", "Physics.Fermions", "Physics.Hadrons",
   "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
-  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"
+  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction",
+  "GameDev.Engine"
 ]
 
 [leanOptions]
@@ -70,6 +71,11 @@ name = "Economics"
 srcDir = "."
 roots = ["Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"]
 
+[[lean_lib]]
+name = "GameDev"
+srcDir = "."
+roots = ["GameDev.Engine"]
+
 [[lean_exe]]
 name = "nCompile"
 srcDir = "N"
@@ -79,7 +85,7 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Math", "ComputerScience", "Physics", "Economics", "axiomAudit/«axiom-audit»"]
+needs = ["Math", "ComputerScience", "Physics", "Economics", "GameDev", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

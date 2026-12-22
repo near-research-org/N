@@ -1236,19 +1236,261 @@ private def emitQasm (p : Program) : IO String := do
   out := out ++ "c = measure q;\n"
   return out
 
+/-! ## WebGPU Compute Shader (`.wgsl`, WGSL 1.0) Backend -/
+
+private def wgslIntList (xs : Array Int) : String :=
+  String.intercalate ", " (xs.toList.map fun v => s!"{v}")
+
+private def emitWgsl (p : Program) : IO String := do
+  let mut rankConsts := ""
+  for (owner, q, r) in p.ranks do
+    p.checkRank owner q r
+    rankConsts := rankConsts ++ s!"const {ctype owner}_rank_q: u32 = {q}u;\n"
+    rankConsts := rankConsts ++ s!"const {ctype owner}_rank_p: u32 = {r}u;\n"
+  let mut metas : Array String := #[]
+  let mut specs : Array Int := #[]
+  let mut rowsData : Array Int := #[]
+  let mut maxLeaves : Nat := 1
+  for o in p.orbits do
+    checkWitness p o
+    let source ← preferredRows p o
+    let parts ← components p o.owner "" (source.rows.map fun row => ("", row)) p.products.size
+    let o := { o with labels := source.labels }
+    let starts ← parts.mapM (opening p o)
+    if parts.size > maxLeaves then maxLeaves := parts.size
+    let specOff := specs.size
+    for part in parts do
+      let fs := part.fields
+      let mIdx := movingIndex fs
+      let f := fs[mIdx]!
+      let isSingleton := (lookup p.axes f.owner).any (·.size == 1)
+      let cRot := canRotate p fs
+      let vis ← if isSingleton then pure #[0, 0, 0, 0] else projectionInts p f.owner
+      let sec ← if cRot then projectionInts p fs[1]!.owner else pure #[0, 0, 0, 0]
+      specs := specs.push (if isSingleton then 2 else Int.ofNat mIdx)
+      specs := specs.push (if cRot then 1 else 0)
+      for v in vis do specs := specs.push v
+      for v in sec do specs := specs.push v
+    let rowsOff := rowsData.size
+    let rows := if o.halts.isEmpty then o.rows.push o.rows[0]! else o.rows
+    let mut phases : Array Expr := #[]
+    for row in rows, i in [:rows.size] do
+      let index := i % o.rows.size
+      let label := lookup o.labels index
+      if o.coupled && !o.labels.isEmpty then
+        if let some name := label then
+          unless Kernel.isDefEqGuarded p.env {} (mkConst name) row do
+            throw <| IO.userError s!"state {name} does not match its trace"
+      let mut next := #[]
+      for part in parts, j in [:parts.size] do
+        let (_, arg) := part.rows[index]!
+        let fs := part.fields
+        let key := if o.coupled then arg.consumeMData.constName? else label
+        let entry := key.bind (lookup p.names)
+        let fields := (entry.map (·.fields)).getD arg.consumeMData.getAppArgs
+        unless fields.size == 2 && oscillator p fs do throw <| IO.userError "invalid oscillator"
+        let axis := movingIndex fs
+        let direction := if axis == 1 then mkConst ``N.positive else fields[1]!
+        let (start, offset) := starts[j]!
+        let mut phase := fields[axis]!
+        if i != 0 then phase := phases[j]!
+        else if let some first := start then phase := first
+        else if let some e := entry then phase := e.phase
+        else if o.counter && axis == 1 then phase := Sugarizer.counterTurnaroundPhase phase
+        else if (lookup p.axes fs[axis]!.owner).any (·.size != 4) then
+          phase := mkApp (mkConst ``N.initialPhase) phase
+        next := next.push (if offset != 0 then mkApp (mkConst ``N.quarterTurn) phase
+          else mkApp2 (mkConst ``N.tick) direction phase)
+        if let some name := key then
+          let some e := entry | throw <| IO.userError s!"unknown state {name}"
+          unless Kernel.isDefEqGuarded p.env {} phase e.phase do
+            throw <| IO.userError s!"phase mismatch for {name}"
+          let value := mkAppN (mkConst (part.owner ++ `mk)) fields
+          unless Kernel.isDefEqGuarded p.env {} (mkConst name) arg &&
+              Kernel.isDefEqGuarded p.env {} arg value do
+            throw <| IO.userError s!"state {name} does not match its trace"
+        let v0 ← selectorInt p fs[0]!.owner fields[0]!
+        let v1 ← selectorInt p fs[1]!.owner fields[1]!
+        let ph ← phaseIndex p.env phase
+        rowsData := rowsData.push v0 |>.push v1 |>.push (Int.ofNat ph) |>.push (Int.ofNat offset)
+      phases := next
+    let isHalt : Nat :=
+      if o.halts.isEmpty then 0
+      else if o.halts.any (·.isAppOf ``N.combine) then 2
+      else 1
+    let mut combExp : Int := 99
+    if isHalt == 2 then
+      if let some obs := o.observation then
+        let axis := parts[0]!.fields[0]!.owner
+        if (lookup p.axes axis).any (·.size == 3) then
+          combExp ← selectorInt p axis obs.consumeMData.getAppArgs[0]!
+    metas := metas.push
+      s!"  OrbitMeta({parts.size}u, {rows.size}u, {isHalt}u, {specOff}u, {rowsOff}u, {combExp})"
+  let orbitCount := metas.size
+  let maxInts := maxLeaves * 4
+  let hasCombine := p.orbits.any (fun o => o.halts.any (·.isAppOf ``N.combine))
+  let combineBlock :=
+    if !hasCombine then ""
+    else lines [
+      "  if (om.is_halt == 2u) {",
+      "    var dir_a: i32 = 1;",
+      "    if (N_SPECS[om.spec_off] == 0) { dir_a = cur[1]; }",
+      "    var dir_b: i32 = 1;",
+      "    if (N_SPECS[om.spec_off + 10u] == 0) { dir_b = cur[5]; }",
+      "    if (n_combine(dir_a, dir_b) != 0) { return false; }",
+      "    if (om.comb_exp != 99) {",
+      "      if (n_combine(cur[0], cur[4]) != om.comb_exp) { return false; }",
+      "    }",
+      "    return true;",
+      "  }"]
+  if orbitCount == 0 then
+    return lines [
+      "// Generated by nCompile (--target wgsl) from kernel-checked N declarations.",
+      rankConsts ++ "struct Params { cycles: u32, count: u32 };",
+      "@group(0) @binding(0) var<storage, read_write> results: array<u32>;",
+      "@group(0) @binding(1) var<uniform> params: Params;",
+      "@compute @workgroup_size(64)",
+      "fn n_verify(@builtin(global_invocation_id) gid: vec3<u32>) {",
+      "  if (gid.x >= params.count) { return; }",
+      "  results[gid.x] = 1u;",
+      "}"]
+  return lines [
+    "// Generated by nCompile (--target wgsl) from kernel-checked N declarations.",
+    rankConsts ++ s!"const N_ORBIT_COUNT: u32 = {orbitCount}u;",
+    s!"const N_MAX_LEAVES: u32 = {maxLeaves}u;",
+    s!"const N_MAX_INTS: u32 = {maxInts}u;",
+    "",
+    "struct Params { cycles: u32, count: u32 };",
+    "struct OrbitMeta {",
+    "  leaf_count: u32,",
+    "  row_count: u32,",
+    "  is_halt: u32,",
+    "  spec_off: u32,",
+    "  rows_off: u32,",
+    "  comb_exp: i32,",
+    "};",
+    "",
+    "@group(0) @binding(0) var<storage, read_write> results: array<u32>;",
+    "@group(0) @binding(1) var<uniform> params: Params;",
+    "@group(0) @binding(2) var<storage, read_write> states: array<i32>;",
+    "",
+    s!"var<private> N_ORBITS: array<OrbitMeta, {orbitCount}> = array<OrbitMeta, {orbitCount}>(",
+    String.intercalate ",\n" metas.toList,
+    ");",
+    s!"var<private> N_SPECS: array<i32, {specs.size}> = array<i32, {specs.size}>({wgslIntList specs});",
+    s!"var<private> N_ROWS: array<i32, {rowsData.size}> = array<i32, {rowsData.size}>({wgslIntList rowsData});",
+    "",
+    "fn n_combine(x: i32, y: i32) -> i32 {",
+    "  let s = x + y;",
+    "  if (s > 0) { return 1; }",
+    "  if (s < 0) { return -1; }",
+    "  return 0;",
+    "}",
+    "",
+    s!"fn n_step_leaf(cur: ptr<function, array<i32, {maxInts}>>, leaf_off: u32, spec_off: u32) " ++ "{",
+    "  let m_idx = N_SPECS[spec_off];",
+    "  if (m_idx == 2) { return; }",
+    "  let c_rot = N_SPECS[spec_off + 1u];",
+    "  var dir: i32 = 1;",
+    "  if (m_idx == 0) {",
+    "    if (c_rot != 0 && (*cur)[leaf_off + 3u] != 0) {",
+    "      dir = 1;",
+    "    } else {",
+    "      dir = (*cur)[leaf_off + 1u];",
+    "    }",
+    "  }",
+    "  let next_phase = ((*cur)[leaf_off + 2u] + 4 + dir) % 4;",
+    "  (*cur)[leaf_off + 2u] = next_phase;",
+    "  (*cur)[leaf_off + u32(m_idx)] = N_SPECS[spec_off + 2u + u32(next_phase)];",
+    "  if (c_rot != 0 && (*cur)[leaf_off + 3u] != 0) {",
+    "    let sec_idx = (next_phase + (*cur)[leaf_off + 3u]) % 4;",
+    "    (*cur)[leaf_off + 1u] = N_SPECS[spec_off + 6u + u32(sec_idx)];",
+    "  }",
+    "}",
+    "",
+    s!"fn n_step_all(cur: ptr<function, array<i32, {maxInts}>>, spec_off: u32, leaf_count: u32) " ++ "{",
+    "  for (var j: u32 = 0u; j < leaf_count; j = j + 1u) {",
+    "    n_step_leaf(cur, j * 4u, spec_off + j * 10u);",
+    "  }",
+    "}",
+    "",
+    s!"fn n_row_eq(cur: ptr<function, array<i32, {maxInts}>>, row_off: u32, n_ints: u32) -> bool " ++ "{",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    if ((*cur)[k] != N_ROWS[row_off + k]) { return false; }",
+    "  }",
+    "  return true;",
+    "}",
+    "",
+    "fn n_verify_orbit(oi: u32, cycles: u32) -> bool {",
+    "  let om = N_ORBITS[oi];",
+    "  let n_ints = om.leaf_count * 4u;",
+    s!"  var cur: array<i32, {maxInts}>;",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    cur[k] = N_ROWS[om.rows_off + k];",
+    "  }",
+    "  if (om.is_halt == 0u) {",
+    "    for (var c: u32 = 0u; c < cycles; c = c + 1u) {",
+    "      for (var r: u32 = 0u; r < om.row_count; r = r + 1u) {",
+    "        if (r != 0u) { n_step_all(&cur, om.spec_off, om.leaf_count); }",
+    "        if (!n_row_eq(&cur, om.rows_off + r * n_ints, n_ints)) { return false; }",
+    "      }",
+    "    }",
+    "    return n_row_eq(&cur, om.rows_off, n_ints);",
+    "  }",
+    "  for (var r: u32 = 0u; r < om.row_count; r = r + 1u) {",
+    "    if (r != 0u) { n_step_all(&cur, om.spec_off, om.leaf_count); }",
+    "    if (!n_row_eq(&cur, om.rows_off + r * n_ints, n_ints)) { return false; }",
+    "  }",
+    combineBlock ++ "  for (var j: u32 = 0u; j < om.leaf_count; j = j + 1u) {",
+    "    if (cur[j * 4u + 1u] != 0) { return false; }",
+    "  }",
+    s!"  var after_step: array<i32, {maxInts}> = cur;",
+    "  n_step_all(&after_step, om.spec_off, om.leaf_count);",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    if (after_step[k] != cur[k]) { return false; }",
+    "  }",
+    "  return true;",
+    "}",
+    "",
+    "@compute @workgroup_size(64)",
+    "fn n_verify(@builtin(global_invocation_id) gid: vec3<u32>) {",
+    "  if (gid.x >= params.count) { return; }",
+    "  let ok = n_verify_orbit(gid.x % N_ORBIT_COUNT, params.cycles);",
+    "  if (ok) { results[gid.x] = 1u; } else { results[gid.x] = 0u; }",
+    "}",
+    "",
+    "@compute @workgroup_size(64)",
+    "fn n_step_batch(@builtin(global_invocation_id) gid: vec3<u32>) {",
+    "  if (gid.x >= params.count) { return; }",
+    "  let om = N_ORBITS[gid.x % N_ORBIT_COUNT];",
+    "  let n_ints = om.leaf_count * 4u;",
+    s!"  var cur: array<i32, {maxInts}>;",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    cur[k] = N_ROWS[om.rows_off + k];",
+    "  }",
+    "  for (var s: u32 = 0u; s < params.cycles; s = s + 1u) {",
+    "    n_step_all(&cur, om.spec_off, om.leaf_count);",
+    "  }",
+    "  let dst = gid.x * N_MAX_INTS;",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    states[dst + k] = cur[k];",
+    "  }",
+    "}"]
+
 end Native
 
-/-- Emit standalone C11, Apple Metal compute shader, WebAssembly binary (`.wasm`), or OpenQASM 3.0 circuit. -/
+/-- Emit standalone C11, Apple Metal, WebAssembly (`.wasm`), WebGPU (`.wgsl`), or OpenQASM 3.0. -/
 def main (args : List String) : IO Unit := do
   let (name, target, path) ← match args with
     | [name, "--out", path] => pure (name, "c", path)
     | [name, "--target", target, "--out", path] => pure (name, target, path)
     | [name, "--out", path, "--target", target] => pure (name, target, path)
-    | _ => throw <| IO.userError "usage: nCompile MODULE [--target c|metal|wasm|qasm] --out FILE"
+    | _ => throw <| IO.userError "usage: nCompile MODULE [--target c|metal|wasm|wgsl|qasm] --out FILE"
   let p ← Native.load name.toName
   match target with
   | "c" => IO.FS.writeFile path (← Native.emit p)
   | "metal" => IO.FS.writeFile path (← Native.emitMetal p)
   | "wasm" => IO.FS.writeBinFile path (← Native.emitWasm p)
+  | "wgsl" | "webgpu" => IO.FS.writeFile path (← Native.emitWgsl p)
   | "qasm" => IO.FS.writeFile path (← Native.emitQasm p)
-  | _ => throw <| IO.userError s!"unsupported target `{target}`; expected `c`, `metal`, `wasm`, or `qasm`"
+  | _ => throw <| IO.userError s!"unsupported target `{target}`; expected `c`, `metal`, `wasm`, `wgsl`, or `qasm`"
