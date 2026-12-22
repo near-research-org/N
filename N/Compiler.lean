@@ -59,6 +59,11 @@ private def load (root : Name) : IO Program := do
       if m.module == root then throw <| IO.userError s!"{root} contains no verified rivers"
       if m.module != `Verifier then continue
     for c in data.constants do
+      if m.module == `Verifier && (``N.CyclicTensor).isPrefixOf c.name then
+        unless !c.isUnsafe && !c.isPartial do
+          throw <| IO.userError s!"unsupported declaration {c.name} in {m.module}"
+        roots := roots.push c.name
+        continue
       unless (c.isDefinition || c.isTheorem) && !c.isUnsafe && !c.isPartial do
         throw <| IO.userError s!"unsupported declaration {c.name} in {m.module}"
       roots := roots.push c.name

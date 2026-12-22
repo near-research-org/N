@@ -9,7 +9,7 @@ testDriverArgs = [
   "Verifier", "N.Primes",
   "ComputerScience.IO", "ComputerScience.Process", "ComputerScience.QByte", "ComputerScience.String.ASCII",
   "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons",
-  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian"
+  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals"
 ]
 
 [leanOptions]
@@ -65,7 +65,7 @@ roots = ["StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadron
 [[lean_lib]]
 name = "Langlands"
 srcDir = "."
-roots = ["Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian"]
+roots = ["Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals"]
 
 [[lean_exe]]
 name = "nCompile"
