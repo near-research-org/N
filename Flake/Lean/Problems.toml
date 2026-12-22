@@ -4,7 +4,7 @@
 name = "Problems"
 srcDir = "../../.."
 packagesDir = "packages"
-defaultTargets = ["LanglandsBridge", "YangMills"]
+defaultTargets = ["LanglandsBridge"]
 moreLeanArgs = ["--trust=0"]
 builtinLint = true
 
@@ -25,17 +25,5 @@ rev = "905b95818eb32af7874a58b427f50c1711a5e96c"
 name = "LanglandsBridge"
 srcDir = "."
 roots = ["Langlands.CyclicTensors"]
-
-[[lean_lib]]
-name = "YangMills"
-srcDir = "."
-roots = [
-  "YangMills.OSRecon.Vendored.Spacetime",
-  "YangMills.OSRecon.Vendored.TensorProduct",
-  "YangMills.OSRecon.Vendored.ZeroDiagonal",
-  "YangMills.OSRecon.Vendored.OSConj",
-  "YangMills.OSRecon.Vendored.Axioms",
-  "YangMills.OSRecon.Growth"
-] # v4.32.2
 
 
