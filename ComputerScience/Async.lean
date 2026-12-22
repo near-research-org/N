@@ -1,5 +1,5 @@
 prelude
-import ComputerScience.IO
+import ComputerScience.UTM
 
 dynamize Outcome as ω¹
     with Ok      as ↑

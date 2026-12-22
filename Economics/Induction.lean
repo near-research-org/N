@@ -1,20 +1,20 @@
 prelude
-import ComputerScience.IO
+import ComputerScience.UTM
 import ComputerScience.Async
 import Math.Information
 import Economics.Capital
 
-dynamize 𝒞₁¹  and α₁¹ as Specialist and 𝒮₂²
+dynamize ℳ₁¹  and α₁¹ as Specialist and 𝒮₂²
     with s    and run as Sealed     and sp0
       or Read and err as Refuted    and sp1
      and v    and can as Reverted   and sp2
 
-dynamize 𝒞₁¹ and α₁¹ as Specialist and 𝒮₂²
+dynamize ℳ₁¹ and α₁¹ as Specialist and 𝒮₂²
     with v   and can as Reverted   and sp2
       or w   and ok  as Committed  and sp3
      and s   and run as Sealed     and sp0
 
-dynamize 𝒞₁¹ and α₁¹ as Specialist and 𝒮₂²
+dynamize ℳ₁¹ and α₁¹ as Specialist and 𝒮₂²
     with z   and p   as Idle       and spEq
 
 dynamize 𝒮₂²  and 𝒦₂² as Predictor and 𝒫₄⁴

@@ -11,15 +11,15 @@ dynamize Compute as λ₁
       or Idle    as ∅
      and Output  as ↺
 
-dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+dynamize μ¹ and λ₁ as Machine  and ℳ₁¹
     with ↑  and ∅  as Stored   and s
       or ─  and ↻  as Read     and r
      and ↓  and ∅  as Volatile and v
 
-dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+dynamize μ¹ and λ₁ as Machine  and ℳ₁¹
     with ↓  and ∅  as Volatile and v
       or ─  and ↺  as Write    and w
      and ↑  and ∅  as Stored   and s
 
-dynamize μ¹ and λ₁ as Core     and 𝒞₁¹
+dynamize μ¹ and λ₁ as Machine  and ℳ₁¹
     with ─  and ∅  as Rest     and z

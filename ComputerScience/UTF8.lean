@@ -1,5 +1,5 @@
 prelude
-import ComputerScience.IO
+import ComputerScience.UTM
 import ComputerScience.QByte
 
 dynamize ByteRole     as β¹
