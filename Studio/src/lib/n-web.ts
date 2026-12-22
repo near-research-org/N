@@ -7,13 +7,49 @@ export interface NWasmRuntime {
   stepOrbit: (orbitIdx: number, steps?: number) => Int32Array
 }
 
+export interface NPhaseKernel {
+  readonly verified: boolean
+  stepPhase: (phase: number, delta: number) => number
+  dualPhase: (phase: number) => number
+  oppositeGlyph: (glyph: string) => string | undefined
+  staticGlyph: (glyph: string) => string | undefined
+}
+
+export interface NRenderFrameParams {
+  width: number
+  height: number
+  yaw: number
+  pitch: number
+  zoom: number
+  tick: number
+  gauge: number
+  timeMode: 0 | 1 | 2
+  bg: [number, number, number]
+}
+
+export interface NWebGPURenderer {
+  render: (params: NRenderFrameParams) => void
+  destroy: () => void
+}
+
 export interface NWebGPURuntime {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   device: any
   adapterLabel: string
   code: string
+  orbitCount: number
+  totalLeaves: number
   verify: (threads?: number, cycles?: number) => Promise<{ passed: number; threads: number; ms: number }>
   stepBatch: (threads?: number, steps?: number, maxLeaves?: number) => Promise<Int32Array>
+  createRenderer: (canvas: HTMLCanvasElement) => NWebGPURenderer
+}
+
+const N_SCENE_BYTES = 16 + 128 * 32
+const N_RPARAMS_BYTES = 48
+
+function parseWgslConst(code: string, name: string): number {
+  const m = code.match(new RegExp(`const\\s+${name}\\s*:\\s*u32\\s*=\\s*(\\d+)u`))
+  return m ? Number(m[1]) : 0
 }
 
 export async function loadNWasm(url: string): Promise<NWasmRuntime> {
@@ -36,6 +72,64 @@ export async function loadNWasm(url: string): Promise<NWasmRuntime> {
       return new Int32Array(exp.memory.buffer, 0, nLeaves * 4).slice()
     },
   }
+}
+
+function glyphFromPair(v0: number, v1: number): string | undefined {
+  if (v0 > 0 && v1 === 0) return '↑'
+  if (v0 === 0 && v1 > 0) return '↻'
+  if (v0 < 0 && v1 === 0) return '↓'
+  if (v0 === 0 && v1 < 0) return '↺'
+  return undefined
+}
+
+export function createWasmPhaseKernel(wasm: NWasmRuntime): NPhaseKernel {
+  const verified = wasm.verify(64)
+  if (!verified || wasm.orbitCount < 3) {
+    throw new Error('Compiled Math.FTN WASM failed verification')
+  }
+  const glyphToPhase = new Map<string, number>()
+  for (let t = 0; t < 4; t++) {
+    const st = wasm.stepOrbit(0, t)
+    const g = glyphFromPair(st[0], st[1])
+    if (g) glyphToPhase.set(g, t)
+  }
+  const eq = wasm.stepOrbit(2, 0)
+
+  const stepPhase = (phase: number, delta: number): number => {
+    const steps = (((phase + delta) % 4) + 4) % 4
+    return wasm.stepOrbit(0, steps)[2]
+  }
+  const dualPhase = (phase: number): number => {
+    const p = ((phase % 4) + 4) % 4
+    return wasm.stepOrbit(1, p)[2]
+  }
+  const oppositeGlyph = (glyph: string): string | undefined => {
+    const p = glyphToPhase.get(glyph)
+    if (p === undefined) return undefined
+    const st = wasm.stepOrbit(1, p)
+    return glyphFromPair(st[0], st[1])
+  }
+  const staticGlyph = (glyph: string): string | undefined => {
+    const p = glyphToPhase.get(glyph)
+    if (p === undefined) return undefined
+    const st = wasm.stepOrbit(0, p)
+    if (st[0] !== eq[0]) return '─'
+    if (st[1] !== eq[1]) return '∅'
+    return undefined
+  }
+  return { verified, stepPhase, dualPhase, oppositeGlyph, staticGlyph }
+}
+
+let cachedPhaseKernel: Promise<NPhaseKernel> | null = null
+
+export function loadNPhaseKernel(url = '/api/compile?module=Math.FTN&target=wasm'): Promise<NPhaseKernel> {
+  if (!cachedPhaseKernel) {
+    cachedPhaseKernel = loadNWasm(url).then(createWasmPhaseKernel).catch(err => {
+      cachedPhaseKernel = null
+      throw err
+    })
+  }
+  return cachedPhaseKernel
 }
 
 export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
@@ -75,6 +169,8 @@ export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
 
   const adapterInfo = adapter.info ?? {}
   const adapterLabel = [adapterInfo.vendor, adapterInfo.architecture].filter(Boolean).join(' / ') || 'WebGPU'
+  const orbitCount = parseWgslConst(code, 'N_ORBIT_COUNT')
+  const totalLeaves = parseWgslConst(code, 'N_TOTAL_LEAVES')
 
   async function verify(threads = 1024, cycles = 100) {
     const outSize = threads * 4
@@ -140,5 +236,90 @@ export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
     return out
   }
 
-  return { device, adapterLabel, code, verify, stepBatch }
+  function createRenderer(canvas: HTMLCanvasElement): NWebGPURenderer {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const ctx = canvas.getContext('webgpu') as any
+    if (!ctx) throw new Error('WebGPU canvas context unavailable')
+    const format = gpu.getPreferredCanvasFormat()
+    ctx.configure({ device, format, alphaMode: 'opaque' })
+
+    const projectPipeline = device.createComputePipeline({
+      layout: 'auto',
+      compute: { module: shaderModule, entryPoint: 'n_project_frame' },
+    })
+    const renderPipeline = device.createRenderPipeline({
+      layout: 'auto',
+      vertex: { module: shaderModule, entryPoint: 'n_vs' },
+      fragment: { module: shaderModule, entryPoint: 'n_fs', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    })
+
+    const rparamsBuf = device.createBuffer({ size: N_RPARAMS_BYTES, usage: GPUBuf.UNIFORM | GPUBuf.COPY_DST })
+    const sceneBuf = device.createBuffer({ size: N_SCENE_BYTES, usage: GPUBuf.STORAGE })
+
+    const projectBindGroup = device.createBindGroup({
+      layout: projectPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 3, resource: { buffer: rparamsBuf } },
+        { binding: 4, resource: { buffer: sceneBuf } },
+      ],
+    })
+    const renderBindGroup = device.createBindGroup({
+      layout: renderPipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 3, resource: { buffer: rparamsBuf } },
+        { binding: 5, resource: { buffer: sceneBuf } },
+      ],
+    })
+
+    const raw = new ArrayBuffer(N_RPARAMS_BYTES)
+    const f32 = new Float32Array(raw)
+    const u32 = new Uint32Array(raw)
+
+    return {
+      render(p: NRenderFrameParams) {
+        if (p.width < 1 || p.height < 1) return
+        f32[0] = p.width
+        f32[1] = p.height
+        f32[2] = p.yaw
+        f32[3] = p.pitch
+        f32[4] = p.zoom
+        u32[5] = p.tick >>> 0
+        u32[6] = p.gauge >>> 0
+        u32[7] = p.timeMode >>> 0
+        f32[8] = p.bg[0]
+        f32[9] = p.bg[1]
+        f32[10] = p.bg[2]
+        f32[11] = 0
+        device.queue.writeBuffer(rparamsBuf, 0, raw)
+
+        const enc = device.createCommandEncoder()
+        const cpass = enc.beginComputePass()
+        cpass.setPipeline(projectPipeline)
+        cpass.setBindGroup(0, projectBindGroup)
+        cpass.dispatchWorkgroups(1)
+        cpass.end()
+
+        const rpass = enc.beginRenderPass({
+          colorAttachments: [{
+            view: ctx.getCurrentTexture().createView(),
+            loadOp: 'clear',
+            clearValue: { r: p.bg[0], g: p.bg[1], b: p.bg[2], a: 1 },
+            storeOp: 'store',
+          }],
+        })
+        rpass.setPipeline(renderPipeline)
+        rpass.setBindGroup(0, renderBindGroup)
+        rpass.draw(3)
+        rpass.end()
+        device.queue.submit([enc.finish()])
+      },
+      destroy() {
+        rparamsBuf.destroy()
+        sceneBuf.destroy()
+      },
+    }
+  }
+
+  return { device, adapterLabel, code, orbitCount, totalLeaves, verify, stepBatch, createRenderer }
 }

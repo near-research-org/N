@@ -1,5 +1,5 @@
 prelude
-import Math.FTN
+import ComputerScience.UTM
 
 dynamize Channel as c¹
     with Red     as ↑
@@ -51,3 +51,16 @@ dynamize c¹ and φ₁ as Pixel     and π₁¹
 
 dynamize c¹ and φ₁ as Pixel     and π₁¹
     with ─  and ∅  as Midtone   and m
+
+dynamize π₁¹ and ℳ₁¹ as UI        and 𝒰₂²
+    with H   and r   as Rendered  and ur
+      or t   and v   as Updated   and uv
+     and S   and w   as Changed   and uw
+
+dynamize π₁¹ and ℳ₁¹ as UI        and 𝒰₂²
+    with S   and w   as Changed   and uw
+      or d   and s   as Committed and us
+     and H   and r   as Rendered  and ur
+
+dynamize π₁¹ and ℳ₁¹ as UI        and 𝒰₂²
+    with m   and z   as Idle      and ui

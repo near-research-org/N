@@ -7,7 +7,7 @@ lintDriver = "nLint"
 testDriver = "nAudit"
 testDriverArgs = [
   "Verifier", "Math.FTN",
-  "ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.Screen",
+  "ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.UI",
   "Physics.ToE", "Physics.Fermions", "Physics.Hadrons",
   "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
   "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"
@@ -56,7 +56,7 @@ roots = ["Math.FTN", "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trig
 [[lean_lib]]
 name = "ComputerScience"
 srcDir = "."
-roots = ["ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.Screen"]
+roots = ["ComputerScience.UTM", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8", "ComputerScience.UI"]
 # Module names match primary carrier names (QByte, Async, UTF8) under auto-namespacing.
 leanOptions = { linter.extra.dupNamespace = false }
 

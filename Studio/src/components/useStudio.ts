@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import type { ColorGauge, TimeDirection } from '@/lib/language'
+import { installPhaseKernel, type ColorGauge, type TimeDirection } from '@/lib/language'
+import { loadNPhaseKernel } from '@/lib/n-web'
 import { displayName, pathFromSlug, splitPreamble, urlForPath } from '@/lib/paths'
 import type { FileDocument, FileEntry, VerifyResult } from '@/lib/types'
 
@@ -74,6 +75,10 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
     try { setFiles(await api<FileEntry[]>('files')) }
     catch (error) { toast.error(message(error)) }
   }
+
+  useEffect(() => {
+    void loadNPhaseKernel().then(installPhaseKernel).catch(() => {})
+  }, [])
 
   useEffect(() => {
     document.title = displayName(doc.path) + ' · N Studio'

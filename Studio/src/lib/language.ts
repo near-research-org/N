@@ -1,4 +1,15 @@
 import type { ParsedBlock } from './types'
+import type { NPhaseKernel } from './n-web'
+
+let activePhaseKernel: NPhaseKernel | null = null
+
+export function installPhaseKernel(kernel: NPhaseKernel): void {
+  activePhaseKernel = kernel
+}
+
+export function getPhaseKernel(): NPhaseKernel | null {
+  return activePhaseKernel
+}
 
 export const KEYWORDS: readonly string[] = [
   'enumerate', 'structure', 'dynamize', 'with', 'then', 'loop', 'or', 'and', 'as', 'prelude', 'import',
@@ -73,7 +84,10 @@ const bare = (token: string) => token.replace(/(?:\.counter|\u0304)$/u, '')
 function halfTurn(bits: number): number {
   let turned = bits & (BOTH | NEUTRAL)
   for (const [i, pole] of POLES.entries()) {
-    if (bits & pole.mask) turned |= POLES[(i + POLES.length / 2) % POLES.length].mask
+    if (bits & pole.mask) {
+      const dual = activePhaseKernel ? activePhaseKernel.dualPhase(i) : (i + POLES.length / 2) % POLES.length
+      turned |= POLES[dual].mask
+    }
   }
   return turned
 }
@@ -218,7 +232,10 @@ interface ParsedLine {
   loopRow?: 'first' | 'middle' | 'last'
 }
 
-const opposite: Record<string, string> = { '↑': '↓', '↓': '↑', '↻': '↺', '↺': '↻' }
+// SSR fallback tables before compiled Math.FTN WASM hydrates via installPhaseKernel.
+const oppositeFallback: Record<string, string> = { '↑': '↓', '↓': '↑', '↻': '↺', '↺': '↻' }
+const oppositeOf = (glyph: string): string | undefined =>
+  activePhaseKernel ? activePhaseKernel.oppositeGlyph(glyph) : oppositeFallback[glyph]
 
 function scan(code: string) {
   let depth = 0
@@ -326,7 +343,7 @@ export function rotateLoop(
   const states = rows.slice(0, period).map(row => lines[row.index].slice(row.start, row.end))
   rows.forEach(({ index, start, end }, i) => {
     const line = lines[index]
-    const from = (i + shift) % period
+    const from = period === 4 && activePhaseKernel ? activePhaseKernel.stepPhase(i, delta) : (i + shift) % period
     lines[index] = line.slice(0, start) + states[from] + line.slice(end)
     onMove?.(index + 1, rows[from].index + 1)
   })
@@ -347,7 +364,9 @@ export function sourceImports(code: string): string[] {
 export type ColorGauge = 0 | 1 | 2
 export type TimeDirection = 'forward' | 'static' | 'backward'
 
-const staticGlyph: Record<string, string> = { '↑': '─', '↓': '─', '↻': '∅', '↺': '∅' }
+const staticFallback: Record<string, string> = { '↑': '─', '↓': '─', '↻': '∅', '↺': '∅' }
+const staticOf = (glyph: string): string | undefined =>
+  activePhaseKernel ? activePhaseKernel.staticGlyph(glyph) : staticFallback[glyph]
 function splitLineComment(line: string): [string, string] {
   const idx = line.indexOf('--')
   if (idx < 0) return [line, '']
@@ -386,7 +405,7 @@ function isStaticBlock(block: ParsedBlock, moving: ParsedBlock): boolean {
   // slots of the same variance or either ordering of distinct variances.
   const neutralAt = (slot: 'left' | 'right', value: string) =>
     (value === '─' || value === '∅') && moving.rows.every(row =>
-      (staticGlyph[row[slot]] ?? row[slot]) === value)
+      (staticOf(row[slot]) ?? row[slot]) === value)
   return (singleton || closed) && rows.every(r =>
     neutralAt('right', r.right) && (r.axisBranch || neutralAt('left', r.left)))
 }
@@ -427,7 +446,7 @@ function axisOrientation(block: ParsedBlock, neutral: string): TimeDirection | u
   if (middle < 0) return
   const before = block.rows[(middle + 2) % 3].right
   const after = block.rows[(middle + 1) % 3].right
-  if (staticGlyph[before] !== neutral || opposite[before] !== after) return
+  if (staticOf(before) !== neutral || oppositeOf(before) !== after) return
   return POLES.findIndex(pole => pole.glyph === before) < POLES.length / 2 ? 'forward' : 'backward'
 }
 
@@ -544,8 +563,9 @@ function transformDisplay(
         const m = body.match(/^(\s*)(loop|then|with|or|and)(\s+)(.+?)\s+as\s+(\S+)$/u)
         if (!m) continue
         const [, indent, conn, , oldName, sym] = m
+        const opp = oppositeOf(sym)
         const target = mode === 'static' ? neutral
-          : mode === 'backward' && opposite[sym] ? byGlyph.get(opposite[sym]) : r
+          : mode === 'backward' && opp ? byGlyph.get(opp) : r
         const newName = target?.left ?? oldName
         origins[lineIdx] = target?.line ?? r.line
         if (newName !== oldName || (mode === 'static' && (conn === 'then' || (isUnique && updated.length > 0)))) changed = true
@@ -643,7 +663,7 @@ function transformDisplay(
         nextSym = undefined
         nextSymConn = undefined
       } else if (mode === 'backward') {
-        const flippedKey = `${opposite[row.lhs] ?? row.lhs}|${opposite[row.rhs] ?? row.rhs}`
+        const flippedKey = `${oppositeOf(row.lhs) ?? row.lhs}|${oppositeOf(row.rhs) ?? row.rhs}`
         const flipped = byTuple.get(flippedKey)
         // A synthesized return shares the declared crossing's display
         // label. An explicit opposite row owns its label, even if unnamed.
@@ -810,9 +830,9 @@ export function parseSource(
     // Transform only the painted tokens. Block metadata and editor offsets stay in source space.
     const verbatim = owner && plan.selectedHeaders.has(sourceLines[owner.line - 1])
     const display = (chunk: string) => verbatim ? chunk : mode === 'backward'
-      ? chunk.replace(/[↑↓↻↺]/gu, glyph => opposite[glyph])
+      ? chunk.replace(/[↑↓↻↺]/gu, glyph => oppositeOf(glyph) ?? glyph)
       : mode === 'static'
-        ? chunk.replace(/[↑↓↻↺]/gu, glyph => staticGlyph[glyph])
+        ? chunk.replace(/[↑↓↻↺]/gu, glyph => staticOf(glyph) ?? glyph)
         : chunk
     let labelStage = 0
     const hasRowPair = /\bas\s+\S+\s+(?:as|and)\s+\S+/.test(lineCode)
