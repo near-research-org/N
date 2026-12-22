@@ -497,11 +497,288 @@ private def emit (p : Program) : IO String := do
       s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return 1;", "    }"]
   return code ++ body ++ "    return 0;\n}\n"
 
+private def emitMetalAxis (owner : Name) (vs : Array (Name × String)) : String := Id.run do
+  let t := ctype owner
+  let mut code := s!"enum {t} : int32_t " ++ "{\n"
+  for (key, _) in vs, i in [:vs.size] do
+    let value := if vs.size == 3 then #["+1", "0", "-1"][i]! else toString i
+    code := code ++ s!"    {variant owner key} = {value},\n"
+  code := code ++ "};\n\n"
+  code := code ++ s!"inline bool {t}_valid({t} value) " ++ "{\n    switch (value) {\n"
+  for (key, _) in vs do
+    code := code ++ s!"    case {variant owner key}: return true;\n"
+  code := code ++ "    default: return false;\n    }\n}\n\n"
+  return code
+
+private def emitMetalProduct (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo)
+    (stepped : Bool) : IO String := do
+  let t := ctype owner
+  let mut code := s!"struct {t} " ++ "{\n"
+  let mut tests := #[]
+  let mut equal := #[]
+  for f in fs do
+    let x := member f
+    let ft := ctype f.owner
+    code := code ++ s!"    {ft} {x};\n"
+    if (lookup p.products f.owner).isSome then
+      tests := tests.push s!"{ft}_valid(s.{x}, counter)"
+      equal := equal.push s!"{ft}_equal(a.{x}, b.{x})"
+    else
+      unless (lookup p.axes f.owner).isSome do
+        throw <| IO.userError s!"unknown field type {f.owner} in {owner}"
+      if let some pin := f.pin then
+        let fixed ← p.selector f.owner (mkConst pin)
+        if (lookup p.axes f.owner).any (·.size == 3) then
+          let opposite ← p.selector f.owner (mkApp (mkConst ``N.Counter) (mkConst pin))
+          tests := tests.push s!"s.{x} == (counter ? {opposite} : {fixed})"
+        else
+          tests := tests.push s!"s.{x} == {fixed}"
+      else
+        tests := tests.push s!"{ft}_valid(s.{x})"
+      equal := equal.push s!"a.{x} == b.{x}"
+  if stepped && oscillator p fs then
+    code := code ++ "    uint8_t phase;\n"
+    tests := tests.push "s.phase < 4"
+    equal := equal.push "a.phase == b.phase"
+  if stepped && canRotate p fs then
+    code := code ++ "    uint8_t offset;\n"
+    tests := tests.push "(s.offset == 0 || s.offset == 1 || s.offset == 3)"
+    equal := equal.push "a.offset == b.offset"
+  code := code ++ "};\n\n"
+  code := code ++ lines [
+    s!"inline bool {t}_valid({t} s, bool counter) " ++ "{", "    (void)counter;",
+    s!"    return {conjunction tests};", "}", "",
+    s!"inline bool {t}_equal({t} a, {t} b) " ++ "{",
+    s!"    return {conjunction equal};", "}", ""]
+  return code
+
+private def emitMetalStep (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo) : IO String := do
+  let t := ctype owner
+  let mut code := s!"inline {t} {t}_step({t} s) " ++ "{\n"
+  if oscillator p fs then
+    let i := movingIndex fs
+    let f := fs[i]!
+    if (lookup p.axes f.owner).any (·.size == 1) then return code ++ "    return s;\n}\n\n"
+    let values ← projectionTable p f.owner
+    let mut direction := if i == 1 then "1" else s!"(int)s.{member fs[1]!}"
+    code := code ++ s!"    const {ctype f.owner} visible[4] = " ++ "{ " ++ values ++ " };\n"
+    if canRotate p fs then
+      direction := s!"(s.offset ? 1 : {direction})"
+    code := code ++ lines [
+      s!"    s.phase = (uint8_t)((s.phase + 4 + {direction}) % 4);",
+      s!"    s.{member f} = visible[s.phase];"]
+    if canRotate p fs then
+      let other := fs[1]!
+      let values ← projectionTable p other.owner
+      code := code ++ lines [
+        s!"    const {ctype other.owner} second[4] = " ++ "{ " ++ values ++ " };",
+        s!"    if (s.offset) s.{member other} = second[(s.phase + s.offset) % 4];"]
+  else
+    for f in fs do
+      code := code ++ s!"    s.{member f} = {ctype f.owner}_step(s.{member f});\n"
+  return code ++ "    return s;\n}\n\n"
+
+private def nestInit (p : Program) (owner : Name) (leaves : Array String) (idx : Nat)
+    (depth : Nat) : IO (String × Nat) := do
+  let depth + 1 := depth | throw <| IO.userError s!"cyclic product layout at {owner}"
+  let fs ← p.layout owner
+  if oscillator p fs then
+    let some v := leaves[idx]? | throw <| IO.userError s!"missing leaf initializer for {owner}"
+    return (v, idx + 1)
+  let mut cur := idx
+  let mut items := #[]
+  for f in fs do
+    let (item, next) ← nestInit p f.owner leaves cur depth
+    items := items.push item
+    cur := next
+  return ("{ " ++ String.intercalate ", " items.toList ++ " }", cur)
+
+private def emitMetalRows (p : Program) (o : Sugarizer.Orbit) (parts : Array Part) :
+    IO (String × Nat) := do
+  let mut expected := ""
+  let mut phases := #[]
+  let starts ← parts.mapM (opening p o)
+  let rows := if o.halts.isEmpty then o.rows.push o.rows[0]! else o.rows
+  for row in rows, i in [:rows.size] do
+    let index := i % o.rows.size
+    let label := lookup o.labels index
+    if o.coupled && !o.labels.isEmpty then
+      if let some name := label then
+        unless Kernel.isDefEqGuarded p.env {} (mkConst name) row do
+          throw <| IO.userError s!"state {name} does not match its trace"
+    let mut leafInits := #[]
+    let mut next := #[]
+    for part in parts, j in [:parts.size] do
+      let (_, arg) := part.rows[index]!
+      let fs := part.fields
+      let key := if o.coupled then arg.consumeMData.constName? else label
+      let entry := key.bind (lookup p.names)
+      let fields := (entry.map (·.fields)).getD arg.consumeMData.getAppArgs
+      unless fields.size == 2 && oscillator p fs do throw <| IO.userError "invalid oscillator"
+      let axis := movingIndex fs
+      let direction := if axis == 1 then mkConst ``N.positive else fields[1]!
+      let (start, offset) := starts[j]!
+      let mut phase := fields[axis]!
+      if i != 0 then phase := phases[j]!
+      else if let some first := start then phase := first
+      else if let some e := entry then phase := e.phase
+      else if o.counter && axis == 1 then phase := Sugarizer.counterTurnaroundPhase phase
+      else if (lookup p.axes fs[axis]!.owner).any (·.size != 4) then
+        phase := mkApp (mkConst ``N.initialPhase) phase
+      next := next.push (if offset != 0 then mkApp (mkConst ``N.quarterTurn) phase
+        else mkApp2 (mkConst ``N.tick) direction phase)
+      if let some name := key then
+        let some e := entry | throw <| IO.userError s!"unknown state {name}"
+        unless Kernel.isDefEqGuarded p.env {} phase e.phase do
+          throw <| IO.userError s!"phase mismatch for {name}"
+        let value := mkAppN (mkConst (part.owner ++ `mk)) fields
+        unless Kernel.isDefEqGuarded p.env {} (mkConst name) arg &&
+            Kernel.isDefEqGuarded p.env {} arg value do
+          throw <| IO.userError s!"state {name} does not match its trace"
+      leafInits := leafInits.push (← initializer p fs fields phase offset)
+    phases := next
+    let (init, consumed) ← nestInit p o.owner leafInits 0 p.products.size
+    unless consumed == leafInits.size do
+      throw <| IO.userError s!"initializer arity mismatch for {o.owner}"
+    expected := expected ++ "    " ++ init ++ ",\n"
+  return (s!"constant {ctype o.owner} {runner o 0}_rows[] = " ++ "{\n" ++ expected ++ "};\n\n", rows.size)
+
+private def metalTerminal (p : Program) (o : Sugarizer.Orbit) (parts : Array Part)
+    (expectedName : String) : IO String := do
+  let t := ctype o.owner
+  if o.halts.isEmpty then
+    return s!"    if (!{t}_equal(s, {expectedName}[0])) return false;\n"
+  let mut code := ""
+  if o.halts.any (·.isAppOf ``N.combine) then
+    let #[a, b] := parts | throw <| IO.userError "invalid combined halt"
+    let result := fun i => s!"combine((int){access a i}, (int){access b i})"
+    if let some obs := o.observation then
+      let axis := a.fields[0]!.owner
+      if (lookup p.axes axis).any (·.size == 3) then
+        let value ← p.selector axis obs.consumeMData.getAppArgs[0]!
+        code := code ++ s!"    if ({result 0} != (int){value}) return false;\n"
+    let direction := fun part => if movingIndex part.fields == 1 then "1" else s!"(int){access part 1}"
+    return s!"    if (combine({direction a}, {direction b}) != 0) return false;\n" ++ code
+  for part in parts do
+    code := code ++ s!"    if ((int){access part 1} != 0) return false;\n"
+  return code ++ s!"    if (!{t}_equal({t}_step(s), s)) return false;\n"
+
+private def emitMetalOrbitData (p : Program) (o : Sugarizer.Orbit) (i : Nat) :
+    IO (String × Bool × String) := do
+  checkWitness p o
+  let source ← preferredRows p o
+  let parts ← components p o.owner "" (source.rows.map fun row => ("", row)) p.products.size
+  let o := { o with labels := source.labels }
+  let t := ctype o.owner
+  let fn := runner o i
+  let arrName := fn ++ "_expected"
+  let (rawRows, rowCount) ← emitMetalRows p o parts
+  let rowsDecl := rawRows.replace (runner o 0 ++ "_rows") arrName
+  if o.halts.isEmpty then
+    let call := s!"{t}_verify_cycle({arrName}, {rowCount}u, {o.counter}, cycles)"
+    return (rowsDecl, true, call)
+  let termCheck ← metalTerminal p o parts arrName
+  let haltFn := lines [
+    s!"inline bool {fn}(void) " ++ "{",
+    s!"    {t} s = {arrName}[0];",
+    s!"    for (uint32_t i = 0; i < {rowCount}u; ++i) " ++ "{",
+    s!"        if (i != 0) s = {t}_step(s);",
+    s!"        if (!{t}_valid(s, {o.counter}) || !{t}_equal(s, {arrName}[i])) return false;",
+    "    }",
+    termCheck ++ "    return true;",
+    "}", ""]
+  return (rowsDecl ++ haltFn, false, s!"{fn}()")
+
+private def emitMetal (p : Program) : IO String := do
+  let mut code := lines [
+    "/* Generated by nCompile (--target metal) from kernel-checked N declarations. */",
+    "#include <metal_stdlib>",
+    "using namespace metal;", ""]
+  for (owner, q, r) in p.ranks do
+    p.checkRank owner q r
+    code := code ++ s!"constant uint32_t {ctype owner}_rank_q = {q}u;\n"
+    code := code ++ s!"constant uint32_t {ctype owner}_rank_p = {r}u;\n"
+  if !p.ranks.isEmpty then code := code ++ "\n"
+  for (owner, vs) in p.axes do
+    code := code ++ emitMetalAxis owner vs
+  let mut moving : NameSet := {}
+  for o in p.orbits do moving := moving.insert o.owner
+  for (owner, fs) in p.products.reverse do
+    if moving.contains owner && !oscillator p fs then
+      for f in fs do
+        unless (lookup p.products f.owner).isSome do
+          throw <| IO.userError s!"cannot step {owner}: {f.label} is not a component product"
+        moving := moving.insert f.owner
+  for (owner, fs) in p.products do
+    code := code ++ (← emitMetalProduct p owner fs (moving.contains owner))
+  if p.orbits.any (fun o => o.halts.any (·.isAppOf ``N.combine)) then
+    code := code ++ lines [
+      "inline int combine(int x, int y) {",
+      "    int sum = x + y;",
+      "    return (sum > 0) - (sum < 0);",
+      "}", ""]
+  for (owner, fs) in p.products do
+    if moving.contains owner then code := code ++ (← emitMetalStep p owner fs)
+  for (owner, _) in p.products do
+    if moving.contains owner then
+      let t := ctype owner
+      code := code ++ lines [
+        s!"kernel void {t}_step_batch(device {t} *states [[buffer(0)]],",
+        "    constant uint32_t &steps [[buffer(1)]],",
+        "    uint gid [[thread_position_in_grid]]) {",
+        s!"    {t} s = states[gid];",
+        "    for (uint32_t i = 0; i < steps; ++i) {",
+        s!"        s = {t}_step(s);",
+        "    }",
+        "    states[gid] = s;",
+        "}", ""]
+  let mut cycleOwners : NameSet := {}
+  for o in p.orbits do
+    if o.halts.isEmpty && !cycleOwners.contains o.owner then
+      cycleOwners := cycleOwners.insert o.owner
+      let t := ctype o.owner
+      code := code ++ lines [
+        s!"static bool {t}_verify_cycle(constant {t} *expected, uint32_t count, bool counter, uint32_t cycles) " ++ "{",
+        s!"    {t} s = expected[0];",
+        "    for (uint32_t c = 0; c < cycles; ++c) {",
+        "        for (uint32_t i = 0; i < count; ++i) {",
+        s!"            if (i != 0) s = {t}_step(s);",
+        s!"            if (!{t}_valid(s, counter) || !{t}_equal(s, expected[i])) return false;",
+        "        }",
+        "    }",
+        s!"    return {t}_equal(s, expected[0]);",
+        "}", ""]
+  let mut cases := ""
+  for o in p.orbits, i in [:p.orbits.size] do
+    let (decl, _, call) ← emitMetalOrbitData p o i
+    code := code ++ decl
+    cases := cases ++ s!"    case {i}u: ok = {call} ? 1u : 0u; break;\n"
+  let orbitCount := p.orbits.size
+  let dispatch :=
+    if orbitCount == 0 then "    (void)cycles; (void)gid;\n"
+    else
+      s!"    switch (gid % {orbitCount}u) " ++ "{\n" ++ cases ++ "    default: ok = 0u; break;\n    }\n"
+  code := code ++ lines [
+    "kernel void n_verify(device uint32_t *results [[buffer(0)]],",
+    "    constant uint32_t &cycles [[buffer(1)]],",
+    "    uint gid [[thread_position_in_grid]]) {",
+    "    uint32_t ok = 1u;",
+    dispatch ++ "    results[gid] = ok;",
+    "}"]
+  return code
+
 end Native
 
-/-- Emit standalone C11 for a previously compiled module. -/
+/-- Emit standalone C11 or Apple Metal compute shader for a previously compiled module. -/
 def main (args : List String) : IO Unit := do
-  let [name, "--out", path] := args
-    | throw <| IO.userError "usage: nCompile MODULE --out FILE.c"
+  let (name, target, path) ← match args with
+    | [name, "--out", path] => pure (name, "c", path)
+    | [name, "--target", target, "--out", path] => pure (name, target, path)
+    | [name, "--out", path, "--target", target] => pure (name, target, path)
+    | _ => throw <| IO.userError "usage: nCompile MODULE [--target c|metal] --out FILE"
   let p ← Native.load name.toName
-  IO.FS.writeFile path (← Native.emit p)
+  let output ← match target with
+    | "c" => Native.emit p
+    | "metal" => Native.emitMetal p
+    | _ => throw <| IO.userError s!"unsupported target `{target}`; expected `c` or `metal`"
+  IO.FS.writeFile path output
