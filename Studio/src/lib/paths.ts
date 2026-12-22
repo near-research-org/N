@@ -3,9 +3,7 @@ export function displayName(filePath: string): string {
 }
 
 export function domainLabel(name: string): string {
-  if (name === 'ComputerScience') return 'Computer Science'
-  if (name === 'StandardModel') return 'Standard Model'
-  return name
+  return name.replace(/([a-z])([A-Z])/g, '$1 $2')
 }
 
 export function urlForPath(filePath: string): string {

@@ -447,9 +447,25 @@ function planViews(blocks: ScannedBlock[], lines: ParsedLine[], mode: TimeDirect
       companions.delete(j)
     }
   }
-  for (const [i, first] of blocks.entries()) {
+  for (let i = 0; i < blocks.length; i++) {
+    const first = blocks[i]
     const equilibrium = companions.get(i)
     if (equilibrium === undefined || first.rows.length !== 3) continue
+    const pairCount = (equilibrium - i) / 2
+    if ((equilibrium - i) % 2 === 0 && pairCount >= 3 && pairCount % 3 === 0 &&
+        Array.from({ length: pairCount }, (_, p) => p).every(p =>
+          companions.get(i + 2 * p) === equilibrium &&
+          companions.get(i + 2 * p + 1) === equilibrium &&
+          pairedStrokes(blocks[i + 2 * p], blocks[i + 2 * p + 1]))) {
+      const triples = pairCount / 3
+      for (let g = 0; g < triples; g++) {
+        const base = i + 6 * g
+        const end = g + 1 === triples ? equilibrium : base + 5
+        register(base, end, [base, base + 2, base + 4, equilibrium, base + 1, base + 3, base + 5])
+      }
+      i = equilibrium
+      continue
+    }
     if (companions.get(i + 1) === equilibrium && pairedStrokes(first, blocks[i + 1])) {
       register(i, i + 2 === equilibrium ? equilibrium : i + 1, [i, i, i, equilibrium, i + 1, i + 1, i + 1])
       continue

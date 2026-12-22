@@ -1,6 +1,6 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["N", "ComputerScience", "StandardModel", "Langlands", "nLint", "nCompile"]
+defaultTargets = ["N", "ComputerScience", "StandardModel", "Langlands", "Economics", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
@@ -9,7 +9,8 @@ testDriverArgs = [
   "Verifier", "N.Primes",
   "ComputerScience.IO", "ComputerScience.Async", "ComputerScience.QByte", "ComputerScience.UTF8",
   "StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadrons",
-  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals"
+  "Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals", "Langlands.Noether", "Langlands.Information",
+  "Economics.NearHypotheses", "Economics.Capital", "Economics.Induction"
 ]
 
 [leanOptions]
@@ -67,7 +68,12 @@ roots = ["StandardModel.Bosons", "StandardModel.Fermions", "StandardModel.Hadron
 [[lean_lib]]
 name = "Langlands"
 srcDir = "."
-roots = ["Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals"]
+roots = ["Langlands.Tensors", "Langlands.Lattice", "Langlands.Calculus", "Langlands.Trigonometry", "Langlands.Primes", "Langlands.Lagrangian", "Langlands.Reals", "Langlands.Noether", "Langlands.Information"]
+
+[[lean_lib]]
+name = "Economics"
+srcDir = "."
+roots = ["Economics.NearHypotheses", "Economics.Capital", "Economics.Induction"]
 
 [[lean_exe]]
 name = "nCompile"
@@ -78,7 +84,7 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["ComputerScience", "StandardModel", "Langlands", "axiomAudit/«axiom-audit»"]
+needs = ["ComputerScience", "StandardModel", "Langlands", "Economics", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

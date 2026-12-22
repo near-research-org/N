@@ -361,21 +361,31 @@ private def dynAtomName? (s : Syntax) : Option Name :=
     else none
   else none
 
-/-- A checked singleton is its own counter-state. Read only the imported
-metadata, without executing module initializers or elaborating the source. -/
-private def importedEquilibria (allowed : Array Name) (imports : Array Import) (cmds : Array Syntax) : IO NameSet := do
-  unless cmds.any (fun cmd => (singletonPair? cmd).any fun (a, b) => (dynAtomName? a).isSome || (dynAtomName? b).isSome) do
-    return {}
-  let deps := imports.filter fun i => !i.isMeta && allowed.contains i.module
+/-- Read equilibrium states once across all audited modules (without executing initializers). -/
+private def loadEquilibria (audited : Array (System.FilePath × Name)) :
+    IO (Std.HashMap Name NameSet) := do
+  let deps := audited.filterMap fun (_, m) =>
+    if m == `Verifier then none else some ({ module := m } : Import)
   if deps.isEmpty then return {}
   let env ← importModules deps {} (trustLevel := 0) (loadExts := false)
-  let mut fixed : NameSet := {}
+  let mut byMod : Std.HashMap Name NameSet := {}
   for i in [:env.header.modules.size] do
     let source := env.header.modules[i]!.module
+    let mut fixed := byMod.getD source {}
     for (name, state) in Sugarizer.stateAliases.getModuleEntries env i do
       if state.opposite == name then fixed := fixed.insert (name.replacePrefix source .anonymous)
     for (name, state) in Sugarizer.coupledStates.getModuleEntries env i do
       if state.opposite == name then fixed := fixed.insert (name.replacePrefix source .anonymous)
+    byMod := byMod.insert source fixed
+  return byMod
+
+private def importedEquilibria (byMod : Std.HashMap Name NameSet)
+    (allowed : Array Name) (imports : Array Import) : NameSet := Id.run do
+  let mut fixed : NameSet := {}
+  for i in imports do
+    if !i.isMeta && allowed.contains i.module then
+      for n in byMod.getD i.module {} do
+        fixed := fixed.insert n
   return fixed
 
 private def isEquilibrium (stx : Syntax) (fixed : NameSet) : Bool :=
@@ -465,7 +475,8 @@ private def checkCommandChecks (ictx : InputContext) (cmds : Array Syntax) (fixe
 
 /-- Lint one Lean source file using Lean's parser. -/
 private def lintFile (env : Environment) (root : System.FilePath)
-    (audited : Array (System.FilePath × Name)) (path : System.FilePath) :
+    (audited : Array (System.FilePath × Name)) (byMod : Std.HashMap Name NameSet)
+    (path : System.FilePath) :
     IO (Array String × Array String) := do
   let input ← IO.FS.readFile path
   let ictx := mkInputContext input path.toString
@@ -523,7 +534,7 @@ private def lintFile (env : Environment) (root : System.FilePath)
       errs := checkCommand isVerifier ictx stx errs
     if isVerifier && (rep.splitOn "end CyclicTensor").length > 1 then
       inCyclicTensor := false
-  let (cmdErrs, cmdWarns) := checkCommandChecks ictx parsedCmds (← importedEquilibria allowed imports parsedCmds)
+  let (cmdErrs, cmdWarns) := checkCommandChecks ictx parsedCmds (importedEquilibria byMod allowed imports)
   errs := errs ++ cmdErrs
   warns := warns ++ cmdWarns
   -- A recovered command can still have an allowed outer kind.
@@ -539,6 +550,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   let env ← importModules #[{ module := `Sugarizer, isMeta := true }] {} (loadExts := true)
   let root ← findRepoRoot
   let audited ← discoverAuditedModules root
+  let byMod ← loadEquilibria audited
   let targets : List System.FilePath ←
     if args.isEmpty then
       pure (audited.toList.map Prod.fst)
@@ -551,7 +563,7 @@ unsafe def main (args : List String) : IO UInt32 := do
       IO.eprintln s!"n-lint: file not found: {path}"
       totalErrors := totalErrors + 1
       continue
-    let (errs, warns) ← lintFile env root audited path
+    let (errs, warns) ← lintFile env root audited byMod path
     for e in errs do
       IO.eprintln e
     for w in warns do

@@ -193,18 +193,14 @@ function useLoopWheel(studio: Studio, source: React.RefObject<HTMLDivElement | n
 // changes and hidden companions. Expanded gutter numbers are display-only.
 function locateIssues(diagnostics: Diagnostic[], lines: number[]) {
   const visible = new Map<number, Diagnostic>()
-  const hidden: Diagnostic[] = []
   for (const d of diagnostics) {
     const row = lines.indexOf(d.line)
-    if (row < 0) {
-      hidden.push(d)
-      continue
-    }
+    if (row < 0) continue
     const prior = visible.get(row)
     const primary = !prior || d.severity === 'error' ? d : prior
     visible.set(row, prior ? { ...primary, message: prior.message + '\n' + d.message } : d)
   }
-  return { visible, hidden }
+  return visible
 }
 
 function measureIssues(ink: HTMLElement, source: HTMLElement, rows: Map<number, Diagnostic>) {
@@ -231,7 +227,7 @@ export function Editor({ studio }: { studio: Studio }) {
   const parsed = useMemo(() => parseSource(wheel.text, time, doc.axes, gauge, doc.offset), [wheel.text, time, doc.axes, gauge, doc.offset])
   const markup = useMemo(() => ({ __html: parsed.html }), [parsed.html])
   const [issues, setIssues] = useState<ReturnType<typeof measureIssues>>([])
-  const { visible, hidden } = useMemo(() => {
+  const visible = useMemo(() => {
     const lines = parsed.sourceLines.map(n => doc.offset + (wheel.origins.get(n) ?? n))
     return locateIssues(diagnostics, lines)
   }, [diagnostics, parsed, doc.offset, wheel.origins])
@@ -303,12 +299,6 @@ export function Editor({ studio }: { studio: Studio }) {
             </span>
           </div>
         })}
-        {hidden.length > 0 && <details className="px-2 pb-3 text-xs text-muted-foreground">
-          <summary className="cursor-pointer">Diagnostics on hidden lines ({hidden.length})</summary>
-          {hidden.map((d, i) => <div key={i} data-line={d.line} className="max-w-[80vw] whitespace-pre-wrap">
-            {d.line}:{d.col} {d.severity} {d.message}
-          </div>)}
-        </details>}
       </div>
     </div>
   </section>

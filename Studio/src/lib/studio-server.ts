@@ -21,9 +21,18 @@ export const TEMP = path.join(STUDIO, '.studio-scratch')
 export const SCRATCH = path.join(STUDIO, 'scratch')
 export const KERNEL = 'N/Primes.lean'
 
-// Only these domain roots are editable. N exposes its read-only kernel alone.
-const DOMAINS = ['Langlands', 'StandardModel', 'ComputerScience']
+// Non-domain workspace directories. N exposes its read-only kernel alone.
+const SYSTEM_DIRS = new Set(['Flake', 'Studio', 'N'])
 export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
+
+function discoverDomains(): string[] {
+  const dirs: string[] = []
+  for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith('.') || SYSTEM_DIRS.has(entry.name)) continue
+    dirs.push(entry.name)
+  }
+  return dirs.sort()
+}
 
 export const STARTER = `prelude
 import N.Primes
@@ -145,7 +154,7 @@ function domainSources(): Set<string> {
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
     }
   }
-  for (const domain of DOMAINS) visit(domain)
+  for (const domain of discoverDomains()) visit(domain)
   visit(KERNEL)
   return sources
 }
