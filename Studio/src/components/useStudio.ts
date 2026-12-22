@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { installPhaseKernel, type ColorGauge, type TimeDirection } from '@/lib/language'
-import { loadNPhaseKernel } from '@/lib/n-web'
+import { loadNPhaseKernel, loadNRuntimeKernel, loadNUIKernel, stepRuntime, type RuntimeState } from '@/lib/n-web'
 import { displayName, pathFromSlug, splitPreamble, urlForPath } from '@/lib/paths'
 import type { FileDocument, FileEntry, VerifyResult } from '@/lib/types'
 
@@ -32,42 +32,65 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
   const [time, setTime] = useState<TimeDirection>('forward')
   const [gauge, setGauge] = useState<ColorGauge>(0)
   const [files, setFiles] = useState(initialFiles)
-  const [opening, setOpening] = useState(false)
+  const [navState, setNavState] = useState<RuntimeState>('idle')
+  const [verifyState, setVerifyState] = useState<RuntimeState>('executing')
   const [check, setCheck] = useState<{ doc: typeof doc; diagnostics: VerifyResult['diagnostics'] }>()
   const navigation = useRef(0)
+
+  const opening = navState === 'scheduled' || navState === 'executing'
 
   // Only verify the file on disk. Rotation, time and gauge are local views.
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
+    setVerifyState(() => {
+      stepRuntime('schedule')
+      return stepRuntime('execute')
+    })
     api<VerifyResult>('verify', { path: doc.path, code: doc.content }, signal)
       .then(result => {
-        if (!signal.aborted) setCheck({ doc, diagnostics: result.diagnostics.filter(d => d.severity !== 'info') })
+        if (!signal.aborted) {
+          setCheck({ doc, diagnostics: result.diagnostics.filter(d => d.severity !== 'info') })
+          setVerifyState(stepRuntime('settle'))
+        }
       })
       .catch(error => {
-        if (!signal.aborted) setCheck({ doc, diagnostics: [
-          { line: 1, col: 0, severity: 'error', message: message(error) },
-        ] })
+        if (!signal.aborted) {
+          setCheck({ doc, diagnostics: [
+            { line: 1, col: 0, severity: 'error', message: message(error) },
+          ] })
+          setVerifyState(stepRuntime('recover'))
+        }
       })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      stepRuntime('idle')
+    }
   }, [doc])
 
   async function open(path: string, push = true) {
     const request = ++navigation.current
-    setOpening(true)
+    stepRuntime('schedule')
+    setNavState(stepRuntime('execute'))
     try {
       const next = await readFile(path)
-      if (request !== navigation.current) return
+      if (request !== navigation.current) {
+        stepRuntime('settle')
+        return
+      }
       setTime('forward')
       setGauge(0)
       setDoc(snapshot(next))
       if (push && location.pathname !== urlForPath(path)) history.pushState(null, '', urlForPath(path))
+      setNavState(stepRuntime('settle'))
     } catch (error) {
-      if (request !== navigation.current) return
+      if (request !== navigation.current) {
+        stepRuntime('settle')
+        return
+      }
       history.replaceState(null, '', urlForPath(doc.path))
+      setNavState(stepRuntime('recover'))
       toast.error(message(error))
-    } finally {
-      if (request === navigation.current) setOpening(false)
     }
   }
 
@@ -78,6 +101,8 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
 
   useEffect(() => {
     void loadNPhaseKernel().then(installPhaseKernel).catch(() => {})
+    void loadNRuntimeKernel().catch(() => {})
+    void loadNUIKernel().catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -119,7 +144,9 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
 
   return {
     time, setTime, anti: time === 'backward', gauge, setGauge,
-    doc, files, opening, open, refreshFiles, checking: check?.doc !== doc,
+    doc, files, opening, open, refreshFiles,
+    runtimeState: opening ? navState : verifyState,
+    checking: check?.doc !== doc || verifyState === 'scheduled' || verifyState === 'executing',
     diagnostics: check?.doc === doc ? check.diagnostics : [],
   }
 }

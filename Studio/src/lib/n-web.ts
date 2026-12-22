@@ -15,6 +15,34 @@ export interface NPhaseKernel {
   staticGlyph: (glyph: string) => string | undefined
 }
 
+export type RuntimeState = 'idle' | 'scheduled' | 'executing' | 'recovering' | 'settled'
+
+export interface NRuntimeKernel {
+  readonly verified: boolean
+  schedule: () => RuntimeState
+  execute: () => RuntimeState
+  recover: () => RuntimeState
+  settle: () => RuntimeState
+  idle: () => RuntimeState
+  step: (state: RuntimeState, delta?: number) => RuntimeState
+  dual: (state: RuntimeState) => RuntimeState
+  isBusy: (state: RuntimeState) => boolean
+}
+
+export type UIState = 'idle' | 'rendered' | 'updated' | 'committed' | 'mounted'
+
+export interface NUIKernel {
+  readonly verified: boolean
+  render: () => UIState
+  update: () => UIState
+  commit: () => UIState
+  mount: () => UIState
+  idle: () => UIState
+  step: (state: UIState, delta?: number) => UIState
+  dual: (state: UIState) => UIState
+  isInteracting: (state: UIState) => boolean
+}
+
 export interface NRenderFrameParams {
   width: number
   height: number
@@ -130,6 +158,179 @@ export function loadNPhaseKernel(url = '/api/compile?module=Math.FTN&target=wasm
     })
   }
   return cachedPhaseKernel
+}
+
+const RUNTIME_CYCLE: readonly RuntimeState[] = ['scheduled', 'executing', 'recovering', 'settled']
+
+function decodeRuntimeState(st: Int32Array): RuntimeState {
+  if (st[0] === 0 && st[1] === 0 && st[4] === 0 && st[5] === 0) return 'idle'
+  return RUNTIME_CYCLE[((st[2] % 4) + 4) % 4]
+}
+
+export function createWasmRuntimeKernel(wasm: NWasmRuntime): NRuntimeKernel {
+  const verified = wasm.verify(64)
+  if (!verified || wasm.orbitCount < 3) {
+    throw new Error('Compiled ComputerScience.Runtime WASM failed verification')
+  }
+  let fwdOrbit = -1
+  let dualOrbit = -1
+  let idleOrbit = -1
+  for (let oi = 0; oi < wasm.orbitCount; oi++) {
+    const t0 = wasm.stepOrbit(oi, 0)
+    if (t0.length !== 8) continue
+    const t1 = wasm.stepOrbit(oi, 1)
+    const isStatic = t0.every((v, k) => v === t1[k])
+    if (isStatic) idleOrbit = oi
+    else if (t0[0] > 0) fwdOrbit = oi
+    else if (t0[0] < 0) dualOrbit = oi
+  }
+  if (fwdOrbit < 0 || dualOrbit < 0 || idleOrbit < 0) {
+    throw new Error('ComputerScience.Runtime WASM missing expected 2-leaf Runtime orbits')
+  }
+
+  const schedule = () => decodeRuntimeState(wasm.stepOrbit(fwdOrbit, 0))
+  const execute = () => decodeRuntimeState(wasm.stepOrbit(fwdOrbit, 1))
+  const recover = () => decodeRuntimeState(wasm.stepOrbit(fwdOrbit, 2))
+  const settle = () => decodeRuntimeState(wasm.stepOrbit(fwdOrbit, 3))
+  const idle = () => decodeRuntimeState(wasm.stepOrbit(idleOrbit, 0))
+  const step = (state: RuntimeState, delta = 1): RuntimeState => {
+    const base = state === 'idle' ? -1 : RUNTIME_CYCLE.indexOf(state)
+    const idx = (((base + delta) % 4) + 4) % 4
+    return decodeRuntimeState(wasm.stepOrbit(fwdOrbit, idx))
+  }
+  const dual = (state: RuntimeState): RuntimeState => {
+    if (state === 'idle') return idle()
+    return decodeRuntimeState(wasm.stepOrbit(dualOrbit, RUNTIME_CYCLE.indexOf(state)))
+  }
+  const isBusy = (state: RuntimeState) => state === 'scheduled' || state === 'executing'
+  return { verified, schedule, execute, recover, settle, idle, step, dual, isBusy }
+}
+
+let activeRuntimeKernel: NRuntimeKernel | null = null
+let cachedRuntimeKernel: Promise<NRuntimeKernel> | null = null
+
+export function getRuntimeKernel(): NRuntimeKernel | null {
+  return activeRuntimeKernel
+}
+
+export function loadNRuntimeKernel(url = '/api/compile?module=ComputerScience.Runtime&target=wasm'): Promise<NRuntimeKernel> {
+  if (!cachedRuntimeKernel) {
+    cachedRuntimeKernel = loadNWasm(url)
+      .then(wasm => {
+        const kernel = createWasmRuntimeKernel(wasm)
+        activeRuntimeKernel = kernel
+        return kernel
+      })
+      .catch(err => {
+        cachedRuntimeKernel = null
+        throw err
+      })
+  }
+  return cachedRuntimeKernel
+}
+
+const RUNTIME_OP_FALLBACK: Record<'schedule' | 'execute' | 'recover' | 'settle' | 'idle', RuntimeState> = {
+  schedule: 'scheduled',
+  execute: 'executing',
+  recover: 'recovering',
+  settle: 'settled',
+  idle: 'idle',
+}
+
+export function stepRuntime(op: 'schedule' | 'execute' | 'recover' | 'settle' | 'idle'): RuntimeState {
+  return activeRuntimeKernel ? activeRuntimeKernel[op]() : RUNTIME_OP_FALLBACK[op]
+}
+
+const UI_CYCLE: readonly UIState[] = ['rendered', 'updated', 'committed', 'mounted']
+
+function decodeUIState(st: Int32Array): UIState {
+  if (
+    st[0] === 0 && st[1] === 0 && st[4] === 0 && st[5] === 0 &&
+    st[8] === 0 && st[9] === 0 && st[12] === 0 && st[13] === 0
+  ) {
+    return 'idle'
+  }
+  return UI_CYCLE[((st[2] % 4) + 4) % 4]
+}
+
+export function createWasmUIKernel(wasm: NWasmRuntime): NUIKernel {
+  const verified = wasm.verify(64)
+  if (!verified || wasm.orbitCount < 3) {
+    throw new Error('Compiled ComputerScience.UI WASM failed verification')
+  }
+  let fwdOrbit = -1
+  let dualOrbit = -1
+  let idleOrbit = -1
+  for (let oi = 0; oi < wasm.orbitCount; oi++) {
+    const t0 = wasm.stepOrbit(oi, 0)
+    if (t0.length !== 16) continue
+    const t1 = wasm.stepOrbit(oi, 1)
+    const isStatic = t0.every((v, k) => v === t1[k])
+    if (isStatic) idleOrbit = oi
+    else if (t0[0] > 0) fwdOrbit = oi
+    else if (t0[0] < 0) dualOrbit = oi
+  }
+  if (fwdOrbit < 0 || dualOrbit < 0 || idleOrbit < 0) {
+    throw new Error('ComputerScience.UI WASM missing expected 4-leaf UI orbits')
+  }
+
+  const render = () => decodeUIState(wasm.stepOrbit(fwdOrbit, 0))
+  const update = () => decodeUIState(wasm.stepOrbit(fwdOrbit, 1))
+  const commit = () => decodeUIState(wasm.stepOrbit(fwdOrbit, 2))
+  const mount = () => decodeUIState(wasm.stepOrbit(fwdOrbit, 3))
+  const idle = () => decodeUIState(wasm.stepOrbit(idleOrbit, 0))
+  const step = (state: UIState, delta = 1): UIState => {
+    const base = state === 'idle' ? -1 : UI_CYCLE.indexOf(state)
+    const idx = (((base + delta) % 4) + 4) % 4
+    return decodeUIState(wasm.stepOrbit(fwdOrbit, idx))
+  }
+  const dual = (state: UIState): UIState => {
+    if (state === 'idle') return idle()
+    return decodeUIState(wasm.stepOrbit(dualOrbit, UI_CYCLE.indexOf(state)))
+  }
+  const isInteracting = (state: UIState) => state === 'updated'
+  return { verified, render, update, commit, mount, idle, step, dual, isInteracting }
+}
+
+let activeUIKernel: NUIKernel | null = null
+let cachedUIKernel: Promise<NUIKernel> | null = null
+
+export function getUIKernel(): NUIKernel | null {
+  return activeUIKernel
+}
+
+export function loadNUIKernel(url = '/api/compile?module=ComputerScience.UI&target=wasm'): Promise<NUIKernel> {
+  if (!cachedUIKernel) {
+    cachedUIKernel = loadNWasm(url)
+      .then(wasm => {
+        const kernel = createWasmUIKernel(wasm)
+        activeUIKernel = kernel
+        return kernel
+      })
+      .catch(err => {
+        cachedUIKernel = null
+        throw err
+      })
+  }
+  return cachedUIKernel
+}
+
+const UI_OP_FALLBACK: Record<'render' | 'update' | 'commit' | 'mount' | 'idle', UIState> = {
+  render: 'rendered',
+  update: 'updated',
+  commit: 'committed',
+  mount: 'mounted',
+  idle: 'idle',
+}
+
+export function stepUI(op: 'render' | 'update' | 'commit' | 'mount' | 'idle'): UIState {
+  return activeUIKernel ? activeUIKernel[op]() : UI_OP_FALLBACK[op]
+}
+
+export function advanceUI(state: UIState, delta = 1): UIState {
+  if (activeUIKernel) return activeUIKernel.step(state, delta)
+  const base = state === 'idle' ? -1 : UI_CYCLE.indexOf(state)
+  return UI_CYCLE[(((base + delta) % 4) + 4) % 4]
 }
 
 export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {

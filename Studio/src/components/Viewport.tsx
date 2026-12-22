@@ -2,7 +2,16 @@
 
 import { useEffect, useRef } from 'react'
 import { getPhaseKernel, type ColorGauge, type TimeDirection } from '@/lib/language'
-import { loadNWasm, loadNWebGPU, type NWebGPURenderer, type NWebGPURuntime } from '@/lib/n-web'
+import {
+  advanceUI,
+  loadNUIKernel,
+  loadNWasm,
+  loadNWebGPU,
+  stepUI,
+  type NWebGPURenderer,
+  type NWebGPURuntime,
+  type UIState,
+} from '@/lib/n-web'
 
 const TICK_MS = 550
 
@@ -184,24 +193,30 @@ export function Viewport({
     const ro = new ResizeObserver(resize)
     ro.observe(canvas)
 
-    let dragging = false
+    let uiState: UIState = stepUI('idle')
+    const setUi = (next: UIState) => {
+      uiState = next
+      canvas.dataset.uiState = next
+    }
+    setUi(uiState)
+
     let lastX = 0
     let lastY = 0
     const onDown = (e: PointerEvent) => {
-      dragging = true
+      setUi(stepUI('update'))
       lastX = e.clientX
       lastY = e.clientY
       canvas.setPointerCapture(e.pointerId)
     }
     const onMove = (e: PointerEvent) => {
-      if (!dragging) return
+      if (uiState !== 'updated') return
       cam.yaw -= (e.clientX - lastX) * 0.008
       cam.pitch = Math.max(-1.25, Math.min(1.25, cam.pitch + (e.clientY - lastY) * 0.007))
       lastX = e.clientX
       lastY = e.clientY
     }
     const onUp = (e: PointerEvent) => {
-      dragging = false
+      if (uiState === 'updated') setUi(stepUI('commit'))
       if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId)
     }
     const onWheel = (e: WheelEvent) => {
@@ -217,7 +232,10 @@ export function Viewport({
 
     async function boot() {
       if (!modName) return
-      const gpu = await loadNWebGPU(`/api/compile?module=${encodeURIComponent(modName)}&target=wgsl`).catch(() => null)
+      const [gpu] = await Promise.all([
+        loadNWebGPU(`/api/compile?module=${encodeURIComponent(modName)}&target=wgsl`).catch(() => null),
+        loadNUIKernel().catch(() => null),
+      ])
       if (!alive) {
         if (gpu) gpu.device.destroy()
         return
@@ -228,6 +246,7 @@ export function Viewport({
         void gpu.verify(64, 10).catch(() => {})
         cam.zoom = gpu.totalLeaves <= 4 ? 3.8 : gpu.totalLeaves <= 16 ? 4.4 : 4.9
         renderer = gpu.createRenderer(canvas!)
+        setUi(stepUI('mount'))
 
         let discreteTick = 0
         let tickAccumMs = 0
@@ -259,12 +278,16 @@ export function Viewport({
             timeMode: encodeTimeMode(mode),
             bg: readBg(),
           })
+          if (uiState !== 'updated' && uiState !== 'rendered') {
+            setUi(uiState === 'committed' ? advanceUI(uiState, 2) : stepUI('render'))
+          }
           raf = requestAnimationFrame(frame)
         }
         raf = requestAnimationFrame(frame)
         return
       }
 
+      setUi(stepUI('mount'))
       await startWasm2DFallback(canvas!, modName, cam, timeRef, gaugeRef, () => alive, id => { raf = id })
     }
 
@@ -272,6 +295,7 @@ export function Viewport({
 
     return () => {
       alive = false
+      setUi(stepUI('idle'))
       cancelAnimationFrame(raf)
       ro.disconnect()
       canvas.removeEventListener('pointerdown', onDown)

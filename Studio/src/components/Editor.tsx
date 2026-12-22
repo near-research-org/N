@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { parseSource, rotateLoop } from '@/lib/language'
+import { advanceUI, stepUI, type UIState } from '@/lib/n-web'
 import type { Diagnostic } from '@/lib/types'
 import type { useStudio } from './useStudio'
 
@@ -102,7 +103,8 @@ function useLoopWheel(studio: Studio, source: React.RefObject<HTMLDivElement | n
   const current = preview.doc === doc ? preview : original
   const latest = useRef(current)
   const [turn, setTurn] = useState<{ block: number; delta: number } | null>(null)
-  const drag = useRef<{ pointer: number; block: number; y: number; moved: boolean } | null>(null)
+  const [uiState, setUiState] = useState<UIState>('mounted')
+  const drag = useRef<{ pointer: number; block: number; y: number; state: UIState } | null>(null)
   useLayoutEffect(() => { latest.current = current }, [current])
 
   function spin(block: number, delta: number) {
@@ -115,6 +117,7 @@ function useLoopWheel(studio: Studio, source: React.RefObject<HTMLDivElement | n
     if (text === before.text) return
     latest.current = { doc, text, origins }
     setPreview(latest.current)
+    setUiState(stepUI('update'))
     setTurn({ block, delta })
   }
 
@@ -155,7 +158,9 @@ function useLoopWheel(studio: Studio, source: React.RefObject<HTMLDivElement | n
   function startDrag(event: ReactPointerEvent<HTMLButtonElement>, block: number) {
     if (!event.isPrimary || event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { pointer: event.pointerId, block, y: event.clientY, moved: false }
+    const engaged = stepUI('render')
+    setUiState(engaged)
+    drag.current = { pointer: event.pointerId, block, y: event.clientY, state: engaged }
   }
 
   function moveDrag(event: ReactPointerEvent<HTMLDivElement>) {
@@ -165,28 +170,37 @@ function useLoopWheel(studio: Studio, source: React.RefObject<HTMLDivElement | n
     if (!steps) return
     // Transfer capture to the stable parent before any aliases move or disappear.
     // This also keeps the release from clicking the chip after a drag.
-    if (!gesture.moved) event.currentTarget.setPointerCapture(event.pointerId)
-    gesture.moved = true
+    if (gesture.state !== 'updated') {
+      event.currentTarget.setPointerCapture(event.pointerId)
+      gesture.state = stepUI('update')
+      setUiState(gesture.state)
+    }
     gesture.y -= steps * dragStep
     spin(gesture.block, steps)
   }
 
   function endDrag(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.pointerId === drag.current?.pointer) drag.current = null
+    if (event.pointerId === drag.current?.pointer) {
+      drag.current = null
+      setUiState(advanceUI(stepUI('commit'), 1))
+    }
   }
 
   useLayoutEffect(() => {
     if (!turn) return
     const rows = source.current?.querySelectorAll<HTMLElement>(`#ink > [data-loop-row][data-block="${turn.block}"]`)
     rows?.forEach(row => { row.dataset.spin = turn.delta > 0 ? 'up' : 'down' })
-    const timer = window.setTimeout(() => setTurn(null), 180)
+    const timer = window.setTimeout(() => {
+      setTurn(null)
+      setUiState(advanceUI(stepUI('commit'), 1))
+    }, 180)
     return () => {
       window.clearTimeout(timer)
       rows?.forEach(row => { delete row.dataset.spin })
     }
   }, [turn, source])
 
-  return { text: current.text, origins: current.origins, spinning: turn?.block, spin, startDrag, moveDrag, endDrag }
+  return { text: current.text, origins: current.origins, spinning: turn?.block, uiState, spin, startDrag, moveDrag, endDrag }
 }
 
 // Keep diagnostics attached to the original payload across rotations, time
@@ -252,7 +266,7 @@ export function Editor({ studio }: { studio: Studio }) {
     }
   }, [markup, visible])
 
-  return <section id="workspace" data-color-gauge={gauge} data-time={time} data-anti={anti} aria-busy={studio.checking}
+  return <section id="workspace" data-color-gauge={gauge} data-time={time} data-anti={anti} data-ui-state={wheel.uiState} aria-busy={studio.checking}
     aria-label="Source viewer" className="flex min-h-0 min-w-0 flex-1 flex-col">
     <div id="editor" className="n-editor-plane" tabIndex={0} aria-label="N source" role="region">
       <div id="gutter" aria-hidden="true">

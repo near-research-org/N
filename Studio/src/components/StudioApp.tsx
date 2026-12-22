@@ -10,6 +10,7 @@ import {
   DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { TimeDirection } from '@/lib/language'
+import { advanceUI, stepUI, type UIState } from '@/lib/n-web'
 import { domainLabel, urlForPath } from '@/lib/paths'
 import type { FileDocument, FileEntry } from '@/lib/types'
 import { Editor } from './Editor'
@@ -184,8 +185,15 @@ function TimeRail({ studio }: { studio: Studio }) {
 export function StudioApp({ initialFile, initialFiles }: { initialFile: FileDocument; initialFiles: FileEntry[] }) {
   const studio = useStudio(initialFile, initialFiles)
   const [view, setView] = useState<'code' | 'viewport'>('code')
+  const [uiState, setUiState] = useState<UIState>('mounted')
   const showingViewport = view === 'viewport'
-  return <div id="studio" className="flex min-h-0 flex-col">
+  function toggleView() {
+    stepUI('update')
+    const committed = stepUI('commit')
+    setUiState(advanceUI(committed, 1))
+    setView(v => (v === 'code' ? 'viewport' : 'code'))
+  }
+  return <div id="studio" data-view={view} data-ui-state={uiState} data-runtime-state={studio.runtimeState} className="flex min-h-0 flex-col">
     <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
       <FileNavigation studio={studio} />
       <MemoryGauge studio={studio} />
@@ -197,7 +205,7 @@ export function StudioApp({ initialFile, initialFiles }: { initialFile: FileDocu
             size="icon-xs"
             aria-label={showingViewport ? 'Switch to source view' : 'Switch to 3D viewport'}
             aria-pressed={showingViewport}
-            onClick={() => setView(v => (v === 'code' ? 'viewport' : 'code'))}
+            onClick={toggleView}
           >
             {showingViewport ? <Code2 className="size-3.5" /> : <Box className="size-3.5" />}
           </Button>
