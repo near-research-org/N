@@ -57,6 +57,15 @@ export interface LatticeParticle {
   axis: LatticeAxis
   evolution: Evolution
   lastChromatic: Exclude<PointColor, 'gray'>
+  /** Optional 3-way singlet payload (R+G+B -> White γ -> R+G+B, or C+M+Y -> Black Z -> C+M+Y) that splits back out on the next tick. */
+  singletSplit?: ReadonlyArray<{
+    id: number
+    basePol: Vec3T
+    outPhase: number
+    outPol: Vec3T
+    spinSymbols: readonly string[]
+    lastChromatic: Exclude<PointColor, 'gray'>
+  }>
   /** Recent discrete trail of visited sites + RGB colors. */
   trail: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number]; dark: boolean }>
 }
@@ -478,32 +487,91 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         const [ia, ib] = comp
         const pa = particles[ia]
         const pb = particles[ib]
-        const outcome = computePairStep(pa, pb)
-        if (outcome.kind === 'spin' || outcome.kind === 'static') {
-          pairTarget.set(ia, outcome.toA)
-          pairTarget.set(ib, outcome.toB)
+        if (!pa.singletSplit && !pb.singletSplit) {
+          const outcome = computePairStep(pa, pb)
+          if (outcome.kind === 'spin' || outcome.kind === 'static') {
+            pairTarget.set(ia, outcome.toA)
+            pairTarget.set(ib, outcome.toB)
+          }
         }
       }
     }
   }
 
-  // Propose next discrete positions & next polarity phases
-  const proposals = particles.map((p, idx) => {
+  // Propose next discrete positions & next polarity phases (expanding any 3-way White γ / Black Z singlet back out into 3 rays)
+  const proposals: Array<{
+    idx: number
+    src: LatticeParticle
+    fromKey: string
+    toIx: number
+    toIy: number
+    toIz: number
+    toKey: string
+    nextPhase: number
+    nextPol: Vec3T
+    nextTrail: LatticeParticle['trail']
+  }> = []
+
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i]
+    const curRgb = polToRgb(p.pol)
+    const curDark = (curRgb[0] + curRgb[1] + curRgb[2]) / 3 < 55
+
+    if (p.singletSplit && p.singletSplit.length > 0) {
+      const splitTrail = [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 8)
+      for (const ray of p.singletSplit) {
+        const stepVel = velFromPol(ray.outPol)
+        const toIx = p.ix + stepVel[0]
+        const toIy = p.iy + stepVel[1]
+        const toIz = p.iz + stepVel[2]
+        const { evolution, axis } = axisAndEvolutionFromVel(ray.outPol, p.axis)
+        const outSym = ray.spinSymbols[((ray.outPhase % ray.spinSymbols.length) + ray.spinSymbols.length) % ray.spinSymbols.length]
+        const raySrc: LatticeParticle = {
+          id: ray.id,
+          ix: p.ix,
+          iy: p.iy,
+          iz: p.iz,
+          pol: ray.outPol,
+          basePol: ray.basePol,
+          phase: ray.outPhase,
+          vel: stepVel,
+          axis,
+          evolution,
+          lastChromatic: ray.lastChromatic,
+          spinSymbols: ray.spinSymbols,
+          symbol: outSym,
+          name: BOSON_NAMES[outSym] ?? outSym,
+          trail: splitTrail,
+        }
+        proposals.push({
+          idx: proposals.length,
+          src: raySrc,
+          fromKey: `${p.ix},${p.iy},${p.iz}`,
+          toIx,
+          toIy,
+          toIz,
+          toKey: `${toIx},${toIy},${toIz}`,
+          nextPhase: ray.outPhase,
+          nextPol: ray.outPol,
+          nextTrail: splitTrail,
+        })
+      }
+      continue
+    }
+
     const isFrozen = p.basePol[0] === 0 && p.basePol[1] === 0 && p.basePol[2] === 0
     const nextPhase = isFrozen ? p.phase : (p.phase + 1) % 4
     const nextPol = isFrozen ? p.pol : polAtPhase(p.basePol, p.evolution === 'static' ? 'forward' : p.evolution, nextPhase)
-    const curRgb = polToRgb(p.pol)
-    const curDark = (curRgb[0] + curRgb[1] + curRgb[2]) / 3 < 55
     const nextTrail = isFrozen
       ? p.trail
       : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 8)
-    const forcedTarget = pairTarget.get(idx)
+    const forcedTarget = pairTarget.get(i)
     const ownVel = velFromPol(p.pol)
     const toIx = forcedTarget ? forcedTarget.ix : p.ix + ownVel[0]
     const toIy = forcedTarget ? forcedTarget.iy : p.iy + ownVel[1]
     const toIz = forcedTarget ? forcedTarget.iz : p.iz + ownVel[2]
-    return {
-      idx,
+    proposals.push({
+      idx: proposals.length,
       src: p,
       fromKey: `${p.ix},${p.iy},${p.iz}`,
       toIx,
@@ -513,8 +581,8 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
       nextPhase,
       nextPol,
       nextTrail,
-    }
-  })
+    })
+  }
 
   // Detect closed 4-cycles on 2×2 plaquettes (p0 -> p1 -> p2 -> p3 -> p0):
   // Bound particles circulating around a 2×2 plane advance 1 lattice step to the next corner
@@ -586,117 +654,270 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
   const next: LatticeParticle[] = []
   const flashes: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number] }> = []
 
-  // Resolve head-on edge crossings symmetrically at both endpoints (direction follows combined color)
-  for (const [i, j] of crossedPairs) {
-    const a = proposals[i]
-    const b = proposals[j]
-    const combinedPol = combineVec3(a.nextPol, b.nextPol)
-    const combinedVel = velFromPol(combinedPol)
-    const rgb = polToRgb(combinedPol)
-    for (const side of [a, b]) {
-      const { evolution, axis } = axisAndEvolutionFromVel(combinedVel, side.src.axis)
-      const fields = bosonFieldsForCombinedPol(combinedPol, side.src.lastChromatic)
-      next.push({
-        id: side.src.id,
-        ix: side.src.ix,
-        iy: side.src.iy,
-        iz: side.src.iz,
-        pol: combinedPol,
-        vel: combinedVel,
-        axis,
-        evolution,
-        trail: side.nextTrail,
-        ...fields,
-      })
-      flashes.push({ ix: side.src.ix, iy: side.src.iy, iz: side.src.iz, rgb })
+  const makeReversedRay = (item: (typeof proposals)[number]) => {
+    const inPol = item.src.pol
+    const revPol: Vec3T = [(-inPol[0]) as Ternary, (-inPol[1]) as Ternary, (-inPol[2]) as Ternary]
+    const revNamed = polToNamedColor(revPol)
+    const isFwd = revNamed === 'red' || revNamed === 'green' || revNamed === 'blue'
+    const spinSymbols = isFwd ? FWD_SPIN_SYMBOLS : BWD_SPIN_SYMBOLS
+    const lastChromatic: Exclude<PointColor, 'gray'> =
+      revNamed && revNamed !== 'gray' ? revNamed : item.src.lastChromatic
+    return {
+      id: item.src.id,
+      basePol: revPol,
+      outPhase: 0,
+      outPol: revPol,
+      spinSymbols,
+      lastChromatic,
     }
   }
 
-  // Free particles and spinning Fermion pairs each carry their own exact single-axis velocity velFromPol(nextPol)
-  for (const bucket of bySite.values()) {
-    if (bucket.length === 1) {
-      const only = bucket[0]
-      const turnedVel = plaquetteNextVel.get(only.idx)
-      if (turnedVel) {
-        // Direction strictly follows color on every plaquette corner: +x=Red, +y=Green, +z=Blue, -x=Cyan, -y=Magenta, -z=Yellow
-        const nextPol: Vec3T = [...turnedVel]
-        const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(turnedVel, only.src.axis)
-        const polNamed = polToNamedColor(nextPol)
-        const nextLastChromatic: Exclude<PointColor, 'gray'> =
-          polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
-        next.push({
-          ...only.src,
-          ix: only.toIx,
-          iy: only.toIy,
-          iz: only.toIz,
-          pol: nextPol,
-          basePol: nextPol,
-          phase: only.nextPhase,
-          vel: [...turnedVel],
-          axis: nextAxis,
-          evolution: nextEvolution,
-          lastChromatic: nextLastChromatic,
-          trail: only.nextTrail,
-        })
-        continue
-      }
-      // Free particle (or 2-particle spinning Fermion boson): vel strictly follows its own color
-      const nextVel = velFromPol(only.nextPol)
-      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(only.nextPol, only.src.axis)
-      const polNamed = polToNamedColor(only.nextPol)
+  // Resolve head-on adjacent edge crossings (no site between A and B -> no Higgs forms):
+  // Both stay at their two adjacent sites and advance cleanly through their ToE.lean orbits (e.g. ch -> μ -> orthogonal exit).
+  for (const [i, j] of crossedPairs) {
+    const a = proposals[i]
+    const b = proposals[j]
+    for (const side of [a, b]) {
+      const nextVel = velFromPol(side.nextPol)
+      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(side.nextPol, side.src.axis)
+      const polNamed = polToNamedColor(side.nextPol)
       const nextLastChromatic: Exclude<PointColor, 'gray'> =
-        polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
-      const nextSym = only.src.spinSymbols
-        ? only.src.spinSymbols[((only.nextPhase % only.src.spinSymbols.length) + only.src.spinSymbols.length) % only.src.spinSymbols.length]
-        : only.src.symbol
+        polNamed && polNamed !== 'gray' ? polNamed : side.src.lastChromatic
+      const nextSym = side.src.spinSymbols
+        ? side.src.spinSymbols[((side.nextPhase % side.src.spinSymbols.length) + side.src.spinSymbols.length) % side.src.spinSymbols.length]
+        : side.src.symbol
       next.push({
-        ...only.src,
-        ix: only.toIx,
-        iy: only.toIy,
-        iz: only.toIz,
-        pol: only.nextPol,
-        phase: only.nextPhase,
+        ...side.src,
+        ix: side.src.ix,
+        iy: side.src.iy,
+        iz: side.src.iz,
+        pol: side.nextPol,
+        phase: side.nextPhase,
         vel: nextVel,
         axis: nextAxis,
         evolution: nextEvolution,
         lastChromatic: nextLastChromatic,
         symbol: nextSym,
-        name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : only.src.name,
+        name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : side.src.name,
+        trail: side.nextTrail,
+      })
+    }
+  }
+
+  const emitSingle = (only: (typeof proposals)[number]) => {
+    const turnedVel = plaquetteNextVel.get(only.idx)
+    if (turnedVel) {
+      // Direction strictly follows color on every plaquette corner: +x=Red, +y=Green, +z=Blue, -x=Cyan, -y=Magenta, -z=Yellow
+      const nextPol: Vec3T = [...turnedVel]
+      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(turnedVel, only.src.axis)
+      const polNamed = polToNamedColor(nextPol)
+      const nextLastChromatic: Exclude<PointColor, 'gray'> =
+        polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
+      next.push({
+        ...only.src,
+        ix: only.toIx,
+        iy: only.toIy,
+        iz: only.toIz,
+        pol: nextPol,
+        basePol: nextPol,
+        phase: only.nextPhase,
+        vel: [...turnedVel],
+        axis: nextAxis,
+        evolution: nextEvolution,
+        lastChromatic: nextLastChromatic,
         trail: only.nextTrail,
+      })
+      return
+    }
+    // Free particle (or 2-particle spinning Fermion boson): vel strictly follows its own color
+    const nextVel = velFromPol(only.nextPol)
+    const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(only.nextPol, only.src.axis)
+    const polNamed = polToNamedColor(only.nextPol)
+    const nextLastChromatic: Exclude<PointColor, 'gray'> =
+      polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
+    const nextSym = only.src.spinSymbols
+      ? only.src.spinSymbols[((only.nextPhase % only.src.spinSymbols.length) + only.src.spinSymbols.length) % only.src.spinSymbols.length]
+      : only.src.symbol
+    next.push({
+      ...only.src,
+      ix: only.toIx,
+      iy: only.toIy,
+      iz: only.toIz,
+      pol: only.nextPol,
+      phase: only.nextPhase,
+      vel: nextVel,
+      axis: nextAxis,
+      evolution: nextEvolution,
+      lastChromatic: nextLastChromatic,
+      symbol: nextSym,
+      name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : only.src.name,
+      trail: only.nextTrail,
+    })
+  }
+
+  // Discrete Higgs-vacuum lattice field resolution:
+  // - Empty space is implicitly Gray H; explicit Gray H stays visible at rest and lets active excitations pass through.
+  // - Opposite active excitations canceling to [0,0,0] annihilate into visible Gray H vacuum.
+  // - Non-opposite active excitations colliding at the same site scatter elastically (exchanging orbits at distinct sites, conserving count).
+  for (const bucket of bySite.values()) {
+    if (bucket.length === 1) {
+      emitSingle(bucket[0])
+      continue
+    }
+
+    const active = bucket.filter(
+      item => !(item.src.basePol[0] === 0 && item.src.basePol[1] === 0 && item.src.basePol[2] === 0),
+    )
+
+    if (active.length === 0) {
+      emitSingle(bucket[0])
+      continue
+    }
+
+    if (active.length === 1) {
+      // Excitation propagates cleanly onto a Gray H vacuum site (previous site resets to implicit Gray vacuum)
+      emitSingle(active[0])
+      continue
+    }
+
+    // Check 3-way reversible color-singlet merge:
+    // - Red + Green + Blue -> White γ ([+1,+1,+1]) for 1 tick -> splits back out into 3 forward rays
+    // - Cyan + Magenta + Yellow -> Black Z ([-1,-1,-1]) for 1 tick -> splits back out into 3 backward rays
+    if (active.length === 3) {
+      const inColors = new Set(active.map(item => polToNamedColor(item.src.pol)))
+      const isRgbSinglet = inColors.has('red') && inColors.has('green') && inColors.has('blue')
+      const isCmySinglet = inColors.has('cyan') && inColors.has('magenta') && inColors.has('yellow')
+      if (isRgbSinglet || isCmySinglet) {
+        const first = active[0]
+        const singletPol: Vec3T = isRgbSinglet ? [1, 1, 1] : [-1, -1, -1]
+        const spinSyms = isRgbSinglet ? FWD_SPIN_SYMBOLS : BWD_SPIN_SYMBOLS
+        const singletSplit = active.map(item => {
+          const outPhase = (item.src.phase + 2) % 4
+          const outPol = polAtPhase(item.src.basePol, 'forward', outPhase)
+          const outNamed = polToNamedColor(outPol)
+          return {
+            id: item.src.id,
+            basePol: item.src.basePol,
+            outPhase,
+            outPol,
+            spinSymbols: item.src.spinSymbols ?? spinSyms,
+            lastChromatic: (outNamed && outNamed !== 'gray' ? outNamed : item.src.lastChromatic) as Exclude<PointColor, 'gray'>,
+          }
+        })
+        next.push({
+          id: first.src.id,
+          ix: first.toIx,
+          iy: first.toIy,
+          iz: first.toIz,
+          pol: singletPol,
+          basePol: first.src.basePol,
+          phase: 1,
+          vel: [0, 0, 0],
+          axis: first.src.axis,
+          evolution: 'static',
+          lastChromatic: first.src.lastChromatic,
+          spinSymbols: spinSyms,
+          symbol: isRgbSinglet ? 'γ' : 'Z',
+          name: isRgbSinglet ? 'Photon' : 'Z Boson',
+          singletSplit,
+          trail: first.nextTrail,
+        })
+        flashes.push({
+          ix: first.toIx,
+          iy: first.toIy,
+          iz: first.toIz,
+          rgb: polToRgb(singletPol),
+        })
+        continue
+      }
+    }
+
+    let sumX = 0
+    let sumY = 0
+    let sumZ = 0
+    let combinedPol: Vec3T = [0, 0, 0]
+    for (const item of active) {
+      sumX += item.src.pol[0]
+      sumY += item.src.pol[1]
+      sumZ += item.src.pol[2]
+      combinedPol = combineVec3(combinedPol, item.nextPol)
+    }
+
+    const first = active[0]
+    const cancelsToHiggs =
+      (sumX === 0 && sumY === 0 && sumZ === 0) ||
+      (combinedPol[0] === 0 && combinedPol[1] === 0 && combinedPol[2] === 0)
+
+    if (cancelsToHiggs) {
+      // Opposite excitations (2-way, 4-way, or all 6 colors R+G+B+C+M+Y) form a 1-tick Gray H resonance
+      // (static middle state between forward and backward) and reverse outward through Counter on the next tick.
+      const fields = bosonFieldsForCombinedPol([0, 0, 0], first.src.lastChromatic)
+      const reversedRays = active.map(makeReversedRay)
+      next.push({
+        id: first.src.id,
+        ix: first.toIx,
+        iy: first.toIy,
+        iz: first.toIz,
+        pol: [0, 0, 0],
+        vel: [0, 0, 0],
+        axis: first.src.axis,
+        evolution: 'static',
+        singletSplit: reversedRays,
+        trail: first.nextTrail,
+        ...fields,
+      })
+      flashes.push({
+        ix: first.toIx,
+        iy: first.toIy,
+        iz: first.toIz,
+        rgb: polToRgb([0, 0, 0]),
       })
       continue
     }
 
-    // Multiple particles collide at this site: apply N.combine (direction follows combined color)
-    let combinedPol: Vec3T = [0, 0, 0]
-    for (const item of bucket) {
-      combinedPol = combineVec3(combinedPol, item.nextPol)
-    }
-    const combinedVel = velFromPol(combinedPol)
-
-    const first = bucket[0]
-    const { evolution, axis } = axisAndEvolutionFromVel(combinedVel, first.src.axis)
-    const fields = bosonFieldsForCombinedPol(combinedPol, first.src.lastChromatic)
-
-    next.push({
-      id: first.src.id,
-      ix: first.toIx,
-      iy: first.toIy,
-      iz: first.toIz,
-      pol: combinedPol,
-      vel: combinedVel,
-      axis,
-      evolution,
-      trail: first.nextTrail,
-      ...fields,
-    })
-
+    // Non-opposite active excitations: reversible elastic scattering (exchange next states at their distinct incoming sites)
     flashes.push({
       ix: first.toIx,
       iy: first.toIy,
       iz: first.toIz,
       rgb: polToRgb(combinedPol),
     })
+    for (let k = 0; k < active.length; k++) {
+      const receiver = active[k]
+      const donor = active[(k + 1) % active.length]
+      const nextVel = velFromPol(donor.nextPol)
+      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(donor.nextPol, donor.src.axis)
+      const polNamed = polToNamedColor(donor.nextPol)
+      const nextLastChromatic: Exclude<PointColor, 'gray'> =
+        polNamed && polNamed !== 'gray' ? polNamed : donor.src.lastChromatic
+      const nextSym = donor.src.spinSymbols
+        ? donor.src.spinSymbols[((donor.nextPhase % donor.src.spinSymbols.length) + donor.src.spinSymbols.length) % donor.src.spinSymbols.length]
+        : donor.src.symbol
+      next.push({
+        ...receiver.src,
+        ix: receiver.src.ix,
+        iy: receiver.src.iy,
+        iz: receiver.src.iz,
+        pol: donor.nextPol,
+        basePol: donor.src.basePol,
+        phase: donor.nextPhase,
+        vel: nextVel,
+        axis: nextAxis,
+        evolution: nextEvolution,
+        lastChromatic: nextLastChromatic,
+        spinSymbols: donor.src.spinSymbols,
+        symbol: nextSym,
+        name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : donor.src.name,
+        bondLabel: undefined,
+        trail: receiver.nextTrail,
+      })
+    }
+    const explicitVacuum = bucket.find(
+      item => item.src.basePol[0] === 0 && item.src.basePol[1] === 0 && item.src.basePol[2] === 0,
+    )
+    if (explicitVacuum) {
+      emitSingle(explicitVacuum)
+    }
   }
 
   return { next, flashes }

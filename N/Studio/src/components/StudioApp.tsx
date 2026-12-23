@@ -126,6 +126,7 @@ function applyColorDirection(p: LatticeParticle, color: PointColor): LatticePart
       spinSymbols: undefined,
       symbol: isQubit ? '-' : 'H',
       name: isQubit ? 'Qubit · Neutral' : 'Higgs Boson',
+      singletSplit: undefined,
     }
   }
 
@@ -181,6 +182,7 @@ function applyColorDirection(p: LatticeParticle, color: PointColor): LatticePart
     spinSymbols,
     symbol: nextSymbol,
     name: SYMBOL_DISPLAY_NAME[nextSymbol] ?? nextSymbol,
+    singletSplit: undefined,
   }
 }
 
@@ -508,28 +510,6 @@ function getFermionPreview(p0: LatticeParticle, p1: LatticeParticle): FermionPre
   const curSymbol = PAIR_COMPOSITE_SYMBOL[`${a.curSymbol}+${b.curSymbol}`] ?? null
   const curName = (curSymbol && COMPOSITE_NAMES[curSymbol]) || `${a.curName} + ${b.curName}`
 
-  if (outcome.kind === 'headon') {
-    const combinedPol = combineVec3(outcome.nextPolA, outcome.nextPolB)
-    const collisionColor = polToNamedColor(combinedPol) ?? 'gray'
-    const collisionSymbol = COLOR_PARTICLE_SYMBOL[collisionColor]
-    return {
-      a,
-      b,
-      kind: 'headon',
-      curPosA,
-      curPosB,
-      nextPosA,
-      nextPosB,
-      curSymbol,
-      curName,
-      nextSymbol: collisionSymbol,
-      nextName: SYMBOL_DISPLAY_NAME[collisionSymbol] ?? collisionSymbol,
-      isFrozen: false,
-      collisionColor,
-      collisionSymbol,
-    }
-  }
-
   const nextSymbol =
     outcome.kind === 'split' ? null : (PAIR_COMPOSITE_SYMBOL[`${a.nextSymbol}+${b.nextSymbol}`] ?? null)
   const nextName = (nextSymbol && COMPOSITE_NAMES[nextSymbol]) || `${a.nextName} + ${b.nextName}`
@@ -538,7 +518,7 @@ function getFermionPreview(p0: LatticeParticle, p1: LatticeParticle): FermionPre
   return {
     a,
     b,
-    kind: outcome.kind,
+    kind: outcome.kind === 'headon' ? 'static' : outcome.kind,
     curPosA,
     curPosB,
     nextPosA,
