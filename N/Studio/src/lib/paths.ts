@@ -7,8 +7,8 @@ export function domainLabel(name: string): string {
 }
 
 export function urlForPath(filePath: string): string {
-  if (filePath.startsWith('Studio/scratch/')) {
-    return '/Scratch/' + filePath.slice(15).replace(/\.lean$/, '')
+  if (filePath.startsWith('N/Studio/scratch/')) {
+    return '/Scratch/' + filePath.slice('N/Studio/scratch/'.length).replace(/\.lean$/, '')
   }
   return '/' + filePath.replace(/\.lean$/, '')
 }
@@ -18,7 +18,7 @@ export function pathFromSlug(slug?: string[]): string {
   const clean = slug.map(s => decodeURIComponent(s)).join('/').replace(/^\/+|\/+$/g, '')
   if (!clean) return 'Physics/ToE.lean'
   const withExt = clean.endsWith('.lean') ? clean : `${clean}.lean`
-  if (withExt.startsWith('Scratch/')) return `Studio/scratch/${withExt.slice(8)}`
+  if (withExt.startsWith('Scratch/')) return `N/Studio/scratch/${withExt.slice(8)}`
   return withExt
 }
 

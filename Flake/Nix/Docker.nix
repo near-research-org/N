@@ -40,7 +40,7 @@ let
     umask 022
     src="$(mktemp -d)"
     trap 'rm -rf "$src"' EXIT
-    find . -type d \( -name '.?*' -o -path ./Studio -o -path ./MillenniumProblems -o -path ./Flake/Git \) -prune -o \
+    find . -type d \( -name '.?*' -o -path ./N/Studio -o -path ./MillenniumProblems -o -path ./Flake/Git \) -prune -o \
       -type f -name '*.lean' -print0 |
     while IFS= read -r -d "" file; do
       mkdir -p "$src/$(dirname "$file")"

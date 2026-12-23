@@ -53,6 +53,15 @@ export interface NRenderFrameParams {
   gauge: number
   timeMode: 0 | 1 | 2
   bg: [number, number, number]
+  orbitMask?: number
+}
+
+export interface NCompiledOrbit {
+  index: number
+  leafCount: number
+  rowCount: number
+  isHalt: boolean
+  tickAngles: number[]
 }
 
 export interface NWebGPURenderer {
@@ -67,6 +76,7 @@ export interface NWebGPURuntime {
   code: string
   orbitCount: number
   totalLeaves: number
+  orbits: NCompiledOrbit[]
   verify: (threads?: number, cycles?: number) => Promise<{ passed: number; threads: number; ms: number }>
   stepBatch: (threads?: number, steps?: number, maxLeaves?: number) => Promise<Int32Array>
   createRenderer: (canvas: HTMLCanvasElement) => NWebGPURenderer
@@ -78,6 +88,32 @@ const N_RPARAMS_BYTES = 48
 function parseWgslConst(code: string, name: string): number {
   const m = code.match(new RegExp(`const\\s+${name}\\s*:\\s*u32\\s*=\\s*(\\d+)u`))
   return m ? Number(m[1]) : 0
+}
+
+function parseWgslOrbits(code: string): NCompiledOrbit[] {
+  const rowsMatch = code.match(/var<private>\s+N_ROWS:\s*array<i32,\s*\d+>\s*=\s*array<i32,\s*\d+>\(([^)]*)\)/)
+  const rows = rowsMatch ? rowsMatch[1].split(',').map(s => Number(s.trim())).filter(n => !Number.isNaN(n)) : []
+  const metaRe = /OrbitMeta\((\d+)u,\s*(\d+)u,\s*(\d+)u,\s*(\d+)u,\s*(\d+)u/g
+  const out: NCompiledOrbit[] = []
+  let idx = 0
+  for (const m of code.matchAll(metaRe)) {
+    const leafCount = Number(m[1])
+    const rowCount = Number(m[2])
+    const isHalt = Number(m[3]) !== 0
+    const rowsOff = Number(m[5])
+    const period = isHalt ? 1 : Math.max(rowCount - 1, 1)
+    const tickAngles: number[] = []
+    for (let t = 0; t < period; t++) {
+      const off = rowsOff + t * leafCount * 4
+      const v0 = rows[off] ?? 0
+      const v1 = rows[off + 1] ?? 0
+      const ph = rows[off + 2] ?? 0
+      const ang = v0 === 0 && v1 === 0 ? ph * (Math.PI / 2) : Math.atan2(v1, v0)
+      tickAngles.push(ang)
+    }
+    out.push({ index: idx++, leafCount, rowCount, isHalt, tickAngles })
+  }
+  return out
 }
 
 export async function loadNWasm(url: string): Promise<NWasmRuntime> {
@@ -347,7 +383,7 @@ struct RenderParams {
   bg_r: f32,
   bg_g: f32,
   bg_b: f32,
-  _pad: f32,
+  orbit_mask: u32,
 };
 struct NNode {
   pos_r: vec4<f32>,
@@ -472,19 +508,41 @@ fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
 ${renderEntry}`
   }
   return `${decls}
-fn n_palette(time_mode: u32, idx: u32) -> vec3<f32> {
-  let c = idx % 3u;
-  if (time_mode == 2u) {
-    switch (c) {
-      case 0u: { return vec3<f32>(0.12, 0.80, 0.88); }
-      case 1u: { return vec3<f32>(0.88, 0.24, 0.74); }
-      default: { return vec3<f32>(0.94, 0.78, 0.16); }
+fn n_polarity_color(time_mode: u32, gauge: u32, v0: i32) -> vec3<f32> {
+  if (time_mode == 1u) {
+    return vec3<f32>(0.56, 0.58, 0.62);
+  }
+  if (v0 == 0) {
+    if (time_mode == 2u) { return vec3<f32>(0.16, 0.17, 0.21); }
+    return vec3<f32>(0.88, 0.89, 0.92);
+  }
+  let g = gauge % 3u;
+  if (v0 > 0) {
+    if (time_mode == 2u) {
+      switch (g) {
+        case 0u: { return vec3<f32>(0.12, 0.80, 0.88); }
+        case 1u: { return vec3<f32>(0.88, 0.24, 0.74); }
+        default: { return vec3<f32>(0.94, 0.78, 0.16); }
+      }
+    }
+    switch (g) {
+      case 0u: { return vec3<f32>(0.92, 0.24, 0.24); }
+      case 1u: { return vec3<f32>(0.16, 0.78, 0.36); }
+      default: { return vec3<f32>(0.20, 0.48, 0.96); }
     }
   }
-  switch (c) {
-    case 0u: { return vec3<f32>(0.92, 0.24, 0.24); }
-    case 1u: { return vec3<f32>(0.16, 0.78, 0.36); }
-    default: { return vec3<f32>(0.20, 0.48, 0.96); }
+  // v0 < 0 (Negativity: Blue/Red/Green forward, Yellow/Cyan/Magenta anti)
+  if (time_mode == 2u) {
+    switch (g) {
+      case 0u: { return vec3<f32>(0.94, 0.78, 0.16); }
+      case 1u: { return vec3<f32>(0.12, 0.80, 0.88); }
+      default: { return vec3<f32>(0.88, 0.24, 0.74); }
+    }
+  }
+  switch (g) {
+    case 0u: { return vec3<f32>(0.20, 0.48, 0.96); }
+    case 1u: { return vec3<f32>(0.92, 0.24, 0.24); }
+    default: { return vec3<f32>(0.16, 0.78, 0.36); }
   }
 }
 fn n_in_frustum(pos: vec3<f32>, r: f32, ro: vec3<f32>, ww: vec3<f32>, uu: vec3<f32>, vv: vec3<f32>, aspect: f32) -> bool {
@@ -509,6 +567,11 @@ fn n_orbit_is_static(oi: u32) -> bool {
   }
   return true;
 }
+fn n_orbit_visible(oi: u32) -> bool {
+  if (rparams.orbit_mask == 0u) { return true; }
+  if (oi >= 32u) { return false; }
+  return (rparams.orbit_mask & (1u << oi)) != 0u;
+}
 @compute @workgroup_size(64)
 fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
   if (gid.x != 0u) { return; }
@@ -524,22 +587,25 @@ fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
   let vv = cross(uu, ww);
   var mov_count: u32 = 0u;
   var stat_count: u32 = 0u;
+  var visible_leaves: u32 = 0u;
   for (var oi: u32 = 0u; oi < N_ORBIT_COUNT; oi = oi + 1u) {
+    if (!n_orbit_visible(oi)) { continue; }
+    visible_leaves = visible_leaves + N_ORBITS[oi].leaf_count;
     if (n_orbit_is_static(oi)) { stat_count = stat_count + 1u; }
     else { mov_count = mov_count + 1u; }
   }
   var scale: f32 = 0.44;
-  if (N_TOTAL_LEAVES <= 4u) { scale = 1.0; }
-  else if (N_TOTAL_LEAVES <= 16u) { scale = 0.72; }
-  else if (N_TOTAL_LEAVES <= 36u) { scale = 0.56; }
-  let coarse_mode = rparams.zoom > 5.8 && N_TOTAL_LEAVES > 4u;
-  let fine_subdivide = rparams.zoom < 2.9 && N_TOTAL_LEAVES <= 12u;
+  if (visible_leaves <= 4u) { scale = 1.0; }
+  else if (visible_leaves <= 16u) { scale = 0.72; }
+  else if (visible_leaves <= 36u) { scale = 0.56; }
+  let coarse_mode = rparams.zoom > 5.8 && visible_leaves > 4u;
   let frozen = rparams.time_mode == 1u;
   let tau: f32 = 6.28318530718;
   var idx: u32 = 0u;
   var mov_idx: u32 = 0u;
   var stat_idx: u32 = 0u;
   for (var oi: u32 = 0u; oi < N_ORBIT_COUNT && idx < N_MAX_NODES; oi = oi + 1u) {
+    if (!n_orbit_visible(oi)) { continue; }
     let om = N_ORBITS[oi];
     let n_ints = om.leaf_count * 4u;
     var cur: array<i32, ${maxInts}>;
@@ -576,15 +642,17 @@ fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
     if (om.leaf_count == 1u) {
       if (mov_count <= 2u) { orbit_radius = 1.05 * scale; }
       else { orbit_radius = 0.48 * scale; }
+    } else if (mov_count == 1u) {
+      orbit_radius = 0.82 * scale;
     }
     var node_radius: f32 = 0.17;
     if (is_stat) {
-      if (N_TOTAL_LEAVES <= 4u) { node_radius = 0.42; }
-      else { node_radius = 0.24; }
+      if (visible_leaves <= 4u) { node_radius = 0.34; }
+      else { node_radius = 0.22; }
     } else {
-      if (N_TOTAL_LEAVES <= 4u) { node_radius = 0.34; }
-      else if (N_TOTAL_LEAVES <= 16u) { node_radius = 0.24; }
-      else { node_radius = 0.17; }
+      if (visible_leaves <= 4u) { node_radius = 0.30; }
+      else if (visible_leaves <= 16u) { node_radius = 0.22; }
+      else { node_radius = 0.16; }
     }
     if (om.leaf_count > 1u) { node_radius = node_radius * 0.85; }
     if (coarse_mode && om.leaf_count > 1u) {
@@ -603,12 +671,12 @@ fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
       let macro_r = node_radius * pow(f32(om.leaf_count), 0.33333334);
       if (n_in_frustum(vec3<f32>(x, y, z), macro_r, ro, ww, uu, vv, aspect)) {
-        var col = vec3<f32>(0.68, 0.70, 0.74);
+        var col = vec3<f32>(0.56, 0.58, 0.62);
         if (!frozen && !is_stat) {
-          var pol: u32 = 1u;
-          if (sum_v0 < 0.0) { pol = 2u; }
-          else if (sum_v0 > 0.0) { pol = 0u; }
-          col = n_palette(rparams.time_mode, rparams.gauge + pol);
+          var pol_i: i32 = 0;
+          if (sum_v0 < 0.0) { pol_i = -1; }
+          else if (sum_v0 > 0.0) { pol_i = 1; }
+          col = n_polarity_color(rparams.time_mode, rparams.gauge, pol_i);
         }
         scene_out.nodes[idx] = NNode(vec4<f32>(x, y, z, macro_r), vec4<f32>(col, f32(oi)));
         idx = idx + 1u;
@@ -636,41 +704,25 @@ fn n_project_frame(@builtin(global_invocation_id) gid: vec3<u32>) {
         z = cz + leaf_spread;
       } else if (om.leaf_count > 1u) {
         let leaf_ang = (f32(j) / f32(om.leaf_count)) * tau;
-        let lr = 0.24 * scale;
+        let lr = 0.32 * scale;
         x = cx + cos(leaf_ang) * lr;
         y = cy0 + sin(leaf_ang) * lr;
       }
       var col = vec3<f32>(0.56, 0.58, 0.62);
       if (!frozen && !is_stat) {
-        var pol: u32 = 1u;
-        if (v0 < 0) { pol = 2u; }
-        else if (v0 > 0) { pol = 0u; }
-        col = n_palette(rparams.time_mode, rparams.gauge + j + pol);
-      } else if (!frozen && is_stat) {
-        col = vec3<f32>(0.72, 0.73, 0.76);
-      }
-      if (fine_subdivide && !is_stat && idx + 3u <= N_MAX_NODES) {
-        let sub_r = node_radius * 0.52;
-        let step_d = node_radius * 0.62;
-        for (var k: u32 = 0u; k < 3u && idx < N_MAX_NODES; k = k + 1u) {
-          let sx = x + (f32(k) - 1.0) * step_d;
-          if (!n_in_frustum(vec3<f32>(sx, y, z), sub_r, ro, ww, uu, vv, aspect)) { continue; }
-          var sc = vec3<f32>(0.56, 0.58, 0.62);
-          if (!frozen) { sc = n_palette(rparams.time_mode, rparams.gauge + k); }
-          scene_out.nodes[idx] = NNode(vec4<f32>(sx, y, z, sub_r), vec4<f32>(sc, f32(oi)));
-          idx = idx + 1u;
-        }
-        continue;
+        col = n_polarity_color(rparams.time_mode, rparams.gauge, v0);
+      } else if (is_stat) {
+        col = vec3<f32>(0.58, 0.60, 0.64);
       }
       if (!n_in_frustum(vec3<f32>(x, y, z), node_radius, ro, ww, uu, vv, aspect)) { continue; }
       scene_out.nodes[idx] = NNode(vec4<f32>(x, y, z, node_radius), vec4<f32>(col, f32(oi)));
       idx = idx + 1u;
     }
   }
-  var smooth_k: f32 = 0.06;
+  var smooth_k: f32 = 0.05;
   if (coarse_mode) { smooth_k = 0.04; }
-  else if (N_TOTAL_LEAVES <= 4u) { smooth_k = 0.16; }
-  else if (N_TOTAL_LEAVES <= 16u) { smooth_k = 0.10; }
+  else if (visible_leaves <= 4u) { smooth_k = 0.10; }
+  else if (visible_leaves <= 16u) { smooth_k = 0.08; }
   scene_out.node_count = idx;
   scene_out.smooth_k = smooth_k;
 }
@@ -691,6 +743,7 @@ export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
   const orbitCount = parseWgslConst(compiledWgsl, 'N_ORBIT_COUNT')
   const totalLeaves = parseWgslConst(compiledWgsl, 'N_TOTAL_LEAVES')
   const maxInts = Math.max(4, parseWgslConst(compiledWgsl, 'N_MAX_INTS'))
+  const orbits = parseWgslOrbits(compiledWgsl)
   const code = `${compiledWgsl}\n${buildStudioRenderWgsl(orbitCount, maxInts)}`
 
   const shaderModule = device.createShaderModule({ code })
@@ -837,7 +890,7 @@ export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
         f32[8] = p.bg[0]
         f32[9] = p.bg[1]
         f32[10] = p.bg[2]
-        f32[11] = 0
+        u32[11] = (p.orbitMask ?? 0) >>> 0
         device.queue.writeBuffer(rparamsBuf, 0, raw)
 
         const enc = device.createCommandEncoder()
@@ -868,5 +921,5 @@ export async function loadNWebGPU(url: string): Promise<NWebGPURuntime | null> {
     }
   }
 
-  return { device, adapterLabel, code, orbitCount, totalLeaves, verify, stepBatch, createRenderer }
+  return { device, adapterLabel, code, orbitCount, totalLeaves, orbits, verify, stepBatch, createRenderer }
 }

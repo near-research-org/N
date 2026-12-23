@@ -14,7 +14,7 @@ import { joinSource, splitPreamble } from '../src/lib/paths.ts'
 import type { FileDocument, FileEntry, FormatResponse, HealthResponse, VerifyResult } from '../src/lib/types.ts'
 
 const studio = resolve(import.meta.dirname, '..')
-const root = resolve(studio, '..')
+const root = resolve(studio, '../..')
 const hello = 'Experimental/Hello.lean'
 const kernel = 'N/Primes.lean'
 function domainFiles() {
@@ -64,7 +64,7 @@ after(async () => {
     clearTimeout(timeout)
     assert.ok(code === 0 || code === 143 || signal === 'SIGTERM', 'Next did not shut down cleanly')
   }
-  for (const dir of ['Studio/.studio-scratch', 'Flake/Lean/.lake/studio-scratch']) {
+  for (const dir of ['N/Studio/.studio-scratch', 'Flake/Lean/.lake/studio-scratch']) {
     if (existsSync(resolve(root, dir))) assert.deepEqual(readdirSync(resolve(root, dir)), [])
   }
 })
@@ -550,7 +550,7 @@ test('host, origin and path jail reject untrusted reads and writes', async () =>
   assert.equal(status, 403)
   await api('format', { code: '' }, 403, { Origin: 'https://bad.invalid' })
   await api('file?path=N/Primes.lean&path=N/Primes.lean', undefined, 403)
-  for (const path of ['../Flake/Git/config', 'Studio/scratch/../../N/Primes.lean', 'N/Verifier.lean', '/etc/passwd', 'Studio/scratch/.lean']) {
+  for (const path of ['../Flake/Git/config', 'N/Studio/scratch/../../N/Primes.lean', 'N/Verifier.lean', '/etc/passwd', 'N/Studio/scratch/.lean']) {
     await file(path, 403)
     await api('save', { path, original: 'stale', content: 'denied' }, 403)
   }
@@ -575,8 +575,8 @@ test('format aligns columns and preserves the preamble', async () => {
 
 test('new scratch with a moving and static trace verifies, saves and rejects stale writes and symlinks', async t => {
   const name = 'Test' + randomUUID().replaceAll('-', '')
-  const path = 'Studio/scratch/' + name + '.lean'
-  const link = 'Studio/scratch/Link' + name + '.lean'
+  const path = 'N/Studio/scratch/' + name + '.lean'
+  const link = 'N/Studio/scratch/Link' + name + '.lean'
   t.after(() => {
     for (const item of [link, path]) rmSync(resolve(root, item), { force: true })
   })

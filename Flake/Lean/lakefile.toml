@@ -1,12 +1,12 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "Intelligence", "nLint", "nCompile", "nRuntime"]
+defaultTargets = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "nLint", "nCompile", "nRuntime"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
-  "Verifier", "Math.FTN",
+  "Verifier", "N.Parser", "Math.FTN",
   "ComputerScience.UTM", "ComputerScience.Compiler",
   "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
   "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
@@ -34,12 +34,11 @@ linter.unusedVariables.analyzeTactics = true
 name = "axiomAudit"
 path = ".lake/packages/axiomAudit"
 
-# Keep N paths local for the server without building a second N.* module tree for Verifier/Sugar/Compiler.
 [[lean_lib]]
-name = "ProjectRoots"
-roots = ["N"]
-globs = []
-defaultFacets = []
+name = "N"
+srcDir = "."
+roots = ["N.Parser"]
+leanOptions = { linter.extra.dupNamespace = false }
 
 [[lean_lib]]
 name = "Verifier"
@@ -106,7 +105,7 @@ root = "Runtime"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Math", "ComputerScience", "Physics", "Economics", "Intelligence", "axiomAudit/«axiom-audit»"]
+needs = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

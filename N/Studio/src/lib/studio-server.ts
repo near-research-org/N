@@ -8,21 +8,32 @@ import path from 'node:path'
 import type { Diagnostic, FileEntry, HealthResponse, VerifyResult } from './types'
 
 function resolveRoot(): string {
-  const cwd = process.cwd()
-  if (fs.existsSync(path.join(cwd, 'Math/FTN.lean'))) return cwd
-  const parent = path.resolve(cwd, '..')
-  if (fs.existsSync(path.join(parent, 'Math/FTN.lean'))) return parent
-  return parent
+  let dir = process.cwd()
+  for (let i = 0; i < 4; i++) {
+    if (fs.existsSync(path.join(dir, 'Math/FTN.lean'))) return dir
+    const parent = path.resolve(dir, '..')
+    if (parent === dir) break
+    dir = parent
+  }
+  return path.resolve(process.cwd(), '../..')
 }
 
 export const ROOT = resolveRoot()
-export const STUDIO = path.join(ROOT, 'Studio')
+export const STUDIO = path.join(ROOT, 'N/Studio')
 export const TEMP = path.join(STUDIO, '.studio-scratch')
 export const SCRATCH = path.join(STUDIO, 'scratch')
 export const KERNEL = 'Math/FTN.lean'
 
-// Non-domain workspace directories. N exposes its read-only kernel alone.
-const SYSTEM_DIRS = new Set(['Flake', 'Studio', 'N'])
+// Non-domain workspace directories and Stage-0 Lean meta-toolchain files under N/.
+const SYSTEM_DIRS = new Set(['Flake'])
+const EXCLUDED_PATHS = new Set([
+  'N/Studio',
+  'N/Verifier.lean',
+  'N/Sugarizer.lean',
+  'N/Linter.lean',
+  'N/Compiler.lean',
+  'N/Runtime.lean',
+])
 export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
 
 function discoverDomains(): string[] {
@@ -138,6 +149,7 @@ export function jailedPath(target: string): string {
 function domainSources(): Set<string> {
   const sources = new Set<string>()
   function visit(rel: string) {
+    if (EXCLUDED_PATHS.has(rel)) return
     const full = path.join(/* turbopackIgnore: true */ ROOT, rel)
     try {
       const stat = fs.lstatSync(full, { throwIfNoEntry: false })
@@ -161,8 +173,8 @@ function domainSources(): Set<string> {
 
 export function resolveSourcePath(relPath: unknown, write = false): string {
   requireCondition(typeof relPath === 'string' && !relPath.includes('\0'), 403, 'Forbidden path')
-  if (relPath.startsWith('Studio/scratch/')) {
-    requireCondition(SCRATCH_NAME.test(relPath.slice('Studio/scratch/'.length)))
+  if (relPath.startsWith('N/Studio/scratch/')) {
+    requireCondition(SCRATCH_NAME.test(relPath.slice('N/Studio/scratch/'.length)))
     jailedPath(SCRATCH)
   } else {
     requireCondition((!write || relPath !== KERNEL) && domainSources().has(relPath))
@@ -187,7 +199,7 @@ export function listFiles(): FileEntry[] {
         const full = path.join(scratchDir, name)
         const st = fs.lstatSync(full)
         if (!st.isSymbolicLink() && st.isFile() && st.nlink === 1) {
-          paths.push(`Studio/scratch/${name}`)
+          paths.push(`N/Studio/scratch/${name}`)
         }
       }
     }
@@ -196,7 +208,7 @@ export function listFiles(): FileEntry[] {
     path: p,
     name: path.basename(p),
     readonly: p === KERNEL,
-    group: p.startsWith('Studio/') ? 'Scratch' : p.split('/')[0],
+    group: p.startsWith('N/Studio/') ? 'Scratch' : p.split('/')[0],
   }))
 }
 
@@ -262,7 +274,7 @@ export async function writeSourceFile(
     let name = readStringField(body, 'name')
     if (!name.endsWith('.lean')) name += '.lean'
     requireCondition(SCRATCH_NAME.test(name), 400, 'Use a letter followed by letters, digits or underscores.')
-    relPath = `Studio/scratch/${name}`
+    relPath = `N/Studio/scratch/${name}`
     content = readStringField(body, 'template', STARTER)
   } else {
     relPath = readStringField(body, 'path')
@@ -362,7 +374,7 @@ export async function runCommand(
 
 function cleanMessages(proc: CommandResult): string {
   const output = [proc.stdout, proc.stderr].filter(Boolean).join('\n').trim()
-  return output.replace(/\/workspace\/N\/Studio\/\.studio-scratch\/[a-f0-9]{32}\//g, '')
+  return output.replace(/\/workspace\/N\/N\/Studio\/\.studio-scratch\/[a-f0-9]{32}\//g, '')
 }
 
 function makeDiagnostic(
@@ -436,7 +448,7 @@ export async function runPipeline(code: string, executeNative: boolean): Promise
   const tempRoot = jailedPath(TEMP)
   const work = path.join(tempRoot, token)
   // Studio is bind-mounted in n-dev. Keep Lean and native build outputs in one job directory.
-  const rel = `/workspace/N/Studio/.studio-scratch/${token}`
+  const rel = `/workspace/N/N/Studio/.studio-scratch/${token}`
   await fsp.mkdir(work)
   try {
     const stem = `${rel}/StudioScratch`

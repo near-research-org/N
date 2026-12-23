@@ -99,6 +99,20 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
     catch (error) { toast.error(message(error)) }
   }
 
+  async function saveContent(content: string) {
+    if (doc.readonly || content === doc.content) return
+    try {
+      const saved = await api<{ ok: true; path: string; content: string; readonly: boolean }>('save', {
+        path: doc.path,
+        original: doc.content,
+        content,
+      })
+      setDoc(current => current.path === saved.path ? snapshot({ ...current, content: saved.content }) : current)
+    } catch (error) {
+      toast.error(message(error))
+    }
+  }
+
   useEffect(() => {
     void loadNPhaseKernel().then(installPhaseKernel).catch(() => {})
     void loadNRuntimeKernel().catch(() => {})
@@ -144,7 +158,7 @@ export function useStudio(initialFile: FileDocument, initialFiles: FileEntry[]) 
 
   return {
     time, setTime, anti: time === 'backward', gauge, setGauge,
-    doc, files, opening, open, refreshFiles,
+    doc, files, opening, open, refreshFiles, saveContent,
     runtimeState: opening ? navState : verifyState,
     checking: check?.doc !== doc || verifyState === 'scheduled' || verifyState === 'executing',
     diagnostics: check?.doc === doc ? check.diagnostics : [],

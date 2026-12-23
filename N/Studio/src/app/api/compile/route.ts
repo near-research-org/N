@@ -89,7 +89,7 @@ export async function GET(req: Request): Promise<Response> {
         await fsp.mkdir(TEMP, { recursive: true })
         const fileName = `compile-${randomUUID()}.${target}`
         const hostOut = path.join(TEMP, fileName)
-        const containerOut = `/workspace/N/Studio/.studio-scratch/${fileName}`
+        const containerOut = `/workspace/N/N/Studio/.studio-scratch/${fileName}`
         try {
           await runDockerCompile(modName, target, containerOut)
           const buf = await fsp.readFile(hostOut)

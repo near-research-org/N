@@ -15,8 +15,8 @@ Build the Lean modules and tools in the running `n-dev` container first.
 docker exec -w /workspace/N/Flake/Lean n-dev env -u GIT_DIR -u GIT_WORK_TREE lake build Sugarizer N StandardModel nLint nCompile
 ```
 
-From `Studio/`, install the locked dependencies with `npm ci`, then run `npm run build` and `npm start`. Open [Bosons](http://127.0.0.1:4173/StandardModel/Bosons) to see all seven source views.
+From `N/Studio/`, install the locked dependencies with `npm ci`, then run `npm run build` and `npm start`. Open [Bosons](http://127.0.0.1:4173/StandardModel/Bosons) to see all seven source views.
 
 Keep the server on a trusted network. The viewer is read-only. The separate API still provides scratch creation, save, formatting, and native execution for existing clients.
 
-Run `npm run typecheck` and `node --test tests/studio.test.ts` from `Studio/`. The integration tests start a production server on an ephemeral loopback port and require the Lean dependencies of the files they exercise, including the ComputerScience modules for Hello.
+Run `npm run typecheck` and `node --test tests/studio.test.ts` from `N/Studio/`. The integration tests start a production server on an ephemeral loopback port and require the Lean dependencies of the files they exercise, including the ComputerScience modules for Hello.
