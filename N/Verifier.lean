@@ -156,7 +156,15 @@ strokes the full phase, and hence its projection, must close. -/
 
 -- The default generated injectivity equality depends on propositional extensionality.
 set_option genInjectivity false in
-/-- The rank and finite data of a carrier. Each row function is in tick order. -/
+/-- One verified closed orbit of arbitrary positive period (`steps + 1`). -/
+public structure CyclicTensor.Orbit (α : Type) where
+  /-- Period minus one, ensuring every orbit has positive period `steps + 1`. -/
+  steps : Nat
+  /-- State table in tick order. -/
+  table : Fin (steps + 1) → α
+
+set_option genInjectivity false in
+/-- The rank and finite data of a carrier. Each orbit carries its own period. -/
 public structure CyclicTensor (α : Type) where
   /-- Number of covariant slots. -/
   q : Nat
@@ -164,112 +172,222 @@ public structure CyclicTensor (α : Type) where
   p : Nat
   /-- The neutral value of the carrier. -/
   rest : α
-  /-- One row table per independent orbit, starting at its declared opening. -/
-  orbits : List (Fin 4 → α)
+  /-- Independent closed orbits, each with its own verified positive period. -/
+  orbits : List (CyclicTensor.Orbit α)
 
 namespace CyclicTensor
 
-variable {α : Type}
+variable {α β : Type}
 
-/-- Tabulate a verified four-tick orbit. -/
-@[expose] public def cycle (a b c d : α) (i : Fin 4) : α :=
-  match i.val with
-  | 0 => a
-  | 1 => b
-  | 2 => c
-  | _ => d
+/-- Total number of ticks in one orbit. -/
+public abbrev Orbit.period (o : Orbit α) : Nat :=
+  o.steps + 1
+
+/-- Construct an orbit of arbitrary positive length from a non-empty list of states. -/
+@[expose] public def Orbit.fromList (head : α) (tail : List α) : Orbit α where
+  steps := tail.length
+  table i := (head :: tail).get i
+
+/-- Advance one tick around an orbit of arbitrary period. -/
+@[expose] public def Orbit.next (o : Orbit α) (k : Fin o.period) : Fin o.period :=
+  if h : k.val + 1 < o.period then
+    ⟨k.val + 1, h⟩
+  else
+    ⟨0, Nat.succ_pos o.steps⟩
+
+/-- Advance `m` ticks around an orbit of arbitrary period. -/
+@[expose] public def Orbit.advance (o : Orbit α) (m : Nat) (k : Fin o.period) : Fin o.period :=
+  Nat.repeat o.next m k
+
+/-- Adding two advances composes them. -/
+public theorem Orbit.advance_add (o : Orbit α) :
+    ∀ (a b : Nat) (k : Fin o.period), o.advance b (o.advance a k) = o.advance (a + b) k
+  | a, 0, k => by
+    change o.advance a k = o.advance (a + 0) k
+    rw [Nat.add_zero]
+  | a, b + 1, k => by
+    change o.next (o.advance b (o.advance a k)) = o.next (o.advance (a + b) k)
+    rw [Orbit.advance_add o a b k]
+
+theorem Orbit.advance_lt (o : Orbit α) :
+    ∀ (m : Nat) (k : Fin o.period) (h : k.val + m < o.period),
+      o.advance m k = ⟨k.val + m, h⟩
+  | 0, k, _ => by
+    apply Fin.ext
+    exact (Nat.add_zero k.val).symm
+  | m + 1, k, h => by
+    have hm : k.val + m < o.period :=
+      Nat.lt_trans (Nat.lt_succ_self (k.val + m)) h
+    change o.next (o.advance m k) = ⟨k.val + (m + 1), h⟩
+    rw [Orbit.advance_lt o m k hm]
+    exact dif_pos h
+
+theorem Orbit.next_last (o : Orbit α) :
+    o.next ⟨o.steps, Nat.lt_succ_self o.steps⟩ = ⟨0, Nat.succ_pos o.steps⟩ :=
+  dif_neg (Nat.lt_irrefl o.period)
+
+theorem addGap : ∀ (a b : Nat), a ≤ b → ∃ d : Nat, a + d = b
+  | 0, b, _ => ⟨b, Nat.zero_add b⟩
+  | a + 1, 0, h => False.elim (Nat.not_succ_le_zero a h)
+  | a + 1, b + 1, h =>
+    let ⟨d, hd⟩ := addGap a b (Nat.le_of_succ_le_succ h)
+    ⟨d, by rw [Nat.succ_add, hd]⟩
+
+/-- Advancing by the full period closes any orbit. -/
+public theorem Orbit.advance_period (o : Orbit α) (k : Fin o.period) :
+    o.advance o.period k = k := by
+  obtain ⟨d, hd⟩ := addGap k.val o.steps (Nat.le_of_lt_succ k.isLt)
+  have h1 : k.val + d < o.period := by
+    rw [hd]
+    exact Nat.lt_succ_self o.steps
+  have hstep1 : o.advance d k = ⟨o.steps, Nat.lt_succ_self o.steps⟩ := by
+    rw [Orbit.advance_lt o d k h1]
+    exact Fin.ext hd
+  have h2 : 0 + k.val < o.period := by
+    rw [Nat.zero_add]
+    exact k.isLt
+  have hstep3 : o.advance k.val ⟨0, Nat.succ_pos o.steps⟩ = k := by
+    rw [Orbit.advance_lt o k.val ⟨0, Nat.succ_pos o.steps⟩ h2]
+    exact Fin.ext (Nat.zero_add k.val)
+  have hsum : d + 1 + k.val = o.period := by
+    rw [Nat.add_right_comm, Nat.add_comm d k.val, hd]
+  have hgoal : o.advance (d + 1 + k.val) k = k := by
+    rw [← Orbit.advance_add, ← Orbit.advance_add, hstep1]
+    change o.advance k.val (o.next ⟨o.steps, Nat.lt_succ_self o.steps⟩) = k
+    rw [Orbit.next_last, hstep3]
+  exact congrArg (fun n => o.advance n k) hsum.symm |>.trans hgoal
+
+/-- Non-trivial orbits (`period > 1`) move on every tick. -/
+public theorem Orbit.next_ne (o : Orbit α) (k : Fin o.period) (h : 1 < o.period) :
+    o.next k ≠ k := by
+  intro heq
+  have hv : (o.next k).val = k.val := congrArg Fin.val heq
+  unfold Orbit.next at hv
+  cases Nat.decLt (k.val + 1) o.period with
+  | isTrue hlt =>
+    rw [dif_pos hlt] at hv
+    exact Nat.succ_ne_self k.val hv
+  | isFalse hnot =>
+    rw [dif_neg hnot] at hv
+    have hle : o.period ≤ k.val + 1 := Nat.le_of_not_lt hnot
+    have hk : 0 < k.val := Nat.lt_of_succ_lt_succ (Nat.lt_of_lt_of_le h hle)
+    exact Nat.ne_of_gt hk hv.symm
+
+/-- Least common multiple of two positive periods. -/
+@[expose] public def lcmPos (a b : Nat) : Nat :=
+  (a * b) / Nat.gcd a b
+
+/-- Product of two orbits of arbitrary periods, closing at `lcm(p₁, p₂)`. -/
+@[expose] public def Orbit.product (o1 : Orbit α) (o2 : Orbit β) : Orbit (α × β) where
+  steps := lcmPos o1.period o2.period - 1
+  table i :=
+    (o1.table ⟨i.val % o1.period, Nat.mod_lt _ (Nat.succ_pos o1.steps)⟩,
+     o2.table ⟨i.val % o2.period, Nat.mod_lt _ (Nat.succ_pos o2.steps)⟩)
 
 /-- Covariant and contravariant counts in subscript, superscript order. -/
 @[expose] public def rank (t : CyclicTensor α) : Nat × Nat := (t.q, t.p)
 
-/-- A finite state index, with the static point outside the moving orbits. -/
-public abbrev State (t : CyclicTensor α) := Option (Fin t.orbits.length × Fin 4)
+/-- A finite state index: equilibrium, or an orbit index paired with a phase in that orbit's period. -/
+public abbrev State (t : CyclicTensor α) :=
+  Option (Sigma fun i : Fin t.orbits.length => Fin (t.orbits.get i).period)
 
 /-- The unique stationary index. -/
 @[expose] public def equilibrium (t : CyclicTensor α) : t.State := none
 
-/-- Each moving index is a cycle number and a phase. -/
-@[expose] public def atPhase (t : CyclicTensor α) (i : Fin t.orbits.length) (k : Fin 4) :
-    t.State := some (i, k)
+/-- Each moving index is an orbit number and a phase within that orbit's period. -/
+@[expose] public def atPhase (t : CyclicTensor α) (i : Fin t.orbits.length)
+    (k : Fin (t.orbits.get i).period) : t.State :=
+  some ⟨i, k⟩
+
+/-- Period of the orbit containing `s` (1 for stationary equilibrium). -/
+@[expose] public def orbitPeriod (t : CyclicTensor α) : t.State → Nat
+  | none => 1
+  | some ⟨i, _⟩ => (t.orbits.get i).period
 
 /-- Read the actual carrier value at an index. -/
 @[expose] public def value (t : CyclicTensor α) : t.State → α
   | none => t.rest
-  | some (i, k) => t.orbits.get i k
-
-/-- Phase 0 of a traversal. -/
-public abbrev phase0 : Fin 4 := ⟨0, Nat.le.refl.step.step.step⟩
-/-- Phase 1 of a traversal. -/
-public abbrev phase1 : Fin 4 := ⟨1, Nat.le.refl.step.step⟩
-/-- Phase 2 of a traversal. -/
-public abbrev phase2 : Fin 4 := ⟨2, Nat.le.refl.step⟩
-/-- Phase 3 of a traversal. -/
-public abbrev phase3 : Fin 4 := ⟨3, Nat.le.refl⟩
+  | some ⟨i, k⟩ => (t.orbits.get i).table k
 
 /-- Equilibrium followed by each complete orbit in declaration order. -/
 @[expose] public def states (t : CyclicTensor α) : List t.State :=
   t.equilibrium :: (List.finRange t.orbits.length).flatMap fun i =>
-    [t.atPhase i phase0, t.atPhase i phase1, t.atPhase i phase2, t.atPhase i phase3]
+    (List.finRange (t.orbits.get i).period).map fun k => t.atPhase i k
 
-/-- One tick advances the phase and preserves the orbit. -/
+/-- One tick advances the phase within its orbit's period and preserves equilibrium. -/
 @[expose] public def step (t : CyclicTensor α) : t.State → t.State
   | none => none
-  | some (i, k) => some (i, cycle phase1 phase2 phase3 phase0 k)
+  | some ⟨i, k⟩ => some ⟨i, (t.orbits.get i).next k⟩
 
-/-- The opposite point is two ticks away. -/
-@[expose] public def counter (t : CyclicTensor α) (s : t.State) : t.State :=
-  t.step (t.step s)
+/-- Advance `m` ticks. -/
+@[expose] public def stepN (t : CyclicTensor α) (m : Nat) (s : t.State) : t.State :=
+  Nat.repeat t.step m s
 
-/-- A phase predicate holds if it holds at all four indices. -/
-theorem allPhases (P : Fin 4 → Prop) (a : P phase0) (b : P phase1) (c : P phase2) (d : P phase3) :
-    ∀ k, P k
-  | ⟨0, _⟩ => a
-  | ⟨1, _⟩ => b
-  | ⟨2, _⟩ => c
-  | ⟨3, _⟩ => d
-  | ⟨n + 4, h⟩ => False.elim (Nat.not_lt_of_ge (Nat.le_add_left 4 n) h)
+/-- Half-turn along the current orbit (`⌊period / 2⌋` ticks). -/
+@[expose] public def counter (t : CyclicTensor α) : t.State → t.State
+  | none => none
+  | some ⟨i, k⟩ => some ⟨i, (t.orbits.get i).advance ((t.orbits.get i).period / 2) k⟩
+
+/-- Tensor product of any two cyclic tensors, adding ranks and coupling orbits at `lcm` period. -/
+@[expose] public def tensor (t : CyclicTensor α) (u : CyclicTensor β) : CyclicTensor (α × β) where
+  q := t.q + u.q
+  p := t.p + u.p
+  rest := (t.rest, u.rest)
+  orbits := t.orbits.flatMap fun o1 => u.orbits.map fun o2 => Orbit.product o1 o2
+
+theorem stepN_some (t : CyclicTensor α) (i : Fin t.orbits.length) :
+    ∀ (m : Nat) (k : Fin (t.orbits.get i).period),
+      t.stepN m (some ⟨i, k⟩) = some ⟨i, (t.orbits.get i).advance m k⟩
+  | 0, _ => rfl
+  | m + 1, k => by
+    change t.step (t.stepN m (some ⟨i, k⟩)) = some ⟨i, (t.orbits.get i).next ((t.orbits.get i).advance m k)⟩
+    rw [stepN_some t i m k]
+    rfl
 
 /-- The equilibrium is fixed. -/
 public theorem step_equilibrium (t : CyclicTensor α) :
     t.step t.equilibrium = t.equilibrium := rfl
 
-/-- All other states move on every tick. -/
-public theorem step_ne (t : CyclicTensor α) (s : t.State) (h : s ≠ t.equilibrium) :
+/-- All states on non-trivial orbits (`period > 1`) move on every tick. -/
+public theorem step_ne (t : CyclicTensor α) (s : t.State) (h : 1 < t.orbitPeriod s) :
     t.step s ≠ s := by
   cases s with
-  | none => exact False.elim (h rfl)
+  | none => exact False.elim (Nat.lt_irrefl 1 h)
   | some z =>
     obtain ⟨i, k⟩ := z
-    have move : ∀ j : Fin 4, cycle phase1 phase2 phase3 phase0 j ≠ j :=
-      allPhases _ (by decide) (by decide) (by decide) (by decide)
-    exact fun e => move k (congrArg Prod.snd (Option.some.inj e))
+    intro heq
+    have hsig := Option.some.inj heq
+    have hval : ((t.orbits.get i).next k).val = k.val :=
+      congrArg (fun x : Sigma fun j : Fin t.orbits.length => Fin (t.orbits.get j).period => x.2.val) hsig
+    exact Orbit.next_ne (t.orbits.get i) k h (Fin.ext hval)
 
-/-- Four successive ticks close every orbit. -/
-public theorem period_four (t : CyclicTensor α) (s : t.State) :
-    t.step (t.step (t.step (t.step s))) = s := by
+/-- Every state closes after its orbit's period. -/
+public theorem step_closed (t : CyclicTensor α) (s : t.State) :
+    t.stepN (t.orbitPeriod s) s = s := by
   cases s with
   | none => rfl
   | some z =>
     obtain ⟨i, k⟩ := z
-    revert k
-    exact allPhases _ rfl rfl rfl rfl
+    change t.stepN (t.orbits.get i).period (some ⟨i, k⟩) = some ⟨i, k⟩
+    rw [stepN_some, Orbit.advance_period]
 
-/-- The half-turn is an involution. -/
-public theorem counter_involutive (t : CyclicTensor α) (s : t.State) :
-    t.counter (t.counter s) = s := t.period_four s
-
-/-- Moving states cannot have period two. Together with `step_ne` and
-`period_four` this gives exact period four away from equilibrium. -/
-public theorem counter_ne (t : CyclicTensor α) (s : t.State) (h : s ≠ t.equilibrium) :
-    t.counter s ≠ s := by
+/-- The half-turn is an involution on every even-period orbit (and on equilibrium). -/
+public theorem counter_involutive (t : CyclicTensor α) (s : t.State)
+    (heven : s = t.equilibrium ∨ t.orbitPeriod s / 2 + t.orbitPeriod s / 2 = t.orbitPeriod s) :
+    t.counter (t.counter s) = s := by
   cases s with
-  | none => exact False.elim (h rfl)
+  | none => rfl
   | some z =>
     obtain ⟨i, k⟩ := z
-    let tick := cycle phase1 phase2 phase3 phase0
-    have move : ∀ j : Fin 4, tick (tick j) ≠ j :=
-      allPhases _ (by decide) (by decide) (by decide) (by decide)
-    exact fun e => move k (congrArg Prod.snd (Option.some.inj e))
+    cases heven with
+    | inl hnone => cases hnone
+    | inr hhalf =>
+      change (t.orbits.get i).period / 2 + (t.orbits.get i).period / 2 =
+          (t.orbits.get i).period at hhalf
+      have hphase : (t.orbits.get i).advance ((t.orbits.get i).period / 2)
+          ((t.orbits.get i).advance ((t.orbits.get i).period / 2) k) = k := by
+        rw [Orbit.advance_add, hhalf, Orbit.advance_period]
+      exact congrArg (fun ph => (some ⟨i, ph⟩ : t.State)) hphase
 
 end CyclicTensor
 

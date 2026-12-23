@@ -2753,11 +2753,12 @@ private def exportTensor (owner : Name) (data : TensorRows) : CommandElabM Unit 
     | some value => pure value
     | none => tensorRest env owner
   let cycles ← data.cycles.toList.mapM fun rows => do
-    unless rows.size == 4 do throwError "expected four verified phases of {owner}"
-    return mkAppN (mkApp (Lean.mkConst ``N.CyclicTensor.cycle) ty) rows
+    if rows.isEmpty then throwError "expected at least one verified phase of {owner}"
+    let tail ← liftTermElabM <| Meta.mkListLit ty (rows.extract 1).toList
+    return mkApp3 (Lean.mkConst ``N.CyclicTensor.Orbit.fromList) ty rows[0]! tail
   let table ← liftTermElabM do
-    let domain ← mkArrow (mkApp (Lean.mkConst ``Fin) (mkRawNatLit 4)) ty
-    Meta.mkListLit domain cycles
+    let orbitTy := mkApp (Lean.mkConst ``N.CyclicTensor.Orbit) ty
+    Meta.mkListLit orbitTy cycles
   let descriptorTy := mkApp (Lean.mkConst ``N.CyclicTensor) ty
   let value := mkApp5 (Lean.mkConst ``N.CyclicTensor.mk) ty (mkRawNatLit q) (mkRawNatLit p) rest table
   let emit := fun (name : Name) (body : Expr) => liftCoreM do
