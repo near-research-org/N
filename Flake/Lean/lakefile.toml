@@ -1,6 +1,6 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "nLint", "nCompile"]
+defaultTargets = ["Math", "ComputerScience", "Physics", "Economics", "Intelligence", "nLint", "nCompile"]
 moreLeanArgs = ["--trust=0"]
 lintDriver = "nLint"
 
@@ -8,12 +8,14 @@ testDriver = "nAudit"
 testDriverArgs = [
   "Verifier", "Math.FTN",
   "ComputerScience.UTM",
-  "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display",
+  "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
   "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
+  "ComputerScience.DataStructures.Audio.PCM", "ComputerScience.DataStructures.Audio.WAV", "ComputerScience.DataStructures.Audio.FLAC",
   "ComputerScience.Hosts.MacMini", "ComputerScience.Hosts.Browser",
   "Physics.ToE", "Physics.Fermions", "Physics.Hadrons",
-  "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
-  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"
+  "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
+  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction",
+  "Intelligence.RSI", "Intelligence.Audio"
 ]
 
 [leanOptions]
@@ -54,15 +56,16 @@ roots = ["Sugarizer"]
 [[lean_lib]]
 name = "Math"
 srcDir = "."
-roots = ["Math.FTN", "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information"]
+roots = ["Math.FTN", "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information"]
 
 [[lean_lib]]
 name = "ComputerScience"
 srcDir = "."
 roots = [
   "ComputerScience.UTM",
-  "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display",
+  "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
   "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
+  "ComputerScience.DataStructures.Audio.PCM", "ComputerScience.DataStructures.Audio.WAV", "ComputerScience.DataStructures.Audio.FLAC",
   "ComputerScience.Hosts.MacMini", "ComputerScience.Hosts.Browser"
 ]
 # Module names match primary carrier names (CPU, GPU, QByte, Runtime, UTF8, Display, UI, Network, MacMini, Browser) under auto-namespacing.
@@ -78,6 +81,12 @@ name = "Economics"
 srcDir = "."
 roots = ["Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction"]
 
+[[lean_lib]]
+name = "Intelligence"
+srcDir = "."
+roots = ["Intelligence.RSI", "Intelligence.Audio"]
+leanOptions = { linter.extra.dupNamespace = false }
+
 [[lean_exe]]
 name = "nCompile"
 srcDir = "N"
@@ -87,7 +96,7 @@ root = "Compiler"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["Math", "ComputerScience", "Physics", "Economics", "axiomAudit/«axiom-audit»"]
+needs = ["Math", "ComputerScience", "Physics", "Economics", "Intelligence", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"
