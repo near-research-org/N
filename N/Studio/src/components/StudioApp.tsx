@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeftRight,
+  ChevronUp,
   FastForward,
   PanelRight,
   Pause,
@@ -981,6 +982,9 @@ export function StudioApp() {
   const [constructId, setConstructId] = useState<string>(DEFAULT_CONSTRUCT_ID)
   const [brushColor, setBrushColor] = useState<PointColor>('red')
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const [drawerDragY, setDrawerDragY] = useState(0)
+  const drawerDragStartRef = useRef<number | null>(null)
   const [camAngles, setCamAngles] = useState<{ yaw: number; pitch: number }>({
     yaw: DEFAULT_CAM.yaw,
     pitch: DEFAULT_CAM.pitch,
@@ -1148,7 +1152,13 @@ export function StudioApp() {
     setPlaybackRate(0)
     setSelectedCluster(null)
     setSelectedPairIds(null)
-    setSelectedId(cur => (cur === id ? null : id))
+    setSelectedId(cur => {
+      const next = cur === id ? null : id
+      if (next !== null && typeof window !== 'undefined' && window.innerWidth < 768) {
+        setMobileDrawerOpen(true)
+      }
+      return next
+    })
   }, [])
 
   const handleClickComposite = useCallback((info: CompositeClusterInfo) => {
@@ -1164,6 +1174,9 @@ export function StudioApp() {
             (cur[0] === nextPair[1] && cur[1] === nextPair[0]))
         ) {
           return null
+        }
+        if (typeof window !== 'undefined' && window.innerWidth < 768) {
+          setMobileDrawerOpen(true)
         }
         return nextPair
       })
@@ -1458,6 +1471,215 @@ export function StudioApp() {
 
   const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
 
+  const mobileTriggerLabel =
+    fermionPreview && selectedPair
+      ? fermionPreview.curName
+      : selected
+        ? selectedDisplayName || 'Point'
+        : previewState.curName
+  const mobileTriggerGlyph =
+    fermionPreview && selectedPair
+      ? (fermionPreview.curSymbol ?? `${fermionPreview.a.curSymbol}+${fermionPreview.b.curSymbol}`)
+      : (selectedDisplaySymbol ?? previewState.curSymbol)
+  const mobileTriggerBg =
+    fermionPreview && selectedPair
+      ? blendedPillBackground(fermionPreview.a.curColor, fermionPreview.b.curColor)
+      : sphereBackground(activePadColor)
+  const mobileTriggerFg =
+    fermionPreview && selectedPair
+      ? blendedTextColor(fermionPreview.a.curColor, fermionPreview.b.curColor)
+      : sphereTextColor(activePadColor)
+
+  function handleDrawerPointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    drawerDragStartRef.current = e.clientY
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function handleDrawerPointerMove(e: React.PointerEvent<HTMLDivElement>) {
+    if (drawerDragStartRef.current === null) return
+    const dy = Math.max(0, e.clientY - drawerDragStartRef.current)
+    setDrawerDragY(dy)
+  }
+  function handleDrawerPointerEnd() {
+    if (drawerDragStartRef.current === null) return
+    if (drawerDragY > 56) {
+      setMobileDrawerOpen(false)
+    }
+    drawerDragStartRef.current = null
+    setDrawerDragY(0)
+  }
+
+  const inspectorControls = (onClose: () => void, isMobile: boolean) => (
+    <>
+      {/* Boson / Fermion mode switcher + close */}
+      <div className="flex items-center gap-1.5">
+        <div role="group" aria-label="Layer" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+          <Button
+            type="button"
+            variant={!isFermionMode ? 'secondary' : 'ghost'}
+            size="xs"
+            aria-pressed={!isFermionMode}
+            onClick={() => switchLayerMode('boson')}
+            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          >
+            Boson
+          </Button>
+          <Button
+            type="button"
+            variant={isFermionMode ? 'secondary' : 'ghost'}
+            size="xs"
+            aria-pressed={isFermionMode}
+            onClick={() => switchLayerMode('fermion')}
+            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          >
+            Fermion
+          </Button>
+        </div>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={isMobile ? 'Close drawer' : 'Hide sidebar'}
+          onClick={onClose}
+          className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground md:size-6"
+        >
+          {isMobile ? <X className="size-4" /> : <PanelRight className="size-3.5" />}
+        </Button>
+      </div>
+
+      {/* Selected particle / fermion header */}
+      <div className="flex items-center justify-between gap-2 text-xs">
+        {fermionPreview && selectedPair ? (
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-baseline gap-1.5">
+              <span className="truncate font-semibold text-foreground">{fermionPreview.curName}</span>
+              {fermionPreview.curSymbol && (
+                <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                  {fermionPreview.curSymbol}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {fermionPreview.a.curSymbol} + {fermionPreview.b.curSymbol}
+            </span>
+          </div>
+        ) : selectedCluster ? (
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-baseline gap-1.5">
+              <span className="truncate font-semibold text-foreground">
+                {selectedCluster.displayName ||
+                  (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
+                  'Composite'}
+              </span>
+              {selectedCluster.symbol && (
+                <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
+              )}
+            </div>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              {selectedCluster.memberSymbols.join(' + ')}
+            </span>
+          </div>
+        ) : selected ? (
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-baseline gap-1.5">
+              <span className="truncate font-semibold text-foreground">{selectedDisplayName || 'Point'}</span>
+              {selectedDisplaySymbol && (
+                <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                  {selectedDisplaySymbol}
+                </span>
+              )}
+            </div>
+            <span className="font-mono text-[10px] text-muted-foreground">
+              ({selected.ix}, {selected.iy}, {selected.iz})
+            </span>
+          </div>
+        ) : (
+          <div className="flex min-w-0 flex-col">
+            <span className="font-semibold text-foreground">{previewState.curName}</span>
+            <span className="text-[10px] text-muted-foreground">Tap any lattice dot</span>
+          </div>
+        )}
+
+        <div className="flex shrink-0 items-center gap-0.5">
+          {(selected || selectedPair || selectedCluster) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Remove selected"
+              onClick={removeSelected}
+              className="size-7 rounded-full text-muted-foreground hover:text-destructive md:size-6"
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          )}
+          {particles.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={() => selectConstruct('empty')}
+              className="h-7 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground md:h-6 md:px-1.5 md:text-[11px]"
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* When inspecting a Fermion: pick which of the 2 interacting bosons to tune (or swap order) */}
+      {selectedPair && fermionPreview && (
+        <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted/40 py-2">
+          <ParticleOrb
+            color={fermionPreview.a.curColor}
+            glyph={fermionPreview.a.curSymbol}
+            size="md"
+            active={activeSlot === 0}
+            ariaLabel={`Boson 1 (${fermionPreview.a.curName})`}
+            title={`Boson 1: ${fermionPreview.a.curName}`}
+            onClick={() => setActiveSlot(0)}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Swap boson order"
+            title="Swap order"
+            onClick={swapPairOrder}
+            className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeftRight className="size-3.5" />
+          </Button>
+          <ParticleOrb
+            color={fermionPreview.b.curColor}
+            glyph={fermionPreview.b.curSymbol}
+            size="md"
+            active={activeSlot === 1}
+            ariaLabel={`Boson 2 (${fermionPreview.b.curName})`}
+            title={`Boson 2: ${fermionPreview.b.curName}`}
+            onClick={() => setActiveSlot(1)}
+          />
+        </div>
+      )}
+
+      {/* 1. Evolution Picker + 2. Allowed Color Picker (with particle symbols) */}
+      <EvolutionAndColorControls
+        activeColor={activePadColor}
+        activeSymbol={previewState.curSymbol}
+        onSelectEvolution={selectEvolutionGroup}
+        onSelectColor={selectColorDirection}
+      />
+
+      <div className="h-px bg-border/70" />
+
+      {/* 3. CAD 3D Preview: Boson or 2-Boson Fermion Interaction */}
+      {fermionPreview ? (
+        <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} />
+      ) : (
+        <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} />
+      )}
+    </>
+  )
+
   return (
     <div id="studio" data-view="sandbox" className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden select-none">
@@ -1479,8 +1701,9 @@ export function StudioApp() {
           onCameraAngles={handleCameraAngles}
         />
 
+        {/* Desktop collapsed sidebar button */}
         {!sidebarOpen && (
-          <div className="pointer-events-auto absolute top-3 right-3 z-20">
+          <div className="pointer-events-auto absolute top-3 right-3 z-20 hidden md:block">
             <Button
               type="button"
               variant="secondary"
@@ -1491,6 +1714,27 @@ export function StudioApp() {
             >
               <PanelRight className="size-4" />
             </Button>
+          </div>
+        )}
+
+        {/* Mobile floating drawer trigger pill (top-right, keeps full canvas clear) */}
+        {!mobileDrawerOpen && (
+          <div className="pointer-events-auto absolute top-3 right-3 z-20 md:hidden">
+            <button
+              type="button"
+              aria-label="Open particle controls"
+              onClick={() => setMobileDrawerOpen(true)}
+              className="flex items-center gap-2 rounded-full border bg-popover/92 py-1 pr-2.5 pl-1.5 text-xs font-medium text-popover-foreground shadow-sm backdrop-blur-md active:scale-95"
+            >
+              <span
+                style={{ background: mobileTriggerBg, color: mobileTriggerFg }}
+                className="inline-flex size-6 items-center justify-center rounded-full border border-foreground/20 text-[11px] font-semibold [font-family:STIXGeneral,ui-serif,serif]"
+              >
+                {mobileTriggerGlyph}
+              </span>
+              <span className="max-w-28 truncate">{mobileTriggerLabel}</span>
+              <ChevronUp className="size-3.5 text-muted-foreground" />
+            </button>
           </div>
         )}
 
@@ -1645,177 +1889,42 @@ export function StudioApp() {
         </div>
       </div>
 
-      {/* Right Sidebar: Boson / Fermion + Evolution Picker + Allowed Colors + CAD 3D Preview */}
+      {/* Desktop Right Sidebar */}
       {sidebarOpen && (
-        <aside className="z-20 flex w-64 shrink-0 flex-col gap-3.5 border-l bg-popover/95 p-3.5 text-popover-foreground backdrop-blur-md">
-          {/* Boson / Fermion mode switcher + actions */}
-          <div className="flex items-center gap-1.5">
-            <div role="group" aria-label="Layer" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
-              <Button
-                type="button"
-                variant={!isFermionMode ? 'secondary' : 'ghost'}
-                size="xs"
-                aria-pressed={!isFermionMode}
-                onClick={() => switchLayerMode('boson')}
-                className={`h-6 flex-1 rounded-full text-[11px] font-medium ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
-              >
-                Boson
-              </Button>
-              <Button
-                type="button"
-                variant={isFermionMode ? 'secondary' : 'ghost'}
-                size="xs"
-                aria-pressed={isFermionMode}
-                onClick={() => switchLayerMode('fermion')}
-                className={`h-6 flex-1 rounded-full text-[11px] font-medium ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
-              >
-                Fermion
-              </Button>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Hide sidebar"
-              onClick={() => setSidebarOpen(false)}
-              className="size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-            >
-              <PanelRight className="size-3.5" />
-            </Button>
-          </div>
-
-          {/* Selected particle / fermion header */}
-          <div className="flex items-center justify-between gap-2 text-xs">
-            {fermionPreview && selectedPair ? (
-              <div className="flex min-w-0 flex-col">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="truncate font-semibold text-foreground">{fermionPreview.curName}</span>
-                  {fermionPreview.curSymbol && (
-                    <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                      {fermionPreview.curSymbol}
-                    </span>
-                  )}
-                </div>
-                <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                  {fermionPreview.a.curSymbol} + {fermionPreview.b.curSymbol}
-                </span>
-              </div>
-            ) : selectedCluster ? (
-              <div className="flex min-w-0 flex-col">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="truncate font-semibold text-foreground">
-                    {selectedCluster.displayName ||
-                      (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
-                      'Composite'}
-                  </span>
-                  {selectedCluster.symbol && (
-                    <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
-                  )}
-                </div>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  {selectedCluster.memberSymbols.join(' + ')}
-                </span>
-              </div>
-            ) : selected ? (
-              <div className="flex min-w-0 flex-col">
-                <div className="flex items-baseline gap-1.5">
-                  <span className="truncate font-semibold text-foreground">{selectedDisplayName || 'Point'}</span>
-                  {selectedDisplaySymbol && (
-                    <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                      {selectedDisplaySymbol}
-                    </span>
-                  )}
-                </div>
-                <span className="font-mono text-[10px] text-muted-foreground">
-                  ({selected.ix}, {selected.iy}, {selected.iz})
-                </span>
-              </div>
-            ) : (
-              <div className="flex min-w-0 flex-col">
-                <span className="font-semibold text-foreground">{previewState.curName}</span>
-                <span className="text-[10px] text-muted-foreground">Tap any lattice dot</span>
-              </div>
-            )}
-
-            <div className="flex shrink-0 items-center gap-0.5">
-              {(selected || selectedPair || selectedCluster) && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Remove selected"
-                  onClick={removeSelected}
-                  className="size-6 rounded-full text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              )}
-              {particles.length > 0 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() => selectConstruct('empty')}
-                  className="h-6 rounded-full px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
-                >
-                  Clear
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* When inspecting a Fermion: pick which of the 2 interacting bosons to tune (or swap order) */}
-          {selectedPair && fermionPreview && (
-            <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted/40 py-2">
-              <ParticleOrb
-                color={fermionPreview.a.curColor}
-                glyph={fermionPreview.a.curSymbol}
-                size="md"
-                active={activeSlot === 0}
-                ariaLabel={`Boson 1 (${fermionPreview.a.curName})`}
-                title={`Boson 1: ${fermionPreview.a.curName}`}
-                onClick={() => setActiveSlot(0)}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Swap boson order"
-                title="Swap order"
-                onClick={swapPairOrder}
-                className="size-7 rounded-full text-muted-foreground hover:text-foreground"
-              >
-                <ArrowLeftRight className="size-3.5" />
-              </Button>
-              <ParticleOrb
-                color={fermionPreview.b.curColor}
-                glyph={fermionPreview.b.curSymbol}
-                size="md"
-                active={activeSlot === 1}
-                ariaLabel={`Boson 2 (${fermionPreview.b.curName})`}
-                title={`Boson 2: ${fermionPreview.b.curName}`}
-                onClick={() => setActiveSlot(1)}
-              />
-            </div>
-          )}
-
-          {/* 1. Evolution Picker + 2. Allowed Color Picker (with particle symbols) */}
-          <EvolutionAndColorControls
-            activeColor={activePadColor}
-            activeSymbol={previewState.curSymbol}
-            onSelectEvolution={selectEvolutionGroup}
-            onSelectColor={selectColorDirection}
-          />
-
-          <div className="h-px bg-border/70" />
-
-          {/* 3. CAD 3D Preview: Boson or 2-Boson Fermion Interaction */}
-          {fermionPreview ? (
-            <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} />
-          ) : (
-            <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} />
-          )}
+        <aside className="z-20 hidden w-64 shrink-0 flex-col gap-3.5 overflow-y-auto border-l bg-popover/95 p-3.5 text-popover-foreground backdrop-blur-md md:flex">
+          {inspectorControls(() => setSidebarOpen(false), false)}
         </aside>
+      )}
+
+      {/* Mobile Bottom Drawer */}
+      {mobileDrawerOpen && (
+        <div className="fixed inset-0 z-30 flex flex-col justify-end md:hidden">
+          <button
+            type="button"
+            aria-label="Dismiss drawer"
+            onClick={() => setMobileDrawerOpen(false)}
+            className="flex-1 bg-black/25 backdrop-blur-[1px]"
+          />
+          <div
+            role="dialog"
+            aria-label="Particle controls"
+            onPointerDown={e => e.stopPropagation()}
+            style={{ transform: drawerDragY > 0 ? `translateY(${drawerDragY}px)` : undefined }}
+            className="flex max-h-[82dvh] flex-col gap-3 overflow-y-auto rounded-t-3xl border-t bg-popover/98 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-popover-foreground shadow-2xl backdrop-blur-xl transition-transform"
+          >
+            {/* Swipe-down drag handle */}
+            <div
+              onPointerDown={handleDrawerPointerDown}
+              onPointerMove={handleDrawerPointerMove}
+              onPointerUp={handleDrawerPointerEnd}
+              onPointerCancel={handleDrawerPointerEnd}
+              className="flex touch-none justify-center py-1.5"
+            >
+              <div className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
+            </div>
+            {inspectorControls(() => setMobileDrawerOpen(false), true)}
+          </div>
+        </div>
       )}
     </div>
   )
