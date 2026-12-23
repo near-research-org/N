@@ -18,9 +18,11 @@ import {
 import { Button } from '@/components/ui/button'
 import { computeArm64Snapshot, extractLiveQBytes } from '@/lib/assembly'
 import { CONSTRUCT_BY_ID, CONSTRUCTS, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
+import { translateName, translateSymbol, type DomainLens } from '@/lib/domain-lens'
 import { ELEMENT_NAMES } from '@/lib/elements'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
 import { HADRON_NAMES } from '@/lib/hadrons'
+import { lowerLatticeToOpenQasm3 } from '@/lib/qasm'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 import {
   colorToPol,
@@ -331,10 +333,12 @@ function CadParticlePreview({
   yaw,
   pitch,
   preview,
+  domainLens,
 }: {
   yaw: number
   pitch: number
   preview: NextPreviewState
+  domainLens: DomainLens
 }) {
   const size = 188
   const cam = buildCameraBasis(yaw, pitch, 3.6, size, size)
@@ -361,12 +365,15 @@ function CadParticlePreview({
   const nextHex = COLOR_LOOKUP.get(preview.nextColor)?.hex ?? '#8b919d'
   const lineCol = isSpatialStep ? curHex : nextHex
 
+  const curShownSym = translateSymbol(preview.curSymbol, domainLens)
+  const nextShownSym = translateSymbol(preview.nextSymbol, domainLens)
+
   const orbs = hasTarget
     ? [
-        { key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: preview.curSymbol, size: 34, ghost: false },
-        { key: 'next', x: nextPt.x, y: nextPt.y, depth: nextPt.depth, color: preview.nextColor, symbol: preview.nextSymbol, size: 28, ghost: true },
+        { key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: curShownSym, size: 34, ghost: false },
+        { key: 'next', x: nextPt.x, y: nextPt.y, depth: nextPt.depth, color: preview.nextColor, symbol: nextShownSym, size: 28, ghost: true },
       ].sort((a, b) => b.depth - a.depth)
-    : [{ key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: preview.curSymbol, size: 36, ghost: false }]
+    : [{ key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: curShownSym, size: 36, ghost: false }]
 
   const curColorLabel = COLOR_LOOKUP.get(preview.curColor)?.label ?? preview.curColor
   const nextColorLabel = COLOR_LOOKUP.get(preview.nextColor)?.label ?? preview.nextColor
@@ -446,7 +453,7 @@ function CadParticlePreview({
           <span>
             {curColorLabel}{' '}
             <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {preview.curSymbol}
+              {curShownSym}
             </span>
           </span>
         ) : (
@@ -454,14 +461,14 @@ function CadParticlePreview({
             <span>
               {curColorLabel}{' '}
               <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                {preview.curSymbol}
+                {curShownSym}
               </span>
             </span>
             <span>{isSpatialStep ? '→' : preview.curColor === 'white' ? '↻' : '↺'}</span>
             <span>
               {nextColorLabel}{' '}
               <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                {preview.nextSymbol}
+                {nextShownSym}
               </span>
             </span>
           </>
@@ -551,12 +558,21 @@ function CadFermionPreview({
   pitch,
   preview,
   activeSlot,
+  domainLens,
 }: {
   yaw: number
   pitch: number
   preview: FermionPreviewState
   activeSlot: 0 | 1
+  domainLens: DomainLens
 }) {
+  const symA = translateSymbol(preview.a.curSymbol, domainLens)
+  const symB = translateSymbol(preview.b.curSymbol, domainLens)
+  const nextSymA = translateSymbol(preview.a.nextSymbol, domainLens)
+  const nextSymB = translateSymbol(preview.b.nextSymbol, domainLens)
+  const curCompSym = preview.curSymbol ? translateSymbol(preview.curSymbol, domainLens) : null
+  const nextCompSym = preview.nextSymbol ? translateSymbol(preview.nextSymbol, domainLens) : null
+  const collSym = preview.collisionSymbol ? translateSymbol(preview.collisionSymbol, domainLens) : undefined
   const size = 188
   const scaleCoord = 0.62
   const cam = buildCameraBasis(yaw, pitch, 4.1, size, size)
@@ -635,7 +651,7 @@ function CadFermionPreview({
       size: 26,
       bg: sphereBackground(preview.a.curColor),
       fg: sphereTextColor(preview.a.curColor),
-      glyph: preview.a.curSymbol,
+      glyph: symA,
       ghost: false,
       focused: activeSlot === 0,
     },
@@ -647,7 +663,7 @@ function CadFermionPreview({
       size: 26,
       bg: sphereBackground(preview.b.curColor),
       fg: sphereTextColor(preview.b.curColor),
-      glyph: preview.b.curSymbol,
+      glyph: symB,
       ghost: false,
       focused: activeSlot === 1,
     },
@@ -662,7 +678,7 @@ function CadFermionPreview({
       size: 26,
       bg: blendedPillBackground(preview.a.nextColor, preview.b.nextColor),
       fg: blendedTextColor(preview.a.nextColor, preview.b.nextColor),
-      glyph: preview.nextSymbol ?? `${preview.a.nextSymbol}+${preview.b.nextSymbol}`,
+      glyph: nextCompSym ?? `${nextSymA}+${nextSymB}`,
       ghost: true,
     })
   } else if (preview.kind === 'split') {
@@ -675,7 +691,7 @@ function CadFermionPreview({
         size: 22,
         bg: sphereBackground(preview.a.nextColor),
         fg: sphereTextColor(preview.a.nextColor),
-        glyph: preview.a.nextSymbol,
+        glyph: nextSymA,
         ghost: true,
       },
       {
@@ -686,7 +702,7 @@ function CadFermionPreview({
         size: 22,
         bg: sphereBackground(preview.b.nextColor),
         fg: sphereTextColor(preview.b.nextColor),
-        glyph: preview.b.nextSymbol,
+        glyph: nextSymB,
         ghost: true,
       },
     )
@@ -699,7 +715,7 @@ function CadFermionPreview({
       size: 30,
       bg: sphereBackground(preview.collisionColor),
       fg: sphereTextColor(preview.collisionColor),
-      glyph: preview.collisionSymbol ?? 'H',
+      glyph: collSym ?? translateSymbol('H', domainLens),
       ghost: true,
     })
   }
@@ -788,51 +804,50 @@ function CadFermionPreview({
         ))}
       </div>
 
-      {/* Concise Fermion interaction readout: symbols only, zero axis text */}
+      {/* Concise Fermion/Composite interaction readout: symbols only, zero axis text */}
       <div className="flex flex-col items-center gap-0.5 text-xs text-muted-foreground">
         {preview.isFrozen ? (
           <div className="flex items-center gap-1.5">
             <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {preview.curSymbol ?? 'v'}
+              {curCompSym ?? translateSymbol('v', domainLens)}
             </span>
             <span className="text-[11px]">
-              ({preview.a.curSymbol} + {preview.b.curSymbol})
+              ({symA} + {symB})
             </span>
           </div>
         ) : preview.kind === 'headon' ? (
           <div className="flex items-center gap-1.5">
             <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {preview.a.curSymbol} + {preview.b.curSymbol}
+              {symA} + {symB}
             </span>
             <span>→</span>
             <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {preview.collisionSymbol}
+              {collSym}
             </span>
           </div>
         ) : preview.kind === 'split' ? (
           <div className="flex items-center gap-1.5 [font-family:STIXGeneral,ui-serif,serif]">
             <span className="font-semibold text-foreground">
-              {preview.curSymbol ?? `${preview.a.curSymbol}+${preview.b.curSymbol}`}
+              {curCompSym ?? `${symA}+${symB}`}
             </span>
             <span>→</span>
-            <span className="font-semibold text-foreground">{preview.a.nextSymbol}</span>
+            <span className="font-semibold text-foreground">{nextSymA}</span>
             <span>,</span>
-            <span className="font-semibold text-foreground">{preview.b.nextSymbol}</span>
+            <span className="font-semibold text-foreground">{nextSymB}</span>
           </div>
         ) : (
           <>
             <div className="flex items-center gap-1.5">
               <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                {preview.curSymbol ?? `${preview.a.curSymbol}+${preview.b.curSymbol}`}
+                {curCompSym ?? `${symA}+${symB}`}
               </span>
               <span>{preview.kind === 'spin' ? '→' : '↻'}</span>
               <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                {preview.nextSymbol ?? `${preview.a.nextSymbol}+${preview.b.nextSymbol}`}
+                {nextCompSym ?? `${nextSymA}+${nextSymB}`}
               </span>
             </div>
             <span className="text-[11px] [font-family:STIXGeneral,ui-serif,serif]">
-              {preview.a.curSymbol} + {preview.b.curSymbol} {preview.kind === 'spin' ? '→' : '↻'} {preview.a.nextSymbol} +{' '}
-              {preview.b.nextSymbol}
+              {symA} + {symB} {preview.kind === 'spin' ? '→' : '↻'} {nextSymA} + {nextSymB}
             </span>
           </>
         )}
@@ -844,11 +859,13 @@ function CadFermionPreview({
 function EvolutionAndColorControls({
   activeColor,
   activeSymbol,
+  domainLens,
   onSelectEvolution,
   onSelectColor,
 }: {
   activeColor: PointColor
   activeSymbol?: string
+  domainLens: DomainLens
   onSelectEvolution: (ev: Evolution) => void
   onSelectColor: (color: PointColor) => void
 }) {
@@ -858,7 +875,7 @@ function EvolutionAndColorControls({
   return (
     <div className="flex flex-col items-center gap-3">
       {/* 1. Evolution Picker */}
-      <div role="group" aria-label="Evolution" className="flex w-full items-center gap-1 rounded-full bg-muted/60 p-1">
+      <div role="group" aria-label={domainLens === 'math' ? 'Evolution ε₁' : 'Evolution'} className="flex w-full items-center gap-1 rounded-full bg-muted/60 p-1">
         {EVOLUTION_TABS.map(tab => {
           const active = activeEv === tab.id
           return (
@@ -880,20 +897,22 @@ function EvolutionAndColorControls({
         })}
       </div>
 
-      {/* 2. Only the 3 colors allowed by that evolution, with particle symbols */}
+      {/* 2. Only the 3 colors allowed by that evolution, with domain symbols */}
       <div role="group" aria-label="Allowed colors" className="flex items-center justify-center gap-3.5">
         {allowed.map(color => {
-          const sym = activeColor === color && activeSymbol ? activeSymbol : COLOR_PARTICLE_SYMBOL[color]
+          const rawSym = activeColor === color && activeSymbol ? activeSymbol : COLOR_PARTICLE_SYMBOL[color]
+          const shownSym = translateSymbol(rawSym, domainLens)
           const colorLabel = COLOR_LOOKUP.get(color)?.label ?? color
+          const shownName = translateName(rawSym, SYMBOL_DISPLAY_NAME[rawSym] ?? rawSym, domainLens)
           return (
             <ParticleOrb
               key={color}
               color={color}
-              glyph={sym}
+              glyph={shownSym}
               size="lg"
               active={activeColor === color}
-              ariaLabel={`${colorLabel} ${SYMBOL_DISPLAY_NAME[sym] ?? sym}`}
-              title={`${colorLabel} ${SYMBOL_DISPLAY_NAME[sym] ?? sym}`}
+              ariaLabel={`${colorLabel} ${shownName}`}
+              title={`${colorLabel} ${shownName}`}
               onClick={() => onSelectColor(color)}
             />
           )
@@ -920,6 +939,7 @@ const ALL_COMPOSITE_NAMES: Record<string, string> = {
 }
 
 const CONSTRUCT_STORAGE_KEY = 'n-studio-construct-v2'
+const DOMAIN_LENS_STORAGE_KEY = 'n-studio-domain-lens'
 
 interface ExecResult {
   ok: boolean
@@ -931,6 +951,16 @@ interface ExecResult {
   stdout?: string
   stderr?: string
   exitCode?: number
+  durationMs?: number
+  error?: string
+}
+
+interface QasmRunResult {
+  ok: boolean
+  backend?: string
+  shots?: number
+  counts?: Record<string, number>
+  probabilities?: Record<string, number>
   durationMs?: number
   error?: string
 }
@@ -960,6 +990,7 @@ function zoomForConstruct(id: string): number {
 
 export function StudioApp() {
   const [constructId, setConstructId] = useState<string>(DEFAULT_CONSTRUCT_ID)
+  const [domainLens, setDomainLens] = useState<DomainLens>('physics')
   const [brushColor, setBrushColor] = useState<PointColor>('red')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
@@ -983,10 +1014,18 @@ export function StudioApp() {
   const [execPending, setExecPending] = useState(false)
   const [execResult, setExecResult] = useState<ExecResult | null>(null)
   const [showDisasm, setShowDisasm] = useState(false)
+  const [qasmOpen, setQasmOpen] = useState(false)
+  const [qasmTicks, setQasmTicks] = useState(1)
+  const [qasmPending, setQasmPending] = useState(false)
+  const [qasmResult, setQasmResult] = useState<QasmRunResult | null>(null)
 
-  // Restore last selected mode across refreshes (fresh default: Up Fermion)
+  // Restore last selected mode and domain lens across refreshes
   useEffect(() => {
     try {
+      const savedLens = window.localStorage.getItem(DOMAIN_LENS_STORAGE_KEY)
+      if (savedLens === 'physics' || savedLens === 'math') {
+        setDomainLens(savedLens)
+      }
       const raw = window.localStorage.getItem(CONSTRUCT_STORAGE_KEY)
       if (raw === 'empty' || (raw && VISIBLE_IDS.has(raw))) {
         setConstructId(raw)
@@ -1450,17 +1489,52 @@ export function StudioApp() {
   const isFermionMode = selectedPair !== null || (selected === null && activeConstruct?.group === 'Fermions')
 
   const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
+  const qasmProgram = qasmOpen ? lowerLatticeToOpenQasm3(particles, qasmTicks) : null
+
+  async function runOpenQasm() {
+    const prog = lowerLatticeToOpenQasm3(particles, qasmTicks)
+    if (prog.qubitCount === 0) return
+    setQasmPending(true)
+    try {
+      const res = await fetch('/api/qasm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: prog.source, shots: 256 }),
+      })
+      const data = (await res.json()) as QasmRunResult
+      setQasmResult(data)
+    } catch (err: unknown) {
+      setQasmResult({ ok: false, error: err instanceof Error ? err.message : String(err) })
+    } finally {
+      setQasmPending(false)
+    }
+  }
+
+  function selectDomainLens(next: DomainLens) {
+    setDomainLens(next)
+    try {
+      window.localStorage.setItem(DOMAIN_LENS_STORAGE_KEY, next)
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const mobileTriggerLabel =
     fermionPreview && selectedPair
-      ? fermionPreview.curName
+      ? translateName(
+          fermionPreview.curSymbol,
+          `${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)} + ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`,
+          domainLens,
+        )
       : selected
-        ? selectedDisplayName || 'Point'
-        : previewState.curName
+        ? translateName(selectedDisplaySymbol, selectedDisplayName || 'Point', domainLens)
+        : translateName(previewState.curSymbol, previewState.curName, domainLens)
   const mobileTriggerGlyph =
     fermionPreview && selectedPair
-      ? (fermionPreview.curSymbol ?? `${fermionPreview.a.curSymbol}+${fermionPreview.b.curSymbol}`)
-      : (selectedDisplaySymbol ?? previewState.curSymbol)
+      ? (fermionPreview.curSymbol
+          ? translateSymbol(fermionPreview.curSymbol, domainLens)
+          : `${translateSymbol(fermionPreview.a.curSymbol, domainLens)}+${translateSymbol(fermionPreview.b.curSymbol, domainLens)}`)
+      : translateSymbol(selectedDisplaySymbol ?? previewState.curSymbol, domainLens)
   const mobileTriggerBg =
     fermionPreview && selectedPair
       ? blendedPillBackground(fermionPreview.a.curColor, fermionPreview.b.curColor)
@@ -1490,28 +1564,28 @@ export function StudioApp() {
 
   const inspectorControls = (onClose: () => void, isMobile: boolean) => (
     <>
-      {/* Boson / Fermion mode switcher + close */}
+      {/* Domain Lens switcher (Physics <-> Math) + close */}
       <div className="flex items-center gap-1.5">
-        <div role="group" aria-label="Layer" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+        <div role="group" aria-label="Domain view" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
           <Button
             type="button"
-            variant={!isFermionMode ? 'secondary' : 'ghost'}
+            variant={domainLens === 'physics' ? 'secondary' : 'ghost'}
             size="xs"
-            aria-pressed={!isFermionMode}
-            onClick={() => switchLayerMode('boson')}
-            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+            aria-pressed={domainLens === 'physics'}
+            onClick={() => selectDomainLens('physics')}
+            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'physics' ? 'shadow-xs' : 'text-muted-foreground'}`}
           >
-            Boson
+            Physics
           </Button>
           <Button
             type="button"
-            variant={isFermionMode ? 'secondary' : 'ghost'}
+            variant={domainLens === 'math' ? 'secondary' : 'ghost'}
             size="xs"
-            aria-pressed={isFermionMode}
-            onClick={() => switchLayerMode('fermion')}
-            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+            aria-pressed={domainLens === 'math'}
+            onClick={() => selectDomainLens('math')}
+            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? 'shadow-xs' : 'text-muted-foreground'}`}
           >
-            Fermion
+            Math
           </Button>
         </div>
         <Button
@@ -1526,20 +1600,50 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Selected particle / fermion header */}
+      {/* Layer switcher: Boson | Fermion (Physics) <-> ℙ₁¹ | ℙ₂² (Math) */}
+      <div role="group" aria-label="Layer" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+        <Button
+          type="button"
+          variant={!isFermionMode ? 'secondary' : 'ghost'}
+          size="xs"
+          aria-pressed={!isFermionMode}
+          onClick={() => switchLayerMode('boson')}
+          className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? '[font-family:STIXGeneral,ui-serif,serif]' : ''} ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+        >
+          {domainLens === 'math' ? 'ℙ₁¹' : 'Boson'}
+        </Button>
+        <Button
+          type="button"
+          variant={isFermionMode ? 'secondary' : 'ghost'}
+          size="xs"
+          aria-pressed={isFermionMode}
+          onClick={() => switchLayerMode('fermion')}
+          className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? '[font-family:STIXGeneral,ui-serif,serif]' : ''} ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+        >
+          {domainLens === 'math' ? 'ℙ₂²' : 'Fermion'}
+        </Button>
+      </div>
+
+      {/* Selected particle / fermion (or prime / composite) header */}
       <div className="flex items-center justify-between gap-2 text-xs">
         {fermionPreview && selectedPair ? (
           <div className="flex min-w-0 flex-col">
             <div className="flex items-baseline gap-1.5">
-              <span className="truncate font-semibold text-foreground">{fermionPreview.curName}</span>
+              <span className="truncate font-semibold text-foreground">
+                {translateName(
+                  fermionPreview.curSymbol,
+                  `${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)} + ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`,
+                  domainLens,
+                )}
+              </span>
               {fermionPreview.curSymbol && (
                 <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                  {fermionPreview.curSymbol}
+                  {translateSymbol(fermionPreview.curSymbol, domainLens)}
                 </span>
               )}
             </div>
             <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {fermionPreview.a.curSymbol} + {fermionPreview.b.curSymbol}
+              {translateSymbol(fermionPreview.a.curSymbol, domainLens)} + {translateSymbol(fermionPreview.b.curSymbol, domainLens)}
             </span>
           </div>
         ) : selectedCluster ? (
@@ -1547,24 +1651,31 @@ export function StudioApp() {
             <div className="flex items-baseline gap-1.5">
               <span className="truncate font-semibold text-foreground">
                 {selectedCluster.displayName ||
-                  (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
-                  'Composite'}
+                  translateName(
+                    selectedCluster.symbol,
+                    (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) || 'Composite',
+                    domainLens,
+                  )}
               </span>
               {selectedCluster.symbol && (
-                <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
+                <span className="font-mono text-muted-foreground">
+                  {translateSymbol(selectedCluster.symbol, domainLens)}
+                </span>
               )}
             </div>
             <span className="font-mono text-[10px] text-muted-foreground">
-              {selectedCluster.memberSymbols.join(' + ')}
+              {selectedCluster.memberSymbols.map(s => translateSymbol(s, domainLens)).join(' + ')}
             </span>
           </div>
         ) : selected ? (
           <div className="flex min-w-0 flex-col">
             <div className="flex items-baseline gap-1.5">
-              <span className="truncate font-semibold text-foreground">{selectedDisplayName || 'Point'}</span>
+              <span className="truncate font-semibold text-foreground">
+                {translateName(selectedDisplaySymbol, selectedDisplayName || 'Point', domainLens)}
+              </span>
               {selectedDisplaySymbol && (
                 <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-                  {selectedDisplaySymbol}
+                  {translateSymbol(selectedDisplaySymbol, domainLens)}
                 </span>
               )}
             </div>
@@ -1574,7 +1685,9 @@ export function StudioApp() {
           </div>
         ) : (
           <div className="flex min-w-0 flex-col">
-            <span className="font-semibold text-foreground">{previewState.curName}</span>
+            <span className="font-semibold text-foreground">
+              {translateName(previewState.curSymbol, previewState.curName, domainLens)}
+            </span>
             <span className="text-[10px] text-muted-foreground">Tap any lattice dot</span>
           </div>
         )}
@@ -1606,23 +1719,23 @@ export function StudioApp() {
         </div>
       </div>
 
-      {/* When inspecting a Fermion: pick which of the 2 interacting bosons to tune (or swap order) */}
+      {/* When inspecting a Fermion / Composite: pick which of the 2 slots to tune (or swap order) */}
       {selectedPair && fermionPreview && (
         <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted/40 py-2">
           <ParticleOrb
             color={fermionPreview.a.curColor}
-            glyph={fermionPreview.a.curSymbol}
+            glyph={translateSymbol(fermionPreview.a.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 0}
-            ariaLabel={`Boson 1 (${fermionPreview.a.curName})`}
-            title={`Boson 1: ${fermionPreview.a.curName}`}
+            ariaLabel={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 1 (${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)})`}
+            title={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 1: ${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)}`}
             onClick={() => setActiveSlot(0)}
           />
           <Button
             type="button"
             variant="ghost"
             size="icon-xs"
-            aria-label="Swap boson order"
+            aria-label="Swap order"
             title="Swap order"
             onClick={swapPairOrder}
             className="size-7 rounded-full text-muted-foreground hover:text-foreground"
@@ -1631,32 +1744,113 @@ export function StudioApp() {
           </Button>
           <ParticleOrb
             color={fermionPreview.b.curColor}
-            glyph={fermionPreview.b.curSymbol}
+            glyph={translateSymbol(fermionPreview.b.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 1}
-            ariaLabel={`Boson 2 (${fermionPreview.b.curName})`}
-            title={`Boson 2: ${fermionPreview.b.curName}`}
+            ariaLabel={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 2 (${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)})`}
+            title={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 2: ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`}
             onClick={() => setActiveSlot(1)}
           />
         </div>
       )}
 
-      {/* 1. Evolution Picker + 2. Allowed Color Picker (with particle symbols) */}
+      {/* 1. Evolution Picker + 2. Allowed Color Picker (with domain symbols) */}
       <EvolutionAndColorControls
         activeColor={activePadColor}
         activeSymbol={previewState.curSymbol}
+        domainLens={domainLens}
         onSelectEvolution={selectEvolutionGroup}
         onSelectColor={selectColorDirection}
       />
 
       <div className="h-px bg-border/70" />
 
-      {/* 3. CAD 3D Preview: Boson or 2-Boson Fermion Interaction */}
+      {/* 3. CAD 3D Preview: Single or Pair Interaction */}
       {fermionPreview ? (
-        <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} />
+        <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} domainLens={domainLens} />
       ) : (
-        <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} />
+        <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} domainLens={domainLens} />
       )}
+
+      {/* 4. Collapsible OpenQASM 3.0 live lowering & simulator runner */}
+      <div className="border-t border-border/70 pt-2">
+        <div className="flex items-center justify-between gap-1">
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              setQasmOpen(v => !v)
+              setQasmResult(null)
+            }}
+            className="h-6 rounded-full px-2 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            {qasmOpen ? 'Hide OpenQASM 3' : 'OpenQASM 3'}
+          </Button>
+          {qasmOpen && particles.length > 0 && (
+            <div className="flex items-center gap-1">
+              <div className="flex items-center rounded-full bg-muted/60 p-0.5 font-mono text-[10px]">
+                {[1, 2, 4].map(t => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => {
+                      setQasmTicks(t)
+                      setQasmResult(null)
+                    }}
+                    className={`rounded-full px-1.5 py-0.5 ${
+                      qasmTicks === t ? 'bg-background font-semibold text-foreground shadow-2xs' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {t}t
+                  </button>
+                ))}
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                disabled={qasmPending}
+                onClick={() => void runOpenQasm()}
+                className="h-6 rounded-full px-2.5 text-[11px]"
+              >
+                {qasmPending ? '…' : 'Run'}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {qasmOpen && qasmProgram && (
+          <div className="mt-2 flex flex-col gap-2">
+            <pre className="max-h-40 overflow-auto rounded-xl bg-muted/50 p-2 font-mono text-[10px] leading-relaxed text-foreground">
+              {qasmProgram.source}
+            </pre>
+            {qasmResult && (
+              qasmResult.ok && qasmResult.probabilities ? (
+                <div className="flex flex-col gap-1 rounded-xl bg-muted/40 p-2 font-mono text-[10px]">
+                  {Object.entries(qasmResult.probabilities)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 6)
+                    .map(([bits, prob]) => (
+                      <div key={bits} className="flex items-center gap-2">
+                        <span className="w-10 shrink-0 text-foreground">|{bits}⟩</span>
+                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div className="h-full rounded-full bg-foreground/75" style={{ width: `${Math.round(prob * 100)}%` }} />
+                        </div>
+                        <span className="w-9 text-right text-muted-foreground tabular-nums">{Math.round(prob * 100)}%</span>
+                      </div>
+                    ))}
+                  <span className="pt-0.5 text-[9px] text-muted-foreground">
+                    {qasmResult.shots} shots · {qasmResult.durationMs}ms
+                  </span>
+                </div>
+              ) : (
+                <p className="font-mono text-[10px] text-destructive">{qasmResult.error}</p>
+              )
+            )}
+          </div>
+        )}
+      </div>
     </>
   )
 
@@ -1669,6 +1863,7 @@ export function StudioApp() {
           selectedId={selectedId}
           selectedClusterId={activePairClusterId ?? selectedCluster?.id ?? null}
           activeClusterId={arm64Snap?.activeClusterId ?? null}
+          domainLens={domainLens}
           initialZoom={zoomForConstruct(constructId)}
           cameraKey={constructId}
           playbackRate={playbackRate}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { translateSymbol, type DomainLens } from '@/lib/domain-lens'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 
 export type Ternary = -1 | 0 | 1
@@ -1169,18 +1170,36 @@ export function currentParticleSymbol(p: LatticeParticle): string | undefined {
 }
 
 export const PAIR_COMPOSITE_SYMBOL: Record<string, string> = {
+  // Gen 1 (+1): Product
   'g+γ': 'u',
   'γ+W': 'e',
   'W+Z': 'd',
   'Z+g': 'ν',
+  // Gen 2 (+2): Conjugate
   'g+W': 'ch',
   'γ+Z': 'μ',
   'W+g': 's',
   'Z+γ': 'νμ',
+  // Gen 3 (+3): Counter-Product
   'g+Z': 't',
   'γ+g': 'ττ',
   'W+γ': 'b',
   'Z+W': 'ντ',
+  // Offset 0: Diagonal / Same-phase pairs
+  'g+g': 'g²',
+  'γ+γ': 'γ²',
+  'W+W': 'W²',
+  'Z+Z': 'Z²',
+  // Higgs / Zero-coupled pairs
+  'g+H': 'gH',
+  'H+g': 'Hg',
+  'γ+H': 'γH',
+  'H+γ': 'Hγ',
+  'W+H': 'WH',
+  'H+W': 'HW',
+  'Z+H': 'ZH',
+  'H+Z': 'HZ',
+  // Vacuum / Unit
   'H+H': 'v',
 }
 
@@ -1728,6 +1747,7 @@ function drawCompositePill(
   dpr: number,
   opacityMul = 1,
   activeExec = false,
+  domainLens: DomainLens = 'physics',
 ) {
   const pillAlpha = (1 - split) * opacityMul
   const centerProj = project3D(cam, cluster.cx, cluster.cy, cluster.cz)
@@ -1906,8 +1926,9 @@ function drawCompositePill(
 
   // Singular composite symbol centered cleanly inside the pill/cushion/bar
   if (cluster.symbol) {
+    const shownSym = translateSymbol(cluster.symbol, domainLens)
     const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb
-    const symLen = cluster.symbol.length
+    const symLen = shownSym.length
     let fontSize: number
     if (cluster.members.length >= 16) {
       let minX = Infinity
@@ -1925,7 +1946,7 @@ function drawCompositePill(
           ? (symLen >= 3 ? 0.84 : symLen === 2 ? 1.05 : 1.28)
           : cluster.members.length >= 3
             ? (symLen >= 3 ? 0.72 : symLen === 2 ? 0.88 : 1.08)
-            : (symLen >= 2 ? 0.82 : 0.92)
+            : (symLen >= 3 ? 0.72 : symLen === 2 ? 0.82 : 0.92)
       fontSize = Math.max(9.5 * dpr, pillR * scaleFactor)
       ctx.font = `700 ${fontSize}px STIXGeneral, ui-sans-serif, -apple-system, sans-serif`
     }
@@ -1936,7 +1957,7 @@ function drawCompositePill(
       ctx.shadowColor = 'rgba(0,0,0,0.45)'
       ctx.shadowBlur = 2.5 * dpr
     }
-    ctx.fillText(cluster.symbol, centerProj.x, centerProj.y + 0.5 * dpr)
+    ctx.fillText(shownSym, centerProj.x, centerProj.y + 0.5 * dpr)
   }
 
   ctx.restore()
@@ -2070,6 +2091,7 @@ export function PointSandbox({
   selectedId,
   selectedClusterId,
   activeClusterId,
+  domainLens = 'physics',
   initialZoom,
   cameraKey,
   playbackRate,
@@ -2087,6 +2109,7 @@ export function PointSandbox({
   selectedId: number | null
   selectedClusterId: string | null
   activeClusterId?: string | null
+  domainLens?: DomainLens
   initialZoom: number
   cameraKey: string
   playbackRate: number
@@ -2103,6 +2126,8 @@ export function PointSandbox({
   const particlesRef = useRef(particles)
   const flashesRef = useRef(flashes)
   const selectedRef = useRef(selectedId)
+  const domainLensRef = useRef<DomainLens>(domainLens)
+  domainLensRef.current = domainLens
   const selectedClusterRef = useRef(selectedClusterId)
   const activeClusterRef = useRef(activeClusterId ?? null)
   const rateRef = useRef(playbackRate)
@@ -2741,6 +2766,7 @@ export function PointSandbox({
             dpr,
             item.opacityMul,
             item.cl.id === activeClusterRef.current,
+            domainLensRef.current,
           )
           continue
         }
@@ -2754,7 +2780,8 @@ export function PointSandbox({
         ctx.save()
         ctx.globalAlpha = innerAlpha
         drawSphere(ctx, item.x, item.y, r, rgb, isGray, dark, p.id === selectedRef.current, dpr)
-        const displaySymbol = currentParticleSymbol(p)
+        const rawSymbol = currentParticleSymbol(p)
+        const displaySymbol = rawSymbol ? translateSymbol(rawSymbol, domainLensRef.current) : undefined
         if (displaySymbol) {
           const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
           const fontSize = Math.max(9.5 * dpr, r * 0.92)

@@ -20,6 +20,18 @@ export const COMPOSITE_NAMES: Record<string, string> = {
   ττ: 'Tauon',
   b: 'Bottom',
   ντ: 'Tau Neutrino',
+  'g²': 'Di-Gluon',
+  'γ²': 'Di-Photon',
+  'W²': 'Di-W',
+  'Z²': 'Di-Z',
+  gH: 'Gluon · Higgs',
+  Hg: 'Higgs · Gluon',
+  γH: 'Photon · Higgs',
+  Hγ: 'Higgs · Photon',
+  WH: 'W · Higgs',
+  HW: 'Higgs · W',
+  ZH: 'Z · Higgs',
+  HZ: 'Higgs · Z',
   v: 'Vacuum',
 }
 
