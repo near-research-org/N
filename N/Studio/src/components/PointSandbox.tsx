@@ -3,6 +3,12 @@
 import { useEffect, useRef } from 'react'
 import { translateSymbol, type DomainLens } from '@/lib/domain-lens'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
+import { type NWasmExports } from '@/lib/wasm-runtime'
+
+let activeWasm: NWasmExports | null = null
+export function attachWasmExports(exports: NWasmExports) {
+  activeWasm = exports
+}
 
 export type Ternary = -1 | 0 | 1
 export type Vec3T = [Ternary, Ternary, Ternary]
@@ -94,8 +100,9 @@ export interface AnchorPos {
 
 export const LATTICE_SPACING = 1.0
 
-/** Exact N.combine from Verifier.lean: saturating addition on balanced ternary {-1, 0, +1}. */
+/** Exact N.combine from Verifier.lean: saturating addition on balanced ternary {-1, 0, +1} (executes in WASM when mounted). */
 export function combineT(a: Ternary, b: Ternary): Ternary {
+  if (activeWasm) return activeWasm.combine_t(a, b) as Ternary
   const s = a + b
   if (s > 0) return 1
   if (s < 0) return -1
@@ -227,6 +234,13 @@ function axisAndEvolutionFromVel(vel: Vec3T, fallbackAxis: LatticeAxis): { evolu
  *   no illegal √2 or √3 diagonal jumps.
  */
 export function velFromPol(pol: Vec3T): Vec3T {
+  if (activeWasm) {
+    return [
+      activeWasm.single_axis_vel(pol[0], pol[1], pol[2], 0) as Ternary,
+      activeWasm.single_axis_vel(pol[0], pol[1], pol[2], 1) as Ternary,
+      activeWasm.single_axis_vel(pol[0], pol[1], pol[2], 2) as Ternary,
+    ]
+  }
   const nz = (pol[0] !== 0 ? 1 : 0) + (pol[1] !== 0 ? 1 : 0) + (pol[2] !== 0 ? 1 : 0)
   return nz === 1 ? [pol[0], pol[1], pol[2]] : [0, 0, 0]
 }

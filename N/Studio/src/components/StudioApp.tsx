@@ -16,14 +16,13 @@ import {
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { computeArm64Snapshot, extractLiveQBytes } from '@/lib/assembly'
-import { CONSTRUCT_BY_ID, CONSTRUCTS, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
+import { CONSTRUCT_BY_ID, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
 import { translateName, translateSymbol, type DomainLens } from '@/lib/domain-lens'
-import { ELEMENT_NAMES } from '@/lib/elements'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
-import { HADRON_NAMES } from '@/lib/hadrons'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
+import { getNWasmRuntime } from '@/lib/wasm-runtime'
 import {
+  attachWasmExports,
   colorToPol,
   combineVec3,
   computePairStep,
@@ -247,6 +246,24 @@ function ParticleOrb({
       {glyph}
     </button>
   )
+}
+
+const PATTERN_LABELS: Record<
+  DomainLens,
+  { bound: { name: string; sym: string; italic?: boolean }; free: { name: string; sym: string; italic?: boolean } }
+> = {
+  physics: {
+    bound: { name: 'Matter', sym: 'm', italic: true },
+    free: { name: 'Radiation', sym: 'r', italic: true },
+  },
+  math: {
+    bound: { name: 'Zeta', sym: 'ζ', italic: true },
+    free: { name: 'Reals', sym: 'ℝ', italic: false },
+  },
+  compute: {
+    bound: { name: 'Memory', sym: 'μ', italic: true },
+    free: { name: 'Compute', sym: 'λ', italic: true },
+  },
 }
 
 const EVOLUTION_TABS: ReadonlyArray<{ id: Evolution; glyph: string; label: string }> = [
@@ -931,31 +948,7 @@ interface SimTimeline {
   index: number
 }
 
-const ALL_COMPOSITE_NAMES: Record<string, string> = {
-  ...COMPOSITE_NAMES,
-  ...HADRON_NAMES,
-  ...ELEMENT_NAMES,
-}
-
-const CONSTRUCT_STORAGE_KEY = 'n-studio-construct-v2'
 const DOMAIN_LENS_STORAGE_KEY = 'n-studio-domain-lens'
-
-interface ExecResult {
-  ok: boolean
-  arch?: string
-  mode?: string
-  byteCount?: number
-  bytesHex?: string
-  disasm?: string[]
-  stdout?: string
-  stderr?: string
-  exitCode?: number
-  durationMs?: number
-  error?: string
-}
-
-const VISIBLE_PARTICLES = CONSTRUCTS.filter(c => c.group === 'Bosons' || c.group === 'Fermions')
-const VISIBLE_IDS = new Set(VISIBLE_PARTICLES.map(c => c.id))
 
 const PARTICLE_DEFAULT_COLOR: Record<string, PointColor> = {
   higgs: 'gray',
@@ -966,19 +959,63 @@ const PARTICLE_DEFAULT_COLOR: Record<string, PointColor> = {
   up: 'red',
 }
 
+function createStaticOscillator(): LatticeParticle[] {
+  const blue = colorToPol('blue')
+  const cyan = colorToPol('cyan')
+  const white = colorToPol('white')
+  return [
+    {
+      id: 1,
+      symbol: 'g',
+      name: 'Gluon',
+      spinSymbols: PHYSICS_FWD_SYMBOLS,
+      ix: 0,
+      iy: 0,
+      iz: 0,
+      pol: [...blue] as Vec3T,
+      phase: 0,
+      basePol: [...blue] as Vec3T,
+      vel: velFromPol(blue),
+      axis: 'z',
+      evolution: 'forward',
+      lastChromatic: 'blue',
+      trail: [],
+    },
+    {
+      id: 2,
+      symbol: 'γ',
+      name: 'Photon',
+      spinSymbols: PHYSICS_BWD_SYMBOLS,
+      ix: 0,
+      iy: 0,
+      iz: -1,
+      pol: [...white] as Vec3T,
+      phase: 3,
+      basePol: [...cyan] as Vec3T,
+      vel: [0, 0, 0],
+      axis: 'x',
+      evolution: 'static',
+      lastChromatic: 'cyan',
+      trail: [],
+    },
+  ]
+}
+
 function timelineForConstruct(id: string): SimTimeline {
   if (id === 'empty') return { frames: [{ particles: [], flashes: [] }], index: 0 }
+  if (id === 'static-pair') return { frames: [{ particles: createStaticOscillator(), flashes: [] }], index: 0 }
   const entry = CONSTRUCT_BY_ID.get(id) ?? CONSTRUCT_BY_ID.get(DEFAULT_CONSTRUCT_ID)!
   return { frames: [{ particles: entry.create(), flashes: [] }], index: 0 }
 }
 
 function zoomForConstruct(id: string): number {
   if (id === 'empty') return 5.8
-  return CONSTRUCT_BY_ID.get(id)?.zoom ?? 5.6
+  if (id === 'static-pair') return 8.2
+  return CONSTRUCT_BY_ID.get(id)?.zoom ?? 7.8
 }
 
 export function StudioApp() {
-  const [constructId, setConstructId] = useState<string>(DEFAULT_CONSTRUCT_ID)
+  const [constructId, setConstructId] = useState<string>('static-pair')
   const [domainLens, setDomainLens] = useState<DomainLens>('physics')
   const [brushColor, setBrushColor] = useState<PointColor>('red')
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -992,63 +1029,45 @@ export function StudioApp() {
   const handleCameraAngles = useCallback((yaw: number, pitch: number) => {
     setCamAngles({ yaw, pitch })
   }, [])
-  const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct(DEFAULT_CONSTRUCT_ID))
+  const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct('static-pair'))
+  const timelineRef = useRef<SimTimeline>(timeline)
   const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedCluster, setSelectedCluster] = useState<CompositeClusterInfo | null>(null)
   const [selectedPairIds, setSelectedPairIds] = useState<[number, number] | null>([1, 2])
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0)
   const [playbackRate, setPlaybackRate] = useState<number>(0)
-  const [asmStep, setAsmStep] = useState<number>(0)
-  const [execPending, setExecPending] = useState(false)
-  const [execResult, setExecResult] = useState<ExecResult | null>(null)
-  const [showDisasm, setShowDisasm] = useState(false)
 
-  // Restore last selected mode and domain lens across refreshes
+  // Instantiate the tiny browser WebAssembly runtime shim once on mount
+  useEffect(() => {
+    let alive = true
+    void getNWasmRuntime().then(rt => {
+      if (!alive) return
+      attachWasmExports(rt.exports)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  // Restore last selected domain lens across refreshes (always boots directly in interaction view)
   useEffect(() => {
     try {
       const savedLens = window.localStorage.getItem(DOMAIN_LENS_STORAGE_KEY)
       if (savedLens === 'physics' || savedLens === 'math' || savedLens === 'compute') {
         setDomainLens(savedLens)
       }
-      const raw = window.localStorage.getItem(CONSTRUCT_STORAGE_KEY)
-      if (raw === 'empty' || (raw && VISIBLE_IDS.has(raw))) {
-        setConstructId(raw)
-        if (raw !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[raw] ?? 'red')
-        const tl = timelineForConstruct(raw)
-        setTimeline(tl)
-        const ps = tl.frames[0]?.particles ?? []
-        if (ps.length === 2) {
-          setSelectedId(null)
-          setSelectedPairIds([ps[0].id, ps[1].id])
-          setActiveSlot(0)
-        } else {
-          setSelectedPairIds(null)
-          setSelectedId(ps[0]?.id ?? null)
-        }
-      }
     } catch {
       // ignore storage errors
     }
   }, [])
 
-  const activeConstruct = CONSTRUCT_BY_ID.get(constructId) ?? null
   const currentFrame = timeline.frames[timeline.index] ?? timeline.frames[0]
   const particles = currentFrame.particles
   const flashes = currentFrame.flashes
-  const execMode = activeConstruct?.executable ?? null
-  const isArm64Program = execMode !== null
-  const liveBytesRes = isArm64Program ? extractLiveQBytes(particles) : null
-  const arm64Snap =
-    execMode && liveBytesRes?.ok
-      ? computeArm64Snapshot(liveBytesRes.bytes, execMode, asmStep)
-      : null
 
   const particlesRef = useRef(particles)
   particlesRef.current = particles
-  const execModeRef = useRef<'syscall' | 'binary' | null>(execMode)
-  execModeRef.current = execMode
-  const execFiredStepRef = useRef<number>(-1)
 
   const selected = selectedId !== null ? particles.find(p => p.id === selectedId) ?? null : null
   const selectedPair: [LatticeParticle, LatticeParticle] | null = (() => {
@@ -1056,14 +1075,18 @@ export function StudioApp() {
     const a = particles.find(p => p.id === selectedPairIds[0])
     const b = particles.find(p => p.id === selectedPairIds[1])
     if (!a || !b) return null
-    const d = Math.abs(a.ix - b.ix) + Math.abs(a.iy - b.iy) + Math.abs(a.iz - b.iz)
-    if (d !== 1) return null
     return orderPairMembers(a, b)
   })()
-  const activePairBoson = selectedPair ? selectedPair[activeSlot] : null
-  const activePairClusterId = selectedPair
-    ? [...selectedPair.map(m => m.id)].sort((a, b) => a - b).join('-')
+  const selectedPairDist = selectedPair
+    ? Math.abs(selectedPair[0].ix - selectedPair[1].ix) +
+      Math.abs(selectedPair[0].iy - selectedPair[1].iy) +
+      Math.abs(selectedPair[0].iz - selectedPair[1].iz)
     : null
+  const activePairBoson = selectedPair ? selectedPair[activeSlot] : null
+  const activePairClusterId =
+    selectedPair && selectedPairDist === 1
+      ? [...selectedPair.map(m => m.id)].sort((a, b) => a - b).join('-')
+      : null
   const selectedColorNow = selected ? polToNamedColor(selected.pol) : null
   const selectedClusterColorNow = selectedCluster ? polToNamedColor(selectedCluster.pol) : null
   const selectedDisplaySymbol = selected
@@ -1080,77 +1103,42 @@ export function StudioApp() {
     : undefined
 
   const mutateCurrent = useCallback((fn: (prev: LatticeParticle[]) => LatticeParticle[]) => {
-    setTimeline(tl => {
-      const base = tl.frames.slice(0, tl.index + 1)
-      const cur = base[base.length - 1]
-      base[base.length - 1] = { particles: fn(cur.particles), flashes: [] }
-      return { frames: base, index: base.length - 1 }
-    })
+    const tl = timelineRef.current
+    const base = tl.frames.slice(0, tl.index + 1)
+    const cur = base[base.length - 1]
+    base[base.length - 1] = { particles: fn(cur.particles), flashes: [] }
+    const nextTl: SimTimeline = { frames: base, index: base.length - 1 }
+    timelineRef.current = nextTl
+    setTimeline(nextTl)
   }, [])
 
-  const triggerArm64Exec = useCallback(async (mode: 'syscall' | 'binary') => {
-    const extracted = extractLiveQBytes(particlesRef.current)
-    if (!extracted.ok) {
-      setExecResult({ ok: false, error: extracted.error })
-      return
-    }
-    setExecPending(true)
-    try {
-      const res = await fetch('/api/exec', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bytes: extracted.bytes, mode }),
-      })
-      const data = (await res.json()) as ExecResult
-      setExecResult(data)
-    } catch (err: unknown) {
-      setExecResult({ ok: false, error: err instanceof Error ? err.message : String(err) })
-    } finally {
-      setExecPending(false)
-    }
-  }, [])
-
-  const advanceTick = useCallback(
-    (delta: 1 | -1) => {
-      const mode = execModeRef.current
-      if (mode) {
-        const maxSteps = mode === 'syscall' ? 6 : 8
-        setAsmStep(cur => {
-          const next = Math.max(0, Math.min(maxSteps, cur + delta))
-          if (next === 0 || next >= maxSteps) {
-            setPlaybackRate(0)
-          }
-          if (next < 5) {
-            execFiredStepRef.current = -1
-            setExecResult(null)
-          } else if (next >= 5 && execFiredStepRef.current < 5) {
-            execFiredStepRef.current = 5
-            void triggerArm64Exec(mode)
-          }
-          return next
-        })
+  const advanceTick = useCallback((delta: 1 | -1) => {
+    const tl = timelineRef.current
+    if (delta < 0) {
+      if (tl.index <= 0) {
+        setPlaybackRate(0)
         return
       }
-      setTimeline(tl => {
-        if (delta < 0) {
-          if (tl.index <= 0) {
-            setPlaybackRate(0)
-            return tl
-          }
-          return { ...tl, index: tl.index - 1 }
-        }
-        if (tl.index + 1 < tl.frames.length) {
-          return { ...tl, index: tl.index + 1 }
-        }
-        const cur = tl.frames[tl.index]
-        const { next, flashes: nextFlashes } = stepLatticeDiscrete(cur.particles)
-        const nextFrames = [...tl.frames, { particles: next, flashes: nextFlashes }]
-        if (nextFrames.length > 500) nextFrames.shift()
-        return { frames: nextFrames, index: nextFrames.length - 1 }
-      })
-    },
-    [triggerArm64Exec],
-  )
+      const prevTl: SimTimeline = { ...tl, index: tl.index - 1 }
+      timelineRef.current = prevTl
+      setTimeline(prevTl)
+      return
+    }
+    if (tl.index + 1 < tl.frames.length) {
+      const nextIdx = tl.index + 1
+      const nextTl: SimTimeline = { ...tl, index: nextIdx }
+      timelineRef.current = nextTl
+      setTimeline(nextTl)
+      return
+    }
+    const cur = tl.frames[tl.index]
+    const { next, flashes: nextFlashes } = stepLatticeDiscrete(cur.particles)
+    const nextFrames = [...tl.frames, { particles: next, flashes: nextFlashes }]
+    if (nextFrames.length > 500) nextFrames.shift()
+    const nextTl: SimTimeline = { frames: nextFrames, index: nextFrames.length - 1 }
+    timelineRef.current = nextTl
+    setTimeline(nextTl)
+  }, [])
 
   const handleClickParticle = useCallback((id: number) => {
     setPlaybackRate(0)
@@ -1211,6 +1199,11 @@ export function StudioApp() {
       })
       if (existingNeighbors.length === 1) {
         const ordered = orderPairMembers(existingNeighbors[0], fresh)
+        setSelectedId(null)
+        setSelectedPairIds([ordered[0].id, ordered[1].id])
+        setActiveSlot(ordered[0].id === fresh.id ? 0 : 1)
+      } else if (particlesRef.current.length === 1) {
+        const ordered = orderPairMembers(particlesRef.current[0], fresh)
         setSelectedId(null)
         setSelectedPairIds([ordered[0].id, ordered[1].id])
         setActiveSlot(ordered[0].id === fresh.id ? 0 : 1)
@@ -1327,25 +1320,9 @@ export function StudioApp() {
     mutateCurrent(prev => prev.map(p => (p.id === targetId ? applyColorDirection(p, color) : p)))
   }
 
-  function switchLayerMode(mode: 'boson' | 'fermion') {
-    if (mode === 'boson') {
-      selectConstruct('higgs')
-    } else {
-      selectConstruct('up')
-    }
-  }
-
   function togglePlay() {
     setSelectedId(null)
     setSelectedCluster(null)
-    if (execMode && playbackRate === 0) {
-      const maxSteps = execMode === 'syscall' ? 6 : 8
-      if (asmStep >= maxSteps) {
-        execFiredStepRef.current = -1
-        setExecResult(null)
-        setAsmStep(0)
-      }
-    }
     setPlaybackRate(r => (r === 0 ? 1 : 0))
   }
 
@@ -1372,89 +1349,32 @@ export function StudioApp() {
     setSelectedId(null)
     setSelectedCluster(null)
     setPlaybackRate(0)
-    setAsmStep(0)
-    execFiredStepRef.current = -1
-    setExecResult(null)
-    setShowDisasm(false)
-    setTimeline(tl => ({ ...tl, index: 0 }))
+    const tl = timelineRef.current
+    const nextTl: SimTimeline = { ...tl, index: 0 }
+    timelineRef.current = nextTl
+    setTimeline(nextTl)
+    const ps = nextTl.frames[0]?.particles ?? []
+    if (ps.length >= 2) {
+      setSelectedPairIds([ps[0].id, ps[1].id])
+    }
   }
 
   function selectConstruct(next: string) {
     setSelectedCluster(null)
     setPlaybackRate(0)
-    setAsmStep(0)
-    execFiredStepRef.current = -1
-    setExecResult(null)
-    setShowDisasm(false)
     setConstructId(next)
     if (next !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[next] ?? 'red')
     const tl = timelineForConstruct(next)
+    timelineRef.current = tl
     setTimeline(tl)
     const ps = tl.frames[0]?.particles ?? []
-    if (ps.length === 2) {
+    if (ps.length >= 2) {
       setSelectedId(null)
       setSelectedPairIds([ps[0].id, ps[1].id])
       setActiveSlot(0)
     } else {
       setSelectedPairIds(null)
       setSelectedId(ps[0]?.id ?? null)
-    }
-    try {
-      window.localStorage.setItem(CONSTRUCT_STORAGE_KEY, next)
-    } catch {
-      // ignore storage errors
-    }
-  }
-
-  function nudgeSelectedQByte(delta: -1 | 1) {
-    if (!selectedCluster || selectedCluster.rank !== 8) return
-    const sortedIds = [...selectedCluster.memberIds].sort((a, b) => a - b)
-    const byId = new Map(particles.map(p => [p.id, p]))
-    let curVal = 0
-    for (const id of sortedIds) {
-      const p = byId.get(id)
-      if (!p) return
-      const sym = p.spinSymbols
-        ? p.spinSymbols[((p.phase % p.spinSymbols.length) + p.spinSymbols.length) % p.spinSymbols.length]
-        : p.symbol
-      curVal = (curVal << 1) | (sym === '1' ? 1 : 0)
-    }
-    const nextVal = (curVal + delta + 256) & 0xff
-    const bitById = new Map<number, 0 | 1>()
-    for (let i = 0; i < 8; i++) {
-      bitById.set(sortedIds[i], ((nextVal >> (7 - i)) & 1) as 0 | 1)
-    }
-    mutateCurrent(prev =>
-      prev.map(p => {
-        const bit = bitById.get(p.id)
-        if (bit === undefined) return p
-        const nextPhase = bit === 1 ? 0 : 2
-        const nextPol = polAtPhase(p.basePol, p.evolution, nextPhase)
-        const named = polToNamedColor(nextPol)
-        return {
-          ...p,
-          phase: nextPhase,
-          pol: nextPol,
-          lastChromatic: named && named !== 'gray' ? named : p.lastChromatic,
-        }
-      }),
-    )
-    const hex = nextVal.toString(16).toUpperCase().padStart(2, '0')
-    const symbol = nextVal >= 0x21 && nextVal <= 0x7e ? String.fromCharCode(nextVal) : hex
-    setSelectedCluster(c =>
-      c
-        ? {
-            ...c,
-            symbol,
-            displayName: `QByte 0x${hex}`,
-            memberSymbols: [hex[0], hex[1]],
-          }
-        : null,
-    )
-    if (isArm64Program) {
-      setAsmStep(0)
-      execFiredStepRef.current = -1
-      setExecResult(null)
     }
   }
 
@@ -1470,8 +1390,10 @@ export function StudioApp() {
   const previewParticle: LatticeParticle =
     activePairBoson ?? selected ?? applyColorDirection(createParticle(0, 0, 0, 0, activePadColor), activePadColor)
   const previewState = getParticlePreview(previewParticle)
-  const fermionPreview = selectedPair ? getFermionPreview(selectedPair[0], selectedPair[1]) : null
-  const isFermionMode = selectedPair !== null || (selected === null && activeConstruct?.group === 'Fermions')
+  const fermionPreview =
+    selectedPair && selectedPairDist === 1 ? getFermionPreview(selectedPair[0], selectedPair[1]) : null
+  const pairSlotA = selectedPair ? getParticlePreview(selectedPair[0]) : null
+  const pairSlotB = selectedPair ? getParticlePreview(selectedPair[1]) : null
 
   const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
 
@@ -1527,8 +1449,8 @@ export function StudioApp() {
     setDrawerDragY(0)
   }
 
-  const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? 'λ₁¹' : 'σ₁¹'
-  const layer2Glyph = domainLens === 'math' ? 'ℙ₂²' : domainLens === 'compute' ? 'λ₂²' : 'ψ₂²'
+  const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? '𝒰₁¹' : 'σ₁¹'
+  const patternLabels = PATTERN_LABELS[domainLens]
 
   const inspectorControls = (onClose: () => void, isMobile: boolean) => (
     <>
@@ -1539,7 +1461,7 @@ export function StudioApp() {
             [
               { id: 'physics', glyph: 'σ', title: 'Physics' },
               { id: 'math', glyph: 'ℙ', title: 'Math' },
-              { id: 'compute', glyph: 'λ', title: 'Compute' },
+              { id: 'compute', glyph: '𝒰', title: 'Universal Compute' },
             ] as const
           ).map(tab => (
             <Button
@@ -1571,33 +1493,39 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Layer switcher: σ₁¹ | ψ₂² <-> ℙ₁¹ | ℙ₂² <-> ℳ₁¹ | ℳ₂² */}
-      <div role="group" aria-label="Layer" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+      {/* Pattern switcher (symbols only): m | c <-> ζ | ℙ <-> ↻ | → */}
+      <div role="group" aria-label="Pattern" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <Button
           type="button"
-          variant={!isFermionMode ? 'secondary' : 'ghost'}
+          variant={constructId === 'static-pair' ? 'secondary' : 'ghost'}
           size="xs"
-          aria-label={layer1Glyph}
-          aria-pressed={!isFermionMode}
-          onClick={() => switchLayerMode('boson')}
-          className={`h-7 flex-1 rounded-full text-xs font-medium [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-[11px] ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          aria-label={patternLabels.bound.name}
+          aria-pressed={constructId === 'static-pair'}
+          title={patternLabels.bound.name}
+          onClick={() => selectConstruct('static-pair')}
+          className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+            constructId === 'static-pair' ? 'shadow-xs' : 'text-muted-foreground'
+          } ${patternLabels.bound.italic ? 'italic' : ''}`}
         >
-          {layer1Glyph}
+          {patternLabels.bound.sym}
         </Button>
         <Button
           type="button"
-          variant={isFermionMode ? 'secondary' : 'ghost'}
+          variant={constructId === 'gluon' ? 'secondary' : 'ghost'}
           size="xs"
-          aria-label={layer2Glyph}
-          aria-pressed={isFermionMode}
-          onClick={() => switchLayerMode('fermion')}
-          className={`h-7 flex-1 rounded-full text-xs font-medium [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-[11px] ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          aria-label={patternLabels.free.name}
+          aria-pressed={constructId === 'gluon'}
+          title={patternLabels.free.name}
+          onClick={() => selectConstruct('gluon')}
+          className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+            constructId === 'gluon' ? 'shadow-xs' : 'text-muted-foreground'
+          } ${patternLabels.free.italic ? 'italic' : ''}`}
         >
-          {layer2Glyph}
+          {patternLabels.free.sym}
         </Button>
       </div>
 
-      {/* Selected particle / fermion (or prime / composite) header */}
+      {/* Selected interaction / particle header */}
       <div className="flex items-center justify-between gap-2 text-xs">
         {fermionPreview && selectedPair ? (
           <div className="flex min-w-0 flex-col">
@@ -1619,6 +1547,18 @@ export function StudioApp() {
               {translateSymbol(fermionPreview.a.curSymbol, domainLens)} + {translateSymbol(fermionPreview.b.curSymbol, domainLens)}
             </span>
           </div>
+        ) : selectedPair && pairSlotA && pairSlotB ? (
+          <div className="flex min-w-0 flex-col">
+            <div className="flex items-baseline gap-1.5">
+              <span className="truncate font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {translateSymbol(pairSlotA.curSymbol, domainLens)} + {translateSymbol(pairSlotB.curSymbol, domainLens)}
+              </span>
+              <span className="font-mono text-[10px] text-muted-foreground">d = {selectedPairDist}</span>
+            </div>
+            <span className="truncate text-[10px] text-muted-foreground">
+              {translateName(pairSlotA.curSymbol, pairSlotA.curName, domainLens)} · {translateName(pairSlotB.curSymbol, pairSlotB.curName, domainLens)}
+            </span>
+          </div>
         ) : selectedCluster ? (
           <div className="flex min-w-0 flex-col">
             <div className="flex items-baseline gap-1.5">
@@ -1626,7 +1566,7 @@ export function StudioApp() {
                 {selectedCluster.displayName ||
                   translateName(
                     selectedCluster.symbol,
-                    (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) || 'Composite',
+                    (selectedCluster.symbol && COMPOSITE_NAMES[selectedCluster.symbol]) || 'Composite',
                     domainLens,
                   )}
               </span>
@@ -1678,7 +1618,7 @@ export function StudioApp() {
               <Trash2 className="size-3.5" />
             </Button>
           )}
-          {particles.length > 0 && (
+          {particles.length > 0 ? (
             <Button
               type="button"
               variant="ghost"
@@ -1688,20 +1628,32 @@ export function StudioApp() {
             >
               Clear
             </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              aria-label={patternLabels.bound.name}
+              title={patternLabels.bound.name}
+              onClick={() => selectConstruct('static-pair')}
+              className={`h-7 rounded-full px-2 text-sm font-semibold text-muted-foreground hover:text-foreground [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:px-1.5 md:text-xs ${patternLabels.bound.italic ? 'italic' : ''}`}
+            >
+              {patternLabels.bound.sym}
+            </Button>
           )}
         </div>
       </div>
 
-      {/* When inspecting a Fermion / Composite: pick which of the 2 slots to tune (or swap order) */}
-      {selectedPair && fermionPreview && (
+      {/* When inspecting an interaction pair: pick which boson to tune or swap order */}
+      {selectedPair && pairSlotA && pairSlotB && (
         <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted/40 py-2">
           <ParticleOrb
-            color={fermionPreview.a.curColor}
-            glyph={translateSymbol(fermionPreview.a.curSymbol, domainLens)}
+            color={pairSlotA.curColor}
+            glyph={translateSymbol(pairSlotA.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 0}
-            ariaLabel={`${layer1Glyph} 1 (${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)})`}
-            title={`${layer1Glyph} 1: ${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)}`}
+            ariaLabel={`${layer1Glyph} 1 (${translateName(pairSlotA.curSymbol, pairSlotA.curName, domainLens)})`}
+            title={`${layer1Glyph} 1: ${translateName(pairSlotA.curSymbol, pairSlotA.curName, domainLens)}`}
             onClick={() => setActiveSlot(0)}
           />
           <Button
@@ -1716,12 +1668,12 @@ export function StudioApp() {
             <ArrowLeftRight className="size-3.5" />
           </Button>
           <ParticleOrb
-            color={fermionPreview.b.curColor}
-            glyph={translateSymbol(fermionPreview.b.curSymbol, domainLens)}
+            color={pairSlotB.curColor}
+            glyph={translateSymbol(pairSlotB.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 1}
-            ariaLabel={`${layer1Glyph} 2 (${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)})`}
-            title={`${layer1Glyph} 2: ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`}
+            ariaLabel={`${layer1Glyph} 2 (${translateName(pairSlotB.curSymbol, pairSlotB.curName, domainLens)})`}
+            title={`${layer1Glyph} 2: ${translateName(pairSlotB.curSymbol, pairSlotB.curName, domainLens)}`}
             onClick={() => setActiveSlot(1)}
           />
         </div>
@@ -1755,7 +1707,6 @@ export function StudioApp() {
           flashes={flashes}
           selectedId={selectedId}
           selectedClusterId={activePairClusterId ?? selectedCluster?.id ?? null}
-          activeClusterId={arm64Snap?.activeClusterId ?? null}
           domainLens={domainLens}
           initialZoom={zoomForConstruct(constructId)}
           cameraKey={constructId}
@@ -1803,79 +1754,6 @@ export function StudioApp() {
               <span className="max-w-28 truncate">{mobileTriggerLabel}</span>
               <ChevronUp className="size-3.5 text-muted-foreground" />
             </button>
-          </div>
-        )}
-
-        {isArm64Program && (asmStep > 0 || execPending || execResult) && (
-          <div
-            onPointerDown={e => e.stopPropagation()}
-            onMouseDown={e => e.preventDefault()}
-            className="pointer-events-auto absolute bottom-18 left-1/2 z-20 w-[min(92vw,372px)] -translate-x-1/2 rounded-2xl border bg-popover/95 p-3 text-popover-foreground shadow-lg backdrop-blur-md"
-          >
-            <div className="flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 font-mono">
-                <span className="font-semibold text-emerald-500">
-                  {arm64Snap ? `${arm64Snap.pcHex} · ${arm64Snap.insnText}` : 'arm64'}
-                </span>
-              </div>
-              <div className="flex items-center gap-1">
-                {execResult?.disasm && execResult.disasm.length > 0 && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => setShowDisasm(v => !v)}
-                    className="h-5 rounded-full px-2 text-[11px] text-muted-foreground"
-                  >
-                    {showDisasm ? 'Hide asm' : 'Asm'}
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Reset execution"
-                  onClick={resetTime}
-                  className="size-5 rounded-full text-muted-foreground"
-                >
-                  <X className="size-3" />
-                </Button>
-              </div>
-            </div>
-
-            {arm64Snap && (
-              <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
-                <span>x0={arm64Snap.regs.x0}</span>
-                <span>x1=0x{arm64Snap.regs.x1.toString(16)}</span>
-                <span>x2={arm64Snap.regs.x2}</span>
-                <span>x16={arm64Snap.regs.x16}</span>
-              </div>
-            )}
-
-            {execPending && (
-              <p className="mt-1.5 font-mono text-[11px] text-muted-foreground">executing arm64 syscall…</p>
-            )}
-
-            {execResult && (
-              execResult.ok ? (
-                <div className="mt-1.5">
-                  <pre className="overflow-x-auto rounded-lg bg-muted/60 px-2.5 py-1.5 font-mono text-xs text-foreground">
-                    {execResult.stdout || '(no stdout)'}
-                  </pre>
-                  <p className="mt-1 font-mono text-[10px] text-muted-foreground">
-                    {execResult.arch} · exit {execResult.exitCode ?? 0} · {execResult.byteCount}B · {execResult.durationMs}ms
-                  </p>
-                </div>
-              ) : (
-                <p className="mt-1.5 font-mono text-xs text-destructive">{execResult.error}</p>
-              )
-            )}
-
-            {showDisasm && execResult?.disasm && (
-              <pre className="mt-1.5 max-h-36 overflow-auto rounded-lg bg-muted/40 px-2.5 py-1.5 font-mono text-[10px] leading-relaxed text-muted-foreground">
-                {execResult.disasm.join('\n')}
-              </pre>
-            )}
           </div>
         )}
 
