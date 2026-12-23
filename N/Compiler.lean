@@ -589,7 +589,8 @@ private def emitRunner (p : Program) (o : Sugarizer.Orbit) (i : Nat) : IO String
   let o := { o with labels := source.labels }
   let t := ctype o.owner
   let label := literal (display o.owner ++ ": ")
-  return s!"static bool {runner o i}(void) " ++ "{\n" ++ (← emitRows p o parts) ++ lines [
+  return s!"static bool {runner o i}({t} *init_out) " ++ "{\n" ++ (← emitRows p o parts) ++ lines [
+    "    if (init_out) *init_out = expected[0];",
     "    /* Keep the actual ticks and checks observable under optimization. */",
     s!"    volatile {t} s = expected[0];",
     s!"    fputs({label}, stdout);",
@@ -612,9 +613,103 @@ private def collectMoving (p : Program) : NameSet := Id.run do
           moving := moving.insert f.owner
   return moving
 
+private def emitCombine (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo)
+    (stepped : Bool) : IO String := do
+  let t := ctype owner
+  let mut code := s!"{t} {t}_combine({t} a, {t} b) " ++ "{\n"
+  code := code ++ s!"    {t} r = a;\n"
+  for f in fs do
+    let x := member f
+    let ft := ctype f.owner
+    if isProduct p f.owner then
+      code := code ++ s!"    r.{x} = {ft}_combine(a.{x}, b.{x});\n"
+    else
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if f.pin.isSome then
+        code := code ++ s!"    r.{x} = a.{x};\n"
+      else if sz == 3 then
+        code := code ++ s!"    r.{x} = ({ft})combine((int)a.{x}, (int)b.{x});\n"
+      else if sz > 1 then
+        code := code ++ s!"    r.{x} = ({ft})(((int)a.{x} + (int)b.{x}) % {sz});\n"
+      if stepped && !isPrimitiveLeaf p fs then
+        code := code ++ s!"    r.{x}_phase = (int)r.{x} > 0 ? 0 : ((int)r.{x} < 0 ? 2 : 1);\n"
+        code := code ++ s!"    r.{x}_moving = (a.{x}_moving || b.{x}_moving) ? 1 : 0;\n"
+  if stepped && oscillator p fs then
+    let i := movingIndex fs
+    let f := fs[i]!
+    let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+    if sz == 3 then
+      code := code ++ s!"    r.phase = (int)r.{member f} > 0 ? 0 : ((int)r.{member f} < 0 ? 2 : 1);\n"
+    else if sz == 4 then
+      code := code ++ s!"    r.phase = (uint8_t)r.{member f};\n"
+    else
+      code := code ++ "    r.phase = 0;\n"
+    if canRotate p fs then
+      code := code ++ s!"    r.offset = ((int)r.{member fs[0]!} == 0 && (int)r.{member fs[1]!} == 0) ? 0 : (a.offset ? a.offset : b.offset);\n"
+  else if stepped && isPrimitiveLeaf p fs then
+    for f in fs, idx in [:fs.size] do
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if sz == 3 then
+        code := code ++ s!"    r.phase[{idx}] = (int)r.{member f} > 0 ? 0 : ((int)r.{member f} < 0 ? 2 : 1);\n"
+      else if sz == 4 then
+        code := code ++ s!"    r.phase[{idx}] = (uint8_t)r.{member f};\n"
+      else
+        code := code ++ s!"    r.phase[{idx}] = 0;\n"
+      code := code ++ s!"    r.mode[{idx}] = a.mode[{idx}] ? a.mode[{idx}] : b.mode[{idx}];\n"
+  return code ++ "    return r;\n}\n\n"
+
+private def emitCodec (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo)
+    (stepped : Bool) : IO String := do
+  let t := ctype owner
+  let mut dec := s!"void {t}_from_bytes({t} *s, const uint8_t *buf, size_t len, size_t *pos) " ++ "{\n"
+  let mut enc := s!"void {t}_to_bytes(const {t} *s, uint8_t *buf, size_t len, size_t *pos) " ++ "{\n"
+  for f in fs do
+    let x := member f
+    let ft := ctype f.owner
+    if isProduct p f.owner then
+      dec := dec ++ s!"    {ft}_from_bytes(&s->{x}, buf, len, pos);\n"
+      enc := enc ++ s!"    {ft}_to_bytes(&s->{x}, buf, len, pos);\n"
+    else
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if f.pin.isNone && sz > 1 then
+        dec := dec ++ "    if (*pos < len) {\n"
+        if sz == 3 then
+          dec := dec ++ "        int8_t v = (int8_t)buf[(*pos)++];\n"
+          dec := dec ++ s!"        s->{x} = ({ft})((v > 0) - (v < 0));\n"
+        else
+          dec := dec ++ s!"        s->{x} = ({ft})(buf[(*pos)++] % {sz});\n"
+        dec := dec ++ "    }\n"
+        enc := enc ++ "    if (*pos < len) {\n"
+        if sz == 3 then
+          enc := enc ++ s!"        buf[(*pos)++] = (uint8_t)(int8_t)((int)s->{x} * 127);\n"
+        else
+          enc := enc ++ s!"        buf[(*pos)++] = (uint8_t)s->{x};\n"
+        enc := enc ++ "    }\n"
+      if stepped && !isPrimitiveLeaf p fs then
+        dec := dec ++ s!"    s->{x}_phase = (int)s->{x} > 0 ? 0 : ((int)s->{x} < 0 ? 2 : 1);\n"
+  if stepped && oscillator p fs then
+    let i := movingIndex fs
+    let f := fs[i]!
+    let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+    if sz == 3 then
+      dec := dec ++ s!"    s->phase = (int)s->{member f} > 0 ? 0 : ((int)s->{member f} < 0 ? 2 : 1);\n"
+    else if sz == 4 then
+      dec := dec ++ s!"    s->phase = (uint8_t)s->{member f};\n"
+  else if stepped && isPrimitiveLeaf p fs then
+    for f in fs, idx in [:fs.size] do
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if sz == 3 then
+        dec := dec ++ s!"    s->phase[{idx}] = (int)s->{member f} > 0 ? 0 : ((int)s->{member f} < 0 ? 2 : 1);\n"
+      else if sz == 4 then
+        dec := dec ++ s!"    s->phase[{idx}] = (uint8_t)s->{member f};\n"
+  dec := dec ++ "    (void)s; (void)buf; (void)len; (void)pos;\n}\n\n"
+  enc := enc ++ "    (void)s; (void)buf; (void)len; (void)pos;\n}\n\n"
+  return dec ++ enc
+
 private def emit (p : Program) : IO String := do
   let mut code := lines ["/* Generated by nCompile from kernel-checked N declarations. */",
-    "#include <stdint.h>", "#include <stdio.h>", "#include <stdbool.h>", ""]
+    "#include <stdint.h>", "#include <stdio.h>", "#include <stdbool.h>",
+    "#include <string.h>", ""]
   for (owner, q, r) in p.ranks do
     p.checkRank owner q r
     code := code ++ "enum { " ++ s!"{ctype owner}_rank_q = {q}, {ctype owner}_rank_p = {r}" ++ " };\n"
@@ -624,18 +719,63 @@ private def emit (p : Program) : IO String := do
   let moving := collectMoving p
   for (owner, fs) in p.products do
     code := code ++ (← emitProduct p owner fs (moving.contains owner))
-  if p.orbits.any (fun o => o.halts.any (·.isAppOf ``N.combine)) then
-    code := code ++ lines ["static int combine(int x, int y) {",
-      "    int sum = x + y;", "    return (sum > 0) - (sum < 0);", "}", ""]
+  code := code ++ lines ["static inline int combine(int x, int y) {",
+    "    int sum = x + y;", "    return (sum > 0) - (sum < 0);", "}", ""]
   for (owner, fs) in p.products do
     if moving.contains owner then code := code ++ (← emitStep p owner fs)
-  let mut body := "int main(void) {\n"
+    code := code ++ (← emitCombine p owner fs (moving.contains owner))
+    code := code ++ (← emitCodec p owner fs (moving.contains owner))
+  let primaryIdx? :=
+    (p.orbits.findIdx? fun o => o.halts.isEmpty) <|> (if p.orbits.isEmpty then none else some 0)
+  let primaryOrbit? := primaryIdx?.bind fun idx => p.orbits[idx]?
+  let mut verifyBody := ""
+  if let some po := primaryOrbit? then
+    let rt := ctype po.owner
+    verifyBody := verifyBody ++ s!"    {rt} initial_state;\n"
+    verifyBody := verifyBody ++ "    memset(&initial_state, 0, sizeof initial_state);\n"
   for o in p.orbits, i in [:p.orbits.size] do
     code := code ++ (← emitRunner p o i)
     let failure := literal (display o.witness ++ " failed its runtime checks")
-    body := body ++ lines [s!"    if (!{runner o i}()) " ++ "{",
+    let arg := if primaryIdx? == some i then "&initial_state" else "NULL"
+    verifyBody := verifyBody ++ lines [s!"    if (!{runner o i}({arg})) " ++ "{",
       s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return 1;", "    }"]
-  return code ++ body ++ "    return 0;\n}\n"
+  let streamBlock ← do
+    if let some po := primaryOrbit? then
+      let rt := ctype po.owner
+      let runStream := lines [
+        "    if (argc == 4 && strcmp(argv[1], \"--run\") == 0) {",
+        "        FILE *fin = strcmp(argv[2], \"-\") == 0 ? stdin : fopen(argv[2], \"rb\");",
+        "        FILE *fout = strcmp(argv[3], \"-\") == 0 ? stdout : fopen(argv[3], \"wb\");",
+        "        if (!fin || !fout) { perror(\"open\"); return 1; }",
+        s!"        {rt} state = initial_state;",
+        "        uint8_t in_buf[4096], out_buf[4096];",
+        "        size_t nread;",
+        "        while ((nread = fread(in_buf, 1, sizeof in_buf, fin)) > 0) {",
+        "            size_t ipos = 0, opos = 0;",
+        "            while (ipos < nread) {",
+        s!"                {rt} obs = initial_state;",
+        "                size_t before = ipos;",
+        s!"                {rt}_from_bytes(&obs, in_buf, nread, &ipos);",
+        "                if (ipos == before) break;",
+        s!"                state = {rt}_step(state);",
+        s!"                state = {rt}_combine(state, obs);",
+        s!"                if (!{rt}_valid(state, false)) return 2;",
+        s!"                {rt}_to_bytes(&state, out_buf, sizeof out_buf, &opos);",
+        "                if (opos + sizeof state > sizeof out_buf) {",
+        "                    fwrite(out_buf, 1, opos, fout);",
+        "                    opos = 0;",
+        "                }",
+        "            }",
+        "            if (opos > 0) fwrite(out_buf, 1, opos, fout);",
+        "        }",
+        "        if (fin != stdin) fclose(fin);",
+        "        if (fout != stdout) fclose(fout);",
+        "        return 0;",
+        "    }"]
+      pure runStream
+    else
+      pure "    (void)argc; (void)argv;\n"
+  return code ++ "int main(int argc, char **argv) {\n" ++ verifyBody ++ streamBlock ++ "    return 0;\n}\n"
 
 /-! ## Apple Metal Backend -/
 
@@ -889,6 +1029,51 @@ private def emitMetalOrbitData (p : Program) (o : Sugarizer.Orbit) (i : Nat) :
     "}", ""]
   return (rowsDecl ++ haltFn, false, s!"{fn}()")
 
+private def emitMetalCombine (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo)
+    (stepped : Bool) : IO String := do
+  let t := ctype owner
+  let mut code := s!"inline {t} {t}_combine({t} a, {t} b) " ++ "{\n"
+  code := code ++ s!"    {t} r = a;\n"
+  for f in fs do
+    let x := member f
+    let ft := ctype f.owner
+    if isProduct p f.owner then
+      code := code ++ s!"    r.{x} = {ft}_combine(a.{x}, b.{x});\n"
+    else
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if f.pin.isSome then
+        code := code ++ s!"    r.{x} = a.{x};\n"
+      else if sz == 3 then
+        code := code ++ s!"    r.{x} = ({ft})combine((int)a.{x}, (int)b.{x});\n"
+      else if sz > 1 then
+        code := code ++ s!"    r.{x} = ({ft})(((int)a.{x} + (int)b.{x}) % {sz});\n"
+      if stepped && !isPrimitiveLeaf p fs then
+        code := code ++ s!"    r.{x}_phase = (int)r.{x} > 0 ? 0 : ((int)r.{x} < 0 ? 2 : 1);\n"
+        code := code ++ s!"    r.{x}_moving = (a.{x}_moving || b.{x}_moving) ? 1 : 0;\n"
+  if stepped && oscillator p fs then
+    let i := movingIndex fs
+    let f := fs[i]!
+    let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+    if sz == 3 then
+      code := code ++ s!"    r.phase = (int)r.{member f} > 0 ? 0 : ((int)r.{member f} < 0 ? 2 : 1);\n"
+    else if sz == 4 then
+      code := code ++ s!"    r.phase = (uint8_t)r.{member f};\n"
+    else
+      code := code ++ "    r.phase = 0;\n"
+    if canRotate p fs then
+      code := code ++ s!"    r.offset = ((int)r.{member fs[0]!} == 0 && (int)r.{member fs[1]!} == 0) ? 0 : (a.offset ? a.offset : b.offset);\n"
+  else if stepped && isPrimitiveLeaf p fs then
+    for f in fs, idx in [:fs.size] do
+      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
+      if sz == 3 then
+        code := code ++ s!"    r.phase[{idx}] = (int)r.{member f} > 0 ? 0 : ((int)r.{member f} < 0 ? 2 : 1);\n"
+      else if sz == 4 then
+        code := code ++ s!"    r.phase[{idx}] = (uint8_t)r.{member f};\n"
+      else
+        code := code ++ s!"    r.phase[{idx}] = 0;\n"
+      code := code ++ s!"    r.mode[{idx}] = a.mode[{idx}] ? a.mode[{idx}] : b.mode[{idx}];\n"
+  return code ++ "    return r;\n}\n\n"
+
 private def emitMetal (p : Program) : IO String := do
   let mut code := lines [
     "/* Generated by nCompile (--target metal) from kernel-checked N declarations. */",
@@ -904,14 +1089,14 @@ private def emitMetal (p : Program) : IO String := do
   let moving := collectMoving p
   for (owner, fs) in p.products do
     code := code ++ (← emitMetalProduct p owner fs (moving.contains owner))
-  if p.orbits.any (fun o => o.halts.any (·.isAppOf ``N.combine)) then
-    code := code ++ lines [
-      "inline int combine(int x, int y) {",
-      "    int sum = x + y;",
-      "    return (sum > 0) - (sum < 0);",
-      "}", ""]
+  code := code ++ lines [
+    "inline int combine(int x, int y) {",
+    "    int sum = x + y;",
+    "    return (sum > 0) - (sum < 0);",
+    "}", ""]
   for (owner, fs) in p.products do
     if moving.contains owner then code := code ++ (← emitMetalStep p owner fs)
+    code := code ++ (← emitMetalCombine p owner fs (moving.contains owner))
   for (owner, _) in p.products do
     if moving.contains owner then
       let t := ctype owner
@@ -922,6 +1107,17 @@ private def emitMetal (p : Program) : IO String := do
         s!"    {t} s = states[gid];",
         "    for (uint32_t i = 0; i < steps; ++i) {",
         s!"        s = {t}_step(s);",
+        "    }",
+        "    states[gid] = s;",
+        "}", "",
+        s!"kernel void {t}_step_combine_batch(device {t} *states [[buffer(0)]],",
+        s!"    const device {t} *inputs [[buffer(1)]],",
+        "    constant uint32_t &steps [[buffer(2)]],",
+        "    uint gid [[thread_position_in_grid]]) {",
+        s!"    {t} s = states[gid];",
+        s!"    {t} in_s = inputs[gid];",
+        "    for (uint32_t i = 0; i < steps; ++i) {",
+        s!"        s = {t}_combine({t}_step(s), in_s);",
         "    }",
         "    states[gid] = s;",
         "}", ""]
@@ -1316,6 +1512,42 @@ private def wasmFuncStepOrbit (orbitTableBase orbitCount : Nat) : Array UInt8 :=
     wasmLocalGet 3
   wasmBody 5 code
 
+private def wasmFuncCombineLeaves : Array UInt8 :=
+  -- params: 0=dstPtr, 1=srcPtr, 2=numLeaves; locals: 3=j, 4=off, 5=v0, 6=v1
+  let code : Array UInt8 :=
+    #[0x02, 0x40, 0x03, 0x40] ++
+      wasmLocalGet 3 ++ wasmLocalGet 2 ++ #[0x4E, 0x0D, 0x01] ++
+      wasmLocalGet 3 ++ wasmConst 16 ++ #[0x6C] ++ wasmLocalSet 4 ++
+      -- v0 = clamp(load(dst + off + 0) + load(src + off + 0))
+      wasmLocalGet 0 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLoad 0 ++
+      wasmLocalGet 1 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLoad 0 ++
+      #[0x6A] ++ wasmLocalTee 5 ++
+      wasmConst 0 ++ #[0x4A] ++ wasmLocalGet 5 ++ wasmConst 0 ++ #[0x48, 0x6B] ++
+      wasmLocalSet 5 ++
+      -- v1 = clamp(load(dst + off + 4) + load(src + off + 4))
+      wasmLocalGet 0 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLoad 4 ++
+      wasmLocalGet 1 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLoad 4 ++
+      #[0x6A] ++ wasmLocalTee 6 ++
+      wasmConst 0 ++ #[0x4A] ++ wasmLocalGet 6 ++ wasmConst 0 ++ #[0x48, 0x6B] ++
+      wasmLocalSet 6 ++
+      -- store v0, v1, phase = v0 > 0 ? 0 : (v0 < 0 ? 2 : 1)
+      wasmLocalGet 0 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLocalGet 5 ++ wasmStore 0 ++
+      wasmLocalGet 0 ++ wasmLocalGet 4 ++ #[0x6A] ++ wasmLocalGet 6 ++ wasmStore 4 ++
+      wasmLocalGet 0 ++ wasmLocalGet 4 ++ #[0x6A] ++
+        wasmLocalGet 5 ++ wasmConst 0 ++ #[0x4A, 0x04, 0x7F] ++
+          wasmConst 0 ++
+        #[0x05] ++
+          wasmLocalGet 5 ++ wasmConst 0 ++ #[0x48, 0x04, 0x7F] ++
+            wasmConst 2 ++
+          #[0x05] ++
+            wasmConst 1 ++
+          #[0x0B] ++
+        #[0x0B] ++
+      wasmStore 8 ++
+      wasmLocalGet 3 ++ wasmConst 1 ++ #[0x6A] ++ wasmLocalSet 3 ++
+      #[0x0C, 0x00, 0x0B, 0x0B]
+  wasmBody 4 code
+
 private def emitWasm (p : Program) : IO ByteArray := do
   for (owner, q, r) in p.ranks do
     p.checkRank owner q r
@@ -1344,7 +1576,7 @@ private def emitWasm (p : Program) : IO ByteArray := do
     #[0x60, 0x02, 0x7F, 0x7F, 0x01, 0x7F],
     #[0x60, 0x00, 0x01, 0x7F]
   ]
-  let mut funcTypes : Array (Array UInt8) := #[#[0], #[1], #[2], #[1], #[3], #[4], #[5]]
+  let mut funcTypes : Array (Array UInt8) := #[#[0], #[1], #[2], #[1], #[3], #[4], #[5], #[1]]
   let mut bodies : Array (Array UInt8) := #[
     wasmFuncLeafStep,
     wasmFuncMemCopy,
@@ -1352,15 +1584,17 @@ private def emitWasm (p : Program) : IO ByteArray := do
     wasmFuncStepAll,
     wasmFuncVerify dataBase orbitCount,
     wasmFuncStepOrbit dataBase orbitCount,
-    wasmBody 0 (wasmConst orbitCount)
+    wasmBody 0 (wasmConst orbitCount),
+    wasmFuncCombineLeaves
   ]
   let mut exports : Array (Array UInt8) := #[
     wasmStr "memory" ++ #[0x02, 0x00],
     wasmStr "n_verify" ++ #[0x00] ++ uleb128 4,
     wasmStr "n_step_orbit" ++ #[0x00] ++ uleb128 5,
-    wasmStr "n_orbit_count" ++ #[0x00] ++ uleb128 6
+    wasmStr "n_orbit_count" ++ #[0x00] ++ uleb128 6,
+    wasmStr "n_combine_leaves" ++ #[0x00] ++ uleb128 7
   ]
-  let mut nextFunc := 7
+  let mut nextFunc := 8
   for (owner, q, r) in p.ranks do
     funcTypes := funcTypes.push #[5] |>.push #[5]
     bodies := bodies.push (wasmBody 0 (wasmConst q)) |>.push (wasmBody 0 (wasmConst r))
@@ -1466,6 +1700,7 @@ private def emitWgsl (p : Program) : IO String := do
     "@group(0) @binding(0) var<storage, read_write> results: array<u32>;",
     "@group(0) @binding(1) var<uniform> params: Params;",
     "@group(0) @binding(2) var<storage, read_write> states: array<i32>;",
+    "@group(0) @binding(6) var<storage, read> inputs: array<i32>;",
     "",
     s!"var<private> N_ORBITS: array<OrbitMeta, {orbitCount}> = array<OrbitMeta, {orbitCount}>(",
     String.intercalate ",\n" metas.toList,
@@ -1565,6 +1800,32 @@ private def emitWgsl (p : Program) : IO String := do
     "    n_step_all(&cur, om.spec_off, om.leaf_count);",
     "  }",
     "  let dst = gid.x * N_MAX_INTS;",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    states[dst + k] = cur[k];",
+    "  }",
+    "}",
+    "",
+    "@compute @workgroup_size(64)",
+    "fn n_step_combine_batch(@builtin(global_invocation_id) gid: vec3<u32>) {",
+    "  if (gid.x >= params.count) { return; }",
+    "  let om = N_ORBITS[gid.x % N_ORBIT_COUNT];",
+    "  let n_ints = om.leaf_count * 4u;",
+    "  let dst = gid.x * N_MAX_INTS;",
+    s!"  var cur: array<i32, {maxInts}>;",
+    "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
+    "    cur[k] = states[dst + k];",
+    "  }",
+    "  for (var s: u32 = 0u; s < params.cycles; s = s + 1u) {",
+    "    n_step_all(&cur, om.spec_off, om.leaf_count);",
+    "    for (var j: u32 = 0u; j < om.leaf_count; j = j + 1u) {",
+    "      let off = j * 4u;",
+    "      let v0 = n_combine(cur[off], inputs[dst + off]);",
+    "      let v1 = n_combine(cur[off + 1u], inputs[dst + off + 1u]);",
+    "      cur[off] = v0;",
+    "      cur[off + 1u] = v1;",
+    "      if (v0 > 0) { cur[off + 2u] = 0; } else if (v0 < 0) { cur[off + 2u] = 2; } else { cur[off + 2u] = 1; }",
+    "    }",
+    "  }",
     "  for (var k: u32 = 0u; k < n_ints; k = k + 1u) {",
     "    states[dst + k] = cur[k];",
     "  }",
