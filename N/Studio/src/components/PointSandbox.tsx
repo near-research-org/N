@@ -38,6 +38,8 @@ export interface LatticeParticle {
   hadronLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
   /** Optional element state label rendered when all `memberIds` form an 8-particle 2×2×2 cube (e.g. ['H', '?', '?', '?']). */
   elementLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
+  /** Optional compute marker: derives live QPair / QNibble / QByte symbols from member qubit states ('1' | '±' | '0'). */
+  computeKind?: 'qubit'
   ix: number
   iy: number
   iz: number
@@ -62,6 +64,8 @@ export interface CompositeClusterInfo {
   memberIds: number[]
   memberSymbols: string[]
   symbol: string | null
+  /** Optional explicit display title (used by Compute QPair/QNibble/QByte clusters to avoid Physics symbol collisions). */
+  displayName?: string
   pol: Vec3T
   vel: Vec3T
   evolution: Evolution
@@ -668,10 +672,57 @@ interface CompositeCluster {
   cy: number
   cz: number
   symbol: string | null
+  displayName?: string
+}
+
+function computeQPairSymbol(members: LatticeParticle[]): { symbol: string; displayName: string } {
+  const ordered = [...members].sort((a, b) => a.id - b.id)
+  const s0 = currentParticleSymbol(ordered[0]) ?? '-'
+  const s1 = currentParticleSymbol(ordered[1]) ?? '-'
+  const sym = `${s0}${s1}`
+  return { symbol: sym, displayName: sym === '--' ? 'Neutral' : 'QPair' }
+}
+
+function transitionSummary(syms: string[]): { symbol: string; displayName: string } {
+  if (syms.every(s => s === '-')) return { symbol: '-', displayName: 'Neutral' }
+  if (syms.every(s => s === '↓')) return { symbol: '↓', displayName: 'Falling' }
+  if (syms.every(s => s === '↑')) return { symbol: '↑', displayName: 'Rising' }
+  return { symbol: '⇅', displayName: 'Switching' }
+}
+
+function computeQNibbleSymbol(members: LatticeParticle[]): { symbol: string; displayName: string } {
+  const ordered = [...members].sort((a, b) => a.id - b.id)
+  const syms = ordered.map(m => currentParticleSymbol(m) ?? '-')
+  if (syms.every(s => s === '0' || s === '1')) {
+    let val = 0
+    for (const s of syms) val = (val << 1) | (s === '1' ? 1 : 0)
+    const hex = val.toString(16).toUpperCase()
+    return { symbol: hex, displayName: `QNibble 0x${hex}` }
+  }
+  return transitionSummary(syms)
+}
+
+function computeQByteSymbol(members: LatticeParticle[]): { symbol: string; displayName: string } {
+  const ordered = [...members].sort((a, b) => a.id - b.id)
+  const syms = ordered.map(m => currentParticleSymbol(m) ?? '-')
+  if (syms.every(s => s === '0' || s === '1')) {
+    let val = 0
+    for (const s of syms) val = (val << 1) | (s === '1' ? 1 : 0)
+    const hex = val.toString(16).toUpperCase().padStart(2, '0')
+    if (val >= 0x21 && val <= 0x7e) {
+      const ch = String.fromCharCode(val)
+      return { symbol: ch, displayName: `QByte 0x${hex}` }
+    }
+    return { symbol: hex, displayName: `QByte 0x${hex}` }
+  }
+  return transitionSummary(syms)
 }
 
 function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeCluster {
-  const members = [a, b].sort((p, q) => p.iz - q.iz || p.ix - q.ix || p.iy - q.iy || p.id - q.id)
+  const isCompute = a.computeKind === 'qubit' && b.computeKind === 'qubit'
+  const members = isCompute
+    ? [a, b].sort((p, q) => p.id - q.id)
+    : [a, b].sort((p, q) => p.iz - q.iz || p.ix - q.ix || p.iy - q.iy || p.id - q.id)
   const [m0, m1] = members
   const pol = combineVec3(m0.pol, m1.pol)
   const vel = combineVec3(m0.vel, m1.vel)
@@ -679,15 +730,22 @@ function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeClust
   const rgb1 = polToRgb(m1.pol)
   const rgb: [number, number, number] = [(rgb0[0] + rgb1[0]) / 2, (rgb0[1] + rgb1[1]) / 2, (rgb0[2] + rgb1[2]) / 2]
   let symbol: string | null = null
-  const owner = m0.bondLabel?.partnerId === m1.id ? m0 : m1.bondLabel?.partnerId === m0.id ? m1 : null
-  if (owner?.bondLabel) {
-    const syms = owner.bondLabel.symbols
-    symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
+  let displayName: string | undefined
+  if (isCompute) {
+    const res = computeQPairSymbol(members)
+    symbol = res.symbol
+    displayName = res.displayName
   } else {
-    const sa = currentParticleSymbol(m0)
-    const sb = currentParticleSymbol(m1)
-    if (sa && sb) {
-      symbol = PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? PAIR_COMPOSITE_SYMBOL[`${sb}+${sa}`] ?? null
+    const owner = m0.bondLabel?.partnerId === m1.id ? m0 : m1.bondLabel?.partnerId === m0.id ? m1 : null
+    if (owner?.bondLabel && owner.bondLabel.symbols.length > 0) {
+      const syms = owner.bondLabel.symbols
+      symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
+    } else {
+      const sa = currentParticleSymbol(m0)
+      const sb = currentParticleSymbol(m1)
+      if (sa && sb) {
+        symbol = PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? PAIR_COMPOSITE_SYMBOL[`${sb}+${sa}`] ?? null
+      }
     }
   }
   return {
@@ -701,6 +759,7 @@ function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeClust
     cy: ((m0.iy + m1.iy) * LATTICE_SPACING) / 2,
     cz: ((m0.iz + m1.iz) * LATTICE_SPACING) / 2,
     symbol,
+    displayName,
   }
 }
 
@@ -779,7 +838,12 @@ function findCompositeClusters(particles: LatticeParticle[]): {
         pairClusters.push(makePairCluster(m, partner))
       }
     }
-    pairClusters.sort((a, b) => a.cy - b.cy || a.cz - b.cz || a.cx - b.cx)
+    const isComputeComp = comp.every(m => m.computeKind === 'qubit')
+    if (isComputeComp) {
+      pairClusters.sort((a, b) => (a.members[0]?.id ?? 0) - (b.members[0]?.id ?? 0))
+    } else {
+      pairClusters.sort((a, b) => a.cy - b.cy || a.cz - b.cz || a.cx - b.cx)
+    }
 
     // Check if this larger cluster (e.g. 8-particle 2×2×2 Element) contains 4-particle Hadron sub-clusters
     const compIdSet = new Set(comp.map(m => m.id))
@@ -813,8 +877,17 @@ function findCompositeClusters(particles: LatticeParticle[]): {
           hg += hRgb[1]
           hb += hRgb[2]
         }
-        const syms = m.hadronLabel.symbols
-        const hSymbol = syms[((m.phase % syms.length) + syms.length) % syms.length]
+        const hIsCompute = hMembers.every(hm => hm.computeKind === 'qubit')
+        let hSymbol: string | null = null
+        let hDisplayName: string | undefined
+        if (hIsCompute && hMembers.length === 4) {
+          const res = computeQNibbleSymbol(hMembers)
+          hSymbol = res.symbol
+          hDisplayName = res.displayName
+        } else if (m.hadronLabel.symbols.length > 0) {
+          const syms = m.hadronLabel.symbols
+          hSymbol = syms[((m.phase % syms.length) + syms.length) % syms.length]
+        }
         hadronSubClusters.push({
           id: hMembers.map(hm => hm.id).sort((a, b) => a - b).join('-'),
           members: hMembers,
@@ -826,14 +899,20 @@ function findCompositeClusters(particles: LatticeParticle[]): {
           cy: hy / hMembers.length,
           cz: hz / hMembers.length,
           symbol: hSymbol,
+          displayName: hDisplayName,
         })
       }
-      hadronSubClusters.sort((a, b) => a.cx - b.cx || a.cy - b.cy || a.cz - b.cz)
+      if (isComputeComp) {
+        hadronSubClusters.sort((a, b) => (a.members[0]?.id ?? 0) - (b.members[0]?.id ?? 0))
+      } else {
+        hadronSubClusters.sort((a, b) => a.cx - b.cx || a.cy - b.cy || a.cz - b.cz)
+      }
     }
 
     const subClusters = hadronSubClusters.length >= 2 ? hadronSubClusters : pairClusters
 
     let symbol: string | null = null
+    let displayName: string | undefined
     const eOwner = comp.find(
       m =>
         m.elementLabel &&
@@ -846,10 +925,18 @@ function findCompositeClusters(particles: LatticeParticle[]): {
         m.hadronLabel.memberIds.length === comp.length &&
         m.hadronLabel.memberIds.every(id => compIdSet.has(id)),
     )
-    if (eOwner?.elementLabel) {
+    if (isComputeComp && comp.length === 8) {
+      const res = computeQByteSymbol(comp)
+      symbol = res.symbol
+      displayName = res.displayName
+    } else if (isComputeComp && comp.length === 4) {
+      const res = computeQNibbleSymbol(comp)
+      symbol = res.symbol
+      displayName = res.displayName
+    } else if (eOwner?.elementLabel && eOwner.elementLabel.symbols.length > 0) {
       const syms = eOwner.elementLabel.symbols
       symbol = syms[((eOwner.phase % syms.length) + syms.length) % syms.length]
-    } else if (hOwner?.hadronLabel) {
+    } else if (hOwner?.hadronLabel && hOwner.hadronLabel.symbols.length > 0) {
       const syms = hOwner.hadronLabel.symbols
       symbol = syms[((hOwner.phase % syms.length) + syms.length) % syms.length]
     } else if (subClusters.length === 2 && subClusters[0].symbol && subClusters[1].symbol) {
@@ -867,6 +954,7 @@ function findCompositeClusters(particles: LatticeParticle[]): {
       cy: sy / comp.length,
       cz: sz / comp.length,
       symbol,
+      displayName,
     })
   }
 
@@ -969,6 +1057,7 @@ function clusterToInfo(cl: CompositeCluster): CompositeClusterInfo {
     memberIds: cl.members.map(m => m.id),
     memberSymbols,
     symbol: cl.symbol,
+    displayName: cl.displayName,
     pol: cl.pol,
     vel: cl.vel,
     evolution,

@@ -4,6 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FastForward, Pause, Play, Rewind, RotateCcw, SkipBack, SkipForward, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { createBosonsUniverse } from '@/lib/bosons'
+import {
+  createQBytesUniverse,
+  createQNibblesUniverse,
+  createQPairsUniverse,
+  createQubitsUniverse,
+} from '@/lib/compute'
 import { COMPOSITE_NAMES, createFermionsUniverse } from '@/lib/fermion'
 import { createElementsUniverse, ELEMENT_NAMES } from '@/lib/elements'
 import { createHadronsUniverse, HADRON_NAMES } from '@/lib/hadrons'
@@ -67,7 +73,35 @@ const ALL_COMPOSITE_NAMES: Record<string, string> = {
 }
 
 const UNIVERSE_STORAGE_KEY = 'n-studio-universe'
-type UniverseId = 'bosons' | 'fermions' | 'hadrons' | 'elements' | 'empty'
+type FolderId = 'physics' | 'compute'
+type UniverseId =
+  | 'bosons'
+  | 'fermions'
+  | 'hadrons'
+  | 'elements'
+  | 'qubits'
+  | 'qpairs'
+  | 'qnibbles'
+  | 'qbytes'
+  | 'empty'
+
+const PHYSICS_TABS: ReadonlyArray<{ id: UniverseId; label: string }> = [
+  { id: 'bosons', label: 'Bosons' },
+  { id: 'fermions', label: 'Fermions' },
+  { id: 'hadrons', label: 'Hadrons' },
+  { id: 'elements', label: 'Elements' },
+]
+
+const COMPUTE_TABS: ReadonlyArray<{ id: UniverseId; label: string }> = [
+  { id: 'qubits', label: 'Qubits' },
+  { id: 'qpairs', label: 'QPairs' },
+  { id: 'qnibbles', label: 'QNibbles' },
+  { id: 'qbytes', label: 'QBytes' },
+]
+
+function folderForUniverse(u: UniverseId): FolderId {
+  return u === 'qubits' || u === 'qpairs' || u === 'qnibbles' || u === 'qbytes' ? 'compute' : 'physics'
+}
 
 function timelineForUniverse(u: UniverseId): SimTimeline {
   const particles =
@@ -77,9 +111,17 @@ function timelineForUniverse(u: UniverseId): SimTimeline {
         ? createHadronsUniverse()
         : u === 'elements'
           ? createElementsUniverse()
-          : u === 'empty'
-            ? []
-            : createBosonsUniverse()
+          : u === 'qubits'
+            ? createQubitsUniverse()
+            : u === 'qpairs'
+              ? createQPairsUniverse()
+              : u === 'qnibbles'
+                ? createQNibblesUniverse()
+                : u === 'qbytes'
+                  ? createQBytesUniverse()
+                  : u === 'empty'
+                    ? []
+                    : createBosonsUniverse()
   return { frames: [{ particles, flashes: [] }], index: 0 }
 }
 
@@ -87,11 +129,16 @@ function zoomForUniverse(u: UniverseId): number {
   if (u === 'fermions') return 11.2
   if (u === 'hadrons') return 17.2
   if (u === 'elements') return 9.6
+  if (u === 'qubits') return 7.4
+  if (u === 'qpairs') return 12.0
+  if (u === 'qnibbles') return 14.4
+  if (u === 'qbytes') return 12.6
   if (u === 'bosons') return 7.4
   return 6.8
 }
 
 export function StudioApp() {
+  const [folder, setFolder] = useState<FolderId>('physics')
   const [universe, setUniverse] = useState<UniverseId>('bosons')
   const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForUniverse('bosons'))
   const nextIdRef = useRef<number>(1000)
@@ -110,13 +157,18 @@ export function StudioApp() {
           ? 'fermions'
           : raw === 'proton' || raw === 'hadrons'
             ? 'hadrons'
-            : raw === 'elements'
-              ? 'elements'
-              : raw === 'bosons' || raw === 'empty'
-                ? raw
-                : null
+            : raw === 'elements' ||
+                raw === 'qubits' ||
+                raw === 'qpairs' ||
+                raw === 'qnibbles' ||
+                raw === 'qbytes' ||
+                raw === 'bosons' ||
+                raw === 'empty'
+              ? raw
+              : null
       if (saved && saved !== 'bosons') {
         setUniverse(saved)
+        if (saved !== 'empty') setFolder(folderForUniverse(saved))
         setTimeline(timelineForUniverse(saved))
       }
     } catch {
@@ -383,59 +435,68 @@ export function StudioApp() {
           onDragState={setDragging}
         />
 
-        {/* Minimal top-left universe switcher (Bosons / Fermions / Clear) */}
+        {/* Top-left domain folder & level switcher */}
         <div
           onPointerDown={e => e.stopPropagation()}
           onMouseDown={e => e.preventDefault()}
-          className="pointer-events-auto absolute top-3 left-3 z-10 flex items-center gap-1 rounded-full border bg-popover/85 px-1.5 py-1 text-popover-foreground shadow-xs backdrop-blur-md"
+          className="pointer-events-auto absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5"
         >
-          <Button
-            type="button"
-            variant={universe === 'bosons' ? 'secondary' : 'ghost'}
-            size="xs"
-            onClick={() => selectUniverse('bosons')}
-            className="h-6 rounded-full px-2.5 text-xs font-medium"
-          >
-            Bosons
-          </Button>
-          <Button
-            type="button"
-            variant={universe === 'fermions' ? 'secondary' : 'ghost'}
-            size="xs"
-            onClick={() => selectUniverse('fermions')}
-            className="h-6 rounded-full px-2.5 text-xs font-medium"
-          >
-            Fermions
-          </Button>
-          <Button
-            type="button"
-            variant={universe === 'hadrons' ? 'secondary' : 'ghost'}
-            size="xs"
-            onClick={() => selectUniverse('hadrons')}
-            className="h-6 rounded-full px-2.5 text-xs font-medium"
-          >
-            Hadrons
-          </Button>
-          <Button
-            type="button"
-            variant={universe === 'elements' ? 'secondary' : 'ghost'}
-            size="xs"
-            onClick={() => selectUniverse('elements')}
-            className="h-6 rounded-full px-2.5 text-xs font-medium"
-          >
-            Elements
-          </Button>
-          {particles.length > 0 && (
+          <div className="flex items-center gap-1 rounded-full border bg-popover/85 px-1.5 py-1 text-popover-foreground shadow-xs backdrop-blur-md">
             <Button
               type="button"
-              variant="ghost"
+              variant={folder === 'physics' ? 'secondary' : 'ghost'}
               size="xs"
-              onClick={() => selectUniverse('empty')}
-              className="h-6 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setFolder('physics')
+                if (folderForUniverse(universe) !== 'physics' || universe === 'empty') {
+                  selectUniverse('bosons')
+                }
+              }}
+              className="h-6 rounded-full px-2.5 text-xs font-medium"
             >
-              Clear
+              Physics
             </Button>
-          )}
+            <Button
+              type="button"
+              variant={folder === 'compute' ? 'secondary' : 'ghost'}
+              size="xs"
+              onClick={() => {
+                setFolder('compute')
+                if (folderForUniverse(universe) !== 'compute' || universe === 'empty') {
+                  selectUniverse('qubits')
+                }
+              }}
+              className="h-6 rounded-full px-2.5 text-xs font-medium"
+            >
+              Compute
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 rounded-full border bg-popover/85 px-1.5 py-1 text-popover-foreground shadow-xs backdrop-blur-md">
+            {(folder === 'compute' ? COMPUTE_TABS : PHYSICS_TABS).map(tab => (
+              <Button
+                key={tab.id}
+                type="button"
+                variant={universe === tab.id ? 'secondary' : 'ghost'}
+                size="xs"
+                onClick={() => selectUniverse(tab.id)}
+                className="h-6 rounded-full px-2.5 text-xs font-medium"
+              >
+                {tab.label}
+              </Button>
+            ))}
+            {particles.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={() => selectUniverse('empty')}
+                className="h-6 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground"
+              >
+                Clear
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Composite inspector popover — opens when tapping any composite center */}
@@ -451,7 +512,9 @@ export function StudioApp() {
             <div className="flex items-baseline justify-between gap-2 px-0.5 text-xs">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-semibold text-foreground">
-                  {(selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) || `Rank ${selectedCluster.rank}`}
+                  {selectedCluster.displayName ||
+                    (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
+                    `Rank ${selectedCluster.rank}`}
                 </span>
                 {selectedCluster.symbol && (
                   <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
