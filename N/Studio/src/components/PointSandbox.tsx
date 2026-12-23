@@ -38,7 +38,9 @@ export interface LatticeParticle {
   hadronLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
   /** Optional element state label rendered when all `memberIds` form an 8-particle 2×2×2 cube (e.g. ['H', '?', '?', '?']). */
   elementLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
-  /** Optional compute marker: derives live QPair / QNibble / QByte symbols from member qubit states ('1' | '±' | '0'). */
+  /** Optional 32-bit instruction / word label grouping 4 QBytes (32 qubits) into a single ARM64 instruction block. */
+  wordLabel?: { memberIds: readonly number[] }
+  /** Optional compute marker: derives live QPair / QNibble / QByte / Instruction symbols from member qubit states. */
   computeKind?: 'qubit'
   ix: number
   iy: number
@@ -151,26 +153,29 @@ export function polToRgb(pol: Vec3T): [number, number, number] {
   return [ch(r), ch(g), ch(b)]
 }
 
-/** 4-tick polarity orbit for a base polarity vector under evolution. */
+/**
+ * 4-tick zigzag polarity orbit from Physics/ToE.lean:
+ * - Red (+x) -> White (+xyz, γ) -> Blue (+z, W) -> Black (-xyz, Z) -> Red (+x, g)
+ * - Green (+y) -> White (+xyz) -> Red (+x) -> Black (-xyz)
+ * - Blue (+z) -> White (+xyz) -> Green (+y) -> Black (-xyz)
+ * - Anti-orbits mirror through Black -> counter-axis -> White!
+ */
 export function polAtPhase(basePol: Vec3T, evolution: Evolution, phase: number): Vec3T {
   if (evolution === 'static') return basePol
   const p = ((phase % 4) + 4) % 4
   const named = polToNamedColor(basePol)
-  if (evolution === 'forward') {
-    if (named === 'red') return [colorToPol('red'), colorToPol('white'), colorToPol('blue'), colorToPol('white')][p]
-    if (named === 'green') return [colorToPol('green'), colorToPol('white'), colorToPol('red'), colorToPol('white')][p]
-    if (named === 'blue') return [colorToPol('blue'), colorToPol('white'), colorToPol('green'), colorToPol('white')][p]
-    if (named === 'white') return [colorToPol('white'), colorToPol('blue'), colorToPol('white'), colorToPol('red')][p]
-  } else {
-    if (named === 'cyan') return [colorToPol('cyan'), colorToPol('black'), colorToPol('yellow'), colorToPol('black')][p]
-    if (named === 'magenta') return [colorToPol('magenta'), colorToPol('black'), colorToPol('cyan'), colorToPol('black')][p]
-    if (named === 'yellow') return [colorToPol('yellow'), colorToPol('black'), colorToPol('magenta'), colorToPol('black')][p]
-    if (named === 'black') return [colorToPol('black'), colorToPol('yellow'), colorToPol('black'), colorToPol('cyan')][p]
-  }
-  // Composite polarity from N.combine: oscillates between +pol, neutral/white-or-black, counter(pol), neutral
-  const mid: Vec3T = evolution === 'forward' ? [1, 1, 1] : [-1, -1, -1]
+  if (named === 'red') return [colorToPol('red'), colorToPol('white'), colorToPol('blue'), colorToPol('black')][p]
+  if (named === 'green') return [colorToPol('green'), colorToPol('white'), colorToPol('red'), colorToPol('black')][p]
+  if (named === 'blue') return [colorToPol('blue'), colorToPol('white'), colorToPol('green'), colorToPol('black')][p]
+  if (named === 'white') return [colorToPol('white'), colorToPol('blue'), colorToPol('black'), colorToPol('red')][p]
+  if (named === 'cyan') return [colorToPol('cyan'), colorToPol('black'), colorToPol('yellow'), colorToPol('white')][p]
+  if (named === 'magenta') return [colorToPol('magenta'), colorToPol('black'), colorToPol('cyan'), colorToPol('white')][p]
+  if (named === 'yellow') return [colorToPol('yellow'), colorToPol('black'), colorToPol('magenta'), colorToPol('white')][p]
+  if (named === 'black') return [colorToPol('black'), colorToPol('yellow'), colorToPol('white'), colorToPol('cyan')][p]
+  if (named === 'gray') return colorToPol('gray')
   const inv: Vec3T = [(-basePol[0]) as Ternary, (-basePol[1]) as Ternary, (-basePol[2]) as Ternary]
-  return [basePol, mid, inv, mid][p]
+  const fallback: Vec3T[] = [basePol, [1, 1, 1], inv, [-1, -1, -1]]
+  return fallback[p]
 }
 
 export function mapColorForEvolution(
@@ -211,10 +216,9 @@ export function createParticle(
   iy: number,
   iz: number,
   color: PointColor = 'red',
-  evolution: Evolution = 'forward',
-  axis: LatticeAxis = 'x',
 ): LatticeParticle {
   const pol = colorToPol(color)
+  const { evolution, axis } = axisAndEvolutionFromVel(pol, 'x')
   const lastChromatic: Exclude<PointColor, 'gray'> = color === 'gray' ? 'red' : color
   return {
     id,
@@ -224,7 +228,7 @@ export function createParticle(
     pol,
     phase: 0,
     basePol: pol,
-    vel: velFromAxisEvolution(evolution, axis),
+    vel: [...pol] as Vec3T,
     axis,
     evolution,
     lastChromatic,
@@ -254,7 +258,7 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     const nextTrail =
       p.evolution === 'static'
         ? p.trail
-        : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 4)
+        : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 8)
     return {
       idx: -1,
       src: p,
@@ -340,12 +344,12 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
   const next: LatticeParticle[] = []
   const flashes: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number] }> = []
 
-  // Resolve head-on edge crossings symmetrically at both endpoints
+  // Resolve head-on edge crossings symmetrically at both endpoints (direction follows combined color)
   for (const [i, j] of crossedPairs) {
     const a = proposals[i]
     const b = proposals[j]
     const combinedPol = combineVec3(a.nextPol, b.nextPol)
-    const combinedVel = combineVec3(a.src.vel, b.src.vel)
+    const combinedVel: Vec3T = [...combinedPol]
     const named = polToNamedColor(combinedPol)
     const rgb = polToRgb(combinedPol)
     for (const side of [a, b]) {
@@ -370,32 +374,44 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     }
   }
 
+  // Track bonded 2-particle pairs (not in a 4-cycle plaquette) so they travel along their combined color
+  const pairPartnerVel = new Map<number, Vec3T>()
+  const propById = new Map(proposals.map(p => [p.src.id, p]))
+  for (const prop of proposals) {
+    if (plaquetteNextVel.has(prop.idx) || !prop.src.bondLabel) continue
+    const partner = propById.get(prop.src.bondLabel.partnerId)
+    if (!partner || plaquetteNextVel.has(partner.idx)) continue
+    const d =
+      Math.abs(partner.src.ix - prop.src.ix) +
+      Math.abs(partner.src.iy - prop.src.iy) +
+      Math.abs(partner.src.iz - prop.src.iz)
+    if (d === 1) {
+      const pairNextVel = combineVec3(prop.nextPol, partner.nextPol)
+      pairPartnerVel.set(prop.src.id, pairNextVel)
+      pairPartnerVel.set(partner.src.id, pairNextVel)
+    }
+  }
+
   for (const bucket of bySite.values()) {
     if (bucket.length === 1) {
       const only = bucket[0]
       const turnedVel = plaquetteNextVel.get(only.idx)
       if (turnedVel) {
+        // Direction strictly follows color on every plaquette corner: +x=Red, +y=Green, +z=Blue, -x=Cyan, -y=Magenta, -z=Yellow
+        const nextPol: Vec3T = [...turnedVel]
         const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(turnedVel, only.src.axis)
-        let nextBasePol = only.src.basePol
-        let nextLastChromatic = only.src.lastChromatic
-        if (nextEvolution !== only.src.evolution) {
-          const curBaseNamed = polToNamedColor(only.src.basePol) ?? only.src.lastChromatic
-          const mapped = mapColorForEvolution(curBaseNamed, only.src.lastChromatic, nextEvolution)
-          nextBasePol = colorToPol(mapped.color)
-          nextLastChromatic = mapped.lastChromatic
-        }
-        const nextPol = polAtPhase(nextBasePol, nextEvolution, only.nextPhase)
         const polNamed = polToNamedColor(nextPol)
-        if (polNamed && polNamed !== 'gray') nextLastChromatic = polNamed
+        const nextLastChromatic: Exclude<PointColor, 'gray'> =
+          polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
         next.push({
           ...only.src,
           ix: only.toIx,
           iy: only.toIy,
           iz: only.toIz,
           pol: nextPol,
-          basePol: nextBasePol,
+          basePol: nextPol,
           phase: only.nextPhase,
-          vel: turnedVel,
+          vel: [...turnedVel],
           axis: nextAxis,
           evolution: nextEvolution,
           lastChromatic: nextLastChromatic,
@@ -403,6 +419,12 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         })
         continue
       }
+      // Free particle (or bonded 2-particle pair): next direction follows next color
+      const nextVel: Vec3T = pairPartnerVel.get(only.src.id) ?? [...only.nextPol]
+      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(nextVel, only.src.axis)
+      const polNamed = polToNamedColor(only.nextPol)
+      const nextLastChromatic: Exclude<PointColor, 'gray'> =
+        polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
       next.push({
         ...only.src,
         ix: only.toIx,
@@ -410,18 +432,21 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         iz: only.toIz,
         pol: only.nextPol,
         phase: only.nextPhase,
+        vel: nextVel,
+        axis: nextAxis,
+        evolution: nextEvolution,
+        lastChromatic: nextLastChromatic,
         trail: only.nextTrail,
       })
       continue
     }
 
-    // Multiple particles collide at this site: apply N.combine on polarity & evolution!
+    // Multiple particles collide at this site: apply N.combine (direction follows combined color)
     let combinedPol: Vec3T = [0, 0, 0]
-    let combinedVel: Vec3T = [0, 0, 0]
     for (const item of bucket) {
       combinedPol = combineVec3(combinedPol, item.nextPol)
-      combinedVel = combineVec3(combinedVel, item.src.vel)
     }
+    const combinedVel: Vec3T = [...combinedPol]
 
     const first = bucket[0]
     const { evolution, axis } = axisAndEvolutionFromVel(combinedVel, first.src.axis)
@@ -505,37 +530,97 @@ function drawLatticeFrame(
 ) {
   const rHoriz = 6
 
+  const drawSplitAxis = (
+    pNeg: [number, number, number],
+    pZero: [number, number, number],
+    pPos: [number, number, number],
+    negColor: string,
+    posColor: string,
+    minCoord: number,
+    maxCoord: number,
+  ) => {
+    const lineW = 1.6 * dpr
+    if (minCoord < 0) {
+      const a = project3D(cam, pNeg[0], pNeg[1], pNeg[2])
+      const b = maxCoord <= 0 ? project3D(cam, pPos[0], pPos[1], pPos[2]) : project3D(cam, pZero[0], pZero[1], pZero[2])
+      if (a && b) {
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.strokeStyle = negColor
+        ctx.lineWidth = lineW
+        ctx.stroke()
+      }
+    }
+    if (maxCoord > 0) {
+      const a = minCoord >= 0 ? project3D(cam, pNeg[0], pNeg[1], pNeg[2]) : project3D(cam, pZero[0], pZero[1], pZero[2])
+      const b = project3D(cam, pPos[0], pPos[1], pPos[2])
+      if (a && b) {
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.strokeStyle = posColor
+        ctx.lineWidth = lineW
+        ctx.stroke()
+      }
+    }
+  }
+
   for (let dz = -rHoriz; dz <= rHoriz; dz++) {
     const z = (cz + dz) * LATTICE_SPACING
+    const isXAxis = cz + dz === 0 && cy === 0
+    if (isXAxis) {
+      const xMin = cx - rHoriz
+      const xMax = cx + rHoriz
+      drawSplitAxis(
+        [xMin * LATTICE_SPACING, 0, 0],
+        [0, 0, 0],
+        [xMax * LATTICE_SPACING, 0, 0],
+        dark ? 'rgba(31,204,223,0.64)' : 'rgba(8,145,178,0.58)',
+        dark ? 'rgba(235,61,61,0.64)' : 'rgba(220,38,38,0.58)',
+        xMin,
+        xMax,
+      )
+      continue
+    }
     const a = project3D(cam, (cx - rHoriz) * LATTICE_SPACING, cy * LATTICE_SPACING, z)
     const b = project3D(cam, (cx + rHoriz) * LATTICE_SPACING, cy * LATTICE_SPACING, z)
     if (!a || !b) continue
-    const isXAxis = cz + dz === 0 && cy === 0
     const fade = 1 - Math.abs(dz) / (rHoriz + 1.4)
     ctx.beginPath()
     ctx.moveTo(a.x, a.y)
     ctx.lineTo(b.x, b.y)
-    ctx.strokeStyle = isXAxis
-      ? (dark ? 'rgba(239,68,68,0.58)' : 'rgba(220,38,38,0.52)')
-      : (dark ? `rgba(255,255,255,${0.08 * fade})` : `rgba(15,23,42,${0.08 * fade})`)
-    ctx.lineWidth = (isXAxis ? 1.5 : 0.9) * dpr
+    ctx.strokeStyle = dark ? `rgba(255,255,255,${0.08 * fade})` : `rgba(15,23,42,${0.08 * fade})`
+    ctx.lineWidth = 0.9 * dpr
     ctx.stroke()
   }
 
   for (let dx = -rHoriz; dx <= rHoriz; dx++) {
     const x = (cx + dx) * LATTICE_SPACING
+    const isZAxis = cx + dx === 0 && cy === 0
+    if (isZAxis) {
+      const zMin = cz - rHoriz
+      const zMax = cz + rHoriz
+      drawSplitAxis(
+        [0, 0, zMin * LATTICE_SPACING],
+        [0, 0, 0],
+        [0, 0, zMax * LATTICE_SPACING],
+        dark ? 'rgba(240,199,41,0.64)' : 'rgba(202,138,4,0.58)',
+        dark ? 'rgba(51,122,245,0.68)' : 'rgba(37,99,235,0.60)',
+        zMin,
+        zMax,
+      )
+      continue
+    }
     const a = project3D(cam, x, cy * LATTICE_SPACING, (cz - rHoriz) * LATTICE_SPACING)
     const b = project3D(cam, x, cy * LATTICE_SPACING, (cz + rHoriz) * LATTICE_SPACING)
     if (!a || !b) continue
-    const isZAxis = cx + dx === 0 && cy === 0
     const fade = 1 - Math.abs(dx) / (rHoriz + 1.4)
     ctx.beginPath()
     ctx.moveTo(a.x, a.y)
     ctx.lineTo(b.x, b.y)
-    ctx.strokeStyle = isZAxis
-      ? (dark ? 'rgba(59,130,246,0.62)' : 'rgba(37,99,235,0.56)')
-      : (dark ? `rgba(255,255,255,${0.08 * fade})` : `rgba(15,23,42,${0.08 * fade})`)
-    ctx.lineWidth = (isZAxis ? 1.5 : 0.9) * dpr
+    ctx.strokeStyle = dark ? `rgba(255,255,255,${0.08 * fade})` : `rgba(15,23,42,${0.08 * fade})`
+    ctx.lineWidth = 0.9 * dpr
     ctx.stroke()
   }
 
@@ -543,16 +628,28 @@ function drawLatticeFrame(
     for (let dz = -1; dz <= 1; dz++) {
       const isYAxis = cx + dx === 0 && cz + dz === 0
       const span = isYAxis ? 4 : 2
+      if (isYAxis) {
+        const yMin = cy - span
+        const yMax = cy + span
+        drawSplitAxis(
+          [0, yMin * LATTICE_SPACING, 0],
+          [0, 0, 0],
+          [0, yMax * LATTICE_SPACING, 0],
+          dark ? 'rgba(224,61,189,0.64)' : 'rgba(192,38,211,0.56)',
+          dark ? 'rgba(41,199,92,0.64)' : 'rgba(22,163,74,0.58)',
+          yMin,
+          yMax,
+        )
+        continue
+      }
       const a = project3D(cam, (cx + dx) * LATTICE_SPACING, (cy - span) * LATTICE_SPACING, (cz + dz) * LATTICE_SPACING)
       const b = project3D(cam, (cx + dx) * LATTICE_SPACING, (cy + span) * LATTICE_SPACING, (cz + dz) * LATTICE_SPACING)
       if (!a || !b) continue
       ctx.beginPath()
       ctx.moveTo(a.x, a.y)
       ctx.lineTo(b.x, b.y)
-      ctx.strokeStyle = isYAxis
-        ? (dark ? 'rgba(34,197,94,0.60)' : 'rgba(22,163,74,0.54)')
-        : (dark ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.065)')
-      ctx.lineWidth = (isYAxis ? 1.5 : 0.85) * dpr
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.065)' : 'rgba(15,23,42,0.065)'
+      ctx.lineWidth = 0.85 * dpr
       ctx.stroke()
     }
   }
@@ -587,7 +684,8 @@ function drawParticleTrail(
     const pt = project3D(cam, step.ix * LATTICE_SPACING, step.iy * LATTICE_SPACING, step.iz * LATTICE_SPACING)
     if (!pt) continue
     const [cr, cg, cb] = step.rgb
-    const fade = Math.max(0.14, 0.72 - i * 0.16)
+    const lum = (cr + cg + cb) / 3
+    const fade = Math.max(0.14, 0.78 - i * 0.08)
 
     if (prevPt) {
       ctx.beginPath()
@@ -595,19 +693,25 @@ function drawParticleTrail(
       ctx.lineTo(pt.x, pt.y)
       ctx.strokeStyle = step.dark
         ? (dark ? `rgba(226,232,240,${fade * 0.45})` : `rgba(30,41,59,${fade * 0.6})`)
-        : rgbStr(cr, cg, cb, fade * 0.55)
+        : lum > 220 && !dark
+          ? `rgba(71,85,105,${fade * 0.55})`
+          : rgbStr(cr, cg, cb, fade * 0.58)
       ctx.lineWidth = 2.0 * dpr
       ctx.stroke()
     }
     prevPt = pt
 
-    const r = Math.max(3, 5.2 - i * 0.7) * dpr
+    const r = Math.max(2.8, 5.2 - i * 0.35) * dpr
     ctx.beginPath()
     ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2)
     ctx.fillStyle = rgbStr(cr, cg, cb, fade)
     ctx.fill()
     if (step.dark && dark) {
       ctx.strokeStyle = `rgba(255,255,255,${fade * 0.55})`
+      ctx.lineWidth = 1 * dpr
+      ctx.stroke()
+    } else if (lum > 220 && !dark) {
+      ctx.strokeStyle = `rgba(15,23,42,${fade * 0.45})`
       ctx.lineWidth = 1 * dpr
       ctx.stroke()
     }
@@ -714,6 +818,43 @@ function computeQByteSymbol(members: LatticeParticle[]): { symbol: string; displ
       return { symbol: ch, displayName: `QByte 0x${hex}` }
     }
     return { symbol: hex, displayName: `QByte 0x${hex}` }
+  }
+  return transitionSummary(syms)
+}
+
+function decodeArm64Word(word: number): string {
+  const u = word >>> 0
+  if (u === 0xd4001001) return 'svc #0x80'
+  if (u === 0xd65f03c0) return 'ret'
+  if (((u & 0xffe00000) >>> 0) === 0xd2800000) {
+    const rd = u & 0x1f
+    const imm = (u >>> 5) & 0xffff
+    return `mov x${rd}, #${imm}`
+  }
+  if (((u & 0x9f000000) >>> 0) === 0x10000000) {
+    const rd = u & 0x1f
+    const immlo = (u >>> 29) & 0x3
+    const immhi = (u >>> 5) & 0x7ffff
+    let imm = (immhi << 2) | immlo
+    if (imm & 0x100000) imm -= 0x200000
+    return `adr x${rd}, ${imm >= 0 ? `+${imm}` : `${imm}`}`
+  }
+  return `0x${u.toString(16).toUpperCase().padStart(8, '0')}`
+}
+
+function computeInstructionSymbol(members: LatticeParticle[]): { symbol: string; displayName: string } {
+  const ordered = [...members].sort((a, b) => a.id - b.id)
+  const syms = ordered.map(m => currentParticleSymbol(m) ?? '-')
+  if (syms.every(s => s === '0' || s === '1')) {
+    const bytes: number[] = []
+    for (let b = 0; b < 4; b++) {
+      let val = 0
+      for (let i = 0; i < 8; i++) val = (val << 1) | (syms[b * 8 + i] === '1' ? 1 : 0)
+      bytes.push(val)
+    }
+    const word = (bytes[0] | (bytes[1] << 8) | (bytes[2] << 16) | (bytes[3] << 24)) >>> 0
+    const hex8 = word.toString(16).toUpperCase().padStart(8, '0')
+    return { symbol: decodeArm64Word(word), displayName: `ARM64 0x${hex8}` }
   }
   return transitionSummary(syms)
 }
@@ -909,7 +1050,68 @@ function findCompositeClusters(particles: LatticeParticle[]): {
       }
     }
 
-    const subClusters = hadronSubClusters.length >= 2 ? hadronSubClusters : pairClusters
+    // Check if this larger cluster (e.g. 32-particle Instruction) contains 8-particle QByte sub-clusters
+    const byteSubClusters: CompositeCluster[] = []
+    if (comp.length >= 16) {
+      const usedByteIds = new Set<number>()
+      for (const m of comp) {
+        if (!m.elementLabel || m.elementLabel.memberIds.length >= comp.length) continue
+        const bIds = m.elementLabel.memberIds
+        if (!bIds.every(id => compIdSet.has(id) && !usedByteIds.has(id))) continue
+        const bMembers = bIds.map(id => byId.get(id)!).sort((a, b) => a.id - b.id)
+        for (const bm of bMembers) usedByteIds.add(bm.id)
+        const bIdSet = new Set(bIds)
+        const bNibbles = hadronSubClusters.filter(hc => hc.members.every(hm => bIdSet.has(hm.id)))
+        let bPol: Vec3T = [0, 0, 0]
+        let bVel: Vec3T = [0, 0, 0]
+        let bx = 0
+        let by = 0
+        let bz = 0
+        let br = 0
+        let bg = 0
+        let bb = 0
+        for (const bm of bMembers) {
+          bPol = combineVec3(bPol, bm.pol)
+          bVel = combineVec3(bVel, bm.vel)
+          bx += bm.ix * LATTICE_SPACING
+          by += bm.iy * LATTICE_SPACING
+          bz += bm.iz * LATTICE_SPACING
+          const bRgb = polToRgb(bm.pol)
+          br += bRgb[0]
+          bg += bRgb[1]
+          bb += bRgb[2]
+        }
+        const bIsCompute = bMembers.every(bm => bm.computeKind === 'qubit')
+        let bSymbol: string | null = null
+        let bDisplayName: string | undefined
+        if (bIsCompute && bMembers.length === 8) {
+          const res = computeQByteSymbol(bMembers)
+          bSymbol = res.symbol
+          bDisplayName = res.displayName
+        }
+        byteSubClusters.push({
+          id: bMembers.map(bm => bm.id).sort((a, b) => a - b).join('-'),
+          members: bMembers,
+          subClusters: bNibbles,
+          pol: bPol,
+          vel: bVel,
+          rgb: [br / bMembers.length, bg / bMembers.length, bb / bMembers.length],
+          cx: bx / bMembers.length,
+          cy: by / bMembers.length,
+          cz: bz / bMembers.length,
+          symbol: bSymbol,
+          displayName: bDisplayName,
+        })
+      }
+      byteSubClusters.sort((a, b) => (a.members[0]?.id ?? 0) - (b.members[0]?.id ?? 0))
+    }
+
+    const subClusters =
+      byteSubClusters.length >= 2
+        ? byteSubClusters
+        : hadronSubClusters.length >= 2
+          ? hadronSubClusters
+          : pairClusters
 
     let symbol: string | null = null
     let displayName: string | undefined
@@ -925,7 +1127,11 @@ function findCompositeClusters(particles: LatticeParticle[]): {
         m.hadronLabel.memberIds.length === comp.length &&
         m.hadronLabel.memberIds.every(id => compIdSet.has(id)),
     )
-    if (isComputeComp && comp.length === 8) {
+    if (isComputeComp && comp.length === 32) {
+      const res = computeInstructionSymbol(comp)
+      symbol = res.symbol
+      displayName = res.displayName
+    } else if (isComputeComp && comp.length === 8) {
       const res = computeQByteSymbol(comp)
       symbol = res.symbol
       displayName = res.displayName
@@ -1079,6 +1285,7 @@ function drawCompositePill(
   dark: boolean,
   dpr: number,
   opacityMul = 1,
+  activeExec = false,
 ) {
   const pillAlpha = (1 - split) * opacityMul
   const centerProj = project3D(cam, cluster.cx, cluster.cy, cluster.cz)
@@ -1138,46 +1345,6 @@ function drawCompositePill(
   ctx.save()
   ctx.globalAlpha = pillAlpha
 
-  // Combined evolution arrow on the unified pill/cushion
-  const [vx, vy, vz] = cluster.vel
-  const vlen = Math.hypot(vx, vy, vz)
-  if (vlen > 0) {
-    const ux = vx / vlen
-    const uy = vy / vlen
-    const uz = vz / vlen
-    const startOff = cluster.members.length >= 6 ? 0.62 : cluster.members.length >= 3 ? 0.44 : 0.34
-    const tipOff = cluster.members.length >= 6 ? 1.38 : cluster.members.length >= 3 ? 1.12 : 0.92
-    const startProj = project3D(cam, cluster.cx + ux * startOff, cluster.cy + uy * startOff, cluster.cz + uz * startOff)
-    const tipProj = project3D(cam, cluster.cx + ux * tipOff, cluster.cy + uy * tipOff, cluster.cz + uz * tipOff)
-    if (startProj && tipProj) {
-      const dx = tipProj.x - startProj.x
-      const dy = tipProj.y - startProj.y
-      const len = Math.hypot(dx, dy)
-      if (len >= 2 * dpr) {
-        const ang = Math.atan2(dy, dx)
-        const hLen = Math.min(len * 0.45, 8.5 * dpr)
-        const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb
-        const arrowCol =
-          lum < 55
-            ? (dark ? 'rgba(226,232,240,0.88)' : 'rgba(30,41,59,0.88)')
-            : lum > 220
-              ? (dark ? 'rgba(255,255,255,0.92)' : 'rgba(51,65,85,0.82)')
-              : rgbStr(cr, cg, cb, dark ? 0.94 : 0.88)
-        ctx.beginPath()
-        ctx.moveTo(startProj.x, startProj.y)
-        ctx.lineTo(tipProj.x, tipProj.y)
-        ctx.moveTo(tipProj.x, tipProj.y)
-        ctx.lineTo(tipProj.x - Math.cos(ang - 0.52) * hLen, tipProj.y - Math.sin(ang - 0.52) * hLen)
-        ctx.moveTo(tipProj.x, tipProj.y)
-        ctx.lineTo(tipProj.x - Math.cos(ang + 0.52) * hLen, tipProj.y - Math.sin(ang + 0.52) * hLen)
-        ctx.strokeStyle = arrowCol
-        ctx.lineWidth = 2.2 * dpr
-        ctx.lineCap = 'round'
-        ctx.stroke()
-      }
-    }
-  }
-
   if (memberProjs.length === 2) {
     const [pa, pb] = memberProjs
     const rgbA = polToRgb(cluster.members[0].pol)
@@ -1235,20 +1402,27 @@ function drawCompositePill(
             rgb: cluster.subClusters[0].rgb,
           }
         : { pt: memberProjs[0], rgb: polToRgb(cluster.members[0].pol) }
+    const lastSub = cluster.subClusters[cluster.subClusters.length - 1]
     const gradB =
-      cluster.subClusters.length >= 2
+      cluster.subClusters.length >= 2 && lastSub
         ? {
-            pt: project3D(cam, cluster.subClusters[1].cx, cluster.subClusters[1].cy, cluster.subClusters[1].cz) ?? memberProjs[memberProjs.length - 1],
-            rgb: cluster.subClusters[1].rgb,
+            pt: project3D(cam, lastSub.cx, lastSub.cy, lastSub.cz) ?? memberProjs[memberProjs.length - 1],
+            rgb: lastSub.rgb,
           }
         : { pt: memberProjs[memberProjs.length - 1], rgb: polToRgb(cluster.members[cluster.members.length - 1].pol) }
 
     // Soft ambient outer glow around the cushion
-    drawRoundedHullPath(ctx, memberProjs, pillR * 1.44)
+    drawRoundedHullPath(ctx, memberProjs, pillR * (activeExec ? 1.72 : 1.44))
     const glowGrad = ctx.createLinearGradient(gradA.pt.x, gradA.pt.y, gradB.pt.x, gradB.pt.y)
-    glowGrad.addColorStop(0, rgbStr(gradA.rgb[0], gradA.rgb[1], gradA.rgb[2], dark ? 0.16 : 0.10))
-    glowGrad.addColorStop(0.5, rgbStr(cr, cg, cb, dark ? 0.22 : 0.13))
-    glowGrad.addColorStop(1, rgbStr(gradB.rgb[0], gradB.rgb[1], gradB.rgb[2], dark ? 0.16 : 0.10))
+    if (activeExec) {
+      glowGrad.addColorStop(0, 'rgba(52,211,153,0.42)')
+      glowGrad.addColorStop(0.5, 'rgba(110,231,183,0.52)')
+      glowGrad.addColorStop(1, 'rgba(52,211,153,0.42)')
+    } else {
+      glowGrad.addColorStop(0, rgbStr(gradA.rgb[0], gradA.rgb[1], gradA.rgb[2], dark ? 0.16 : 0.10))
+      glowGrad.addColorStop(0.5, rgbStr(cr, cg, cb, dark ? 0.22 : 0.13))
+      glowGrad.addColorStop(1, rgbStr(gradB.rgb[0], gradB.rgb[1], gradB.rgb[2], dark ? 0.16 : 0.10))
+    }
     ctx.fillStyle = glowGrad
     ctx.fill()
 
@@ -1279,25 +1453,40 @@ function drawCompositePill(
     ctx.fill()
 
     // Crisp rim outline
-    ctx.strokeStyle = selected
-      ? (dark ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.78)')
-      : (dark ? 'rgba(255,255,255,0.24)' : 'rgba(15,23,42,0.18)')
-    ctx.lineWidth = (selected ? 2.2 : 1.2) * dpr
+    ctx.strokeStyle = activeExec
+      ? 'rgba(110,231,183,0.98)'
+      : selected
+        ? (dark ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.78)')
+        : (dark ? 'rgba(255,255,255,0.24)' : 'rgba(15,23,42,0.18)')
+    ctx.lineWidth = (activeExec ? 2.8 : selected ? 2.2 : 1.2) * dpr
     ctx.stroke()
   }
 
-  // Singular composite symbol centered cleanly inside the pill/cushion
+  // Singular composite symbol centered cleanly inside the pill/cushion/bar
   if (cluster.symbol) {
     const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb
     const symLen = cluster.symbol.length
-    const scaleFactor =
-      cluster.members.length >= 6
-        ? (symLen >= 3 ? 0.84 : symLen === 2 ? 1.05 : 1.28)
-        : cluster.members.length >= 3
-          ? (symLen >= 3 ? 0.72 : symLen === 2 ? 0.88 : 1.08)
-          : (symLen >= 2 ? 0.82 : 0.92)
-    const fontSize = Math.max(9.5 * dpr, pillR * scaleFactor)
-    ctx.font = `700 ${fontSize}px STIXGeneral, ui-sans-serif, -apple-system, sans-serif`
+    let fontSize: number
+    if (cluster.members.length >= 16) {
+      let minX = Infinity
+      let maxX = -Infinity
+      for (const pt of memberProjs) {
+        if (pt.x < minX) minX = pt.x
+        if (pt.x > maxX) maxX = pt.x
+      }
+      const barSpan = Math.max(pillR * 2, maxX - minX + pillR * 1.4)
+      fontSize = Math.max(9.5 * dpr, Math.min(pillR * 0.96, (barSpan * 0.82) / Math.max(symLen * 0.56, 1)))
+      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`
+    } else {
+      const scaleFactor =
+        cluster.members.length >= 6
+          ? (symLen >= 3 ? 0.84 : symLen === 2 ? 1.05 : 1.28)
+          : cluster.members.length >= 3
+            ? (symLen >= 3 ? 0.72 : symLen === 2 ? 0.88 : 1.08)
+            : (symLen >= 2 ? 0.82 : 0.92)
+      fontSize = Math.max(9.5 * dpr, pillR * scaleFactor)
+      ctx.font = `700 ${fontSize}px STIXGeneral, ui-sans-serif, -apple-system, sans-serif`
+    }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillStyle = lum > 165 ? 'rgba(15,23,42,0.94)' : 'rgba(255,255,255,0.98)'
@@ -1374,32 +1563,44 @@ function drawSphere(
   if (lum < 55 && dark) {
     ctx.beginPath()
     ctx.arc(x, y, r + 1.4 * dpr, 0, Math.PI * 2)
-    ctx.strokeStyle = 'rgba(255,255,255,0.30)'
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)'
     ctx.lineWidth = 1.2 * dpr
     ctx.stroke()
   } else if (lum > 220 && !dark) {
     ctx.beginPath()
-    ctx.arc(x, y, r + 1.0 * dpr, 0, Math.PI * 2)
-    ctx.strokeStyle = 'rgba(15,23,42,0.20)'
+    ctx.arc(x, y, r + 1.2 * dpr, 0, Math.PI * 2)
+    ctx.strokeStyle = 'rgba(15,23,42,0.26)'
     ctx.lineWidth = 1.2 * dpr
     ctx.stroke()
   }
 
   if (!isGray && lum > 55) {
-    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 1.65)
-    glow.addColorStop(0, rgbStr(cr, cg, cb, dark ? 0.24 : 0.14))
-    glow.addColorStop(1, rgbStr(cr, cg, cb, 0))
+    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 1.7)
+    glow.addColorStop(0, lum > 220 ? (dark ? 'rgba(255,255,255,0.34)' : 'rgba(148,163,184,0.22)') : rgbStr(cr, cg, cb, dark ? 0.24 : 0.14))
+    glow.addColorStop(1, lum > 220 ? 'rgba(255,255,255,0)' : rgbStr(cr, cg, cb, 0))
     ctx.beginPath()
-    ctx.arc(x, y, r * 1.65, 0, Math.PI * 2)
+    ctx.arc(x, y, r * 1.7, 0, Math.PI * 2)
     ctx.fillStyle = glow
     ctx.fill()
   }
 
   const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.34, r * 0.06, x, y, r)
   if (lum < 55) {
-    grad.addColorStop(0, '#62687c')
-    grad.addColorStop(0.3, rgbStr(cr, cg, cb))
-    grad.addColorStop(1, '#08090c')
+    grad.addColorStop(0, '#464c5e')
+    grad.addColorStop(0.28, '#161820')
+    grad.addColorStop(1, '#050608')
+  } else if (lum > 220) {
+    // Pure luminous White (Photon γ) — stays bright white all the way to the rim, never dark gray!
+    grad.addColorStop(0, '#ffffff')
+    grad.addColorStop(0.58, '#ffffff')
+    grad.addColorStop(0.88, '#eef2f6')
+    grad.addColorStop(1, '#cbd5e1')
+  } else if (isGray) {
+    // Distinct matte neutral Gray (Higgs H)
+    grad.addColorStop(0, '#c0c6d0')
+    grad.addColorStop(0.32, '#8b919d')
+    grad.addColorStop(0.84, '#626874')
+    grad.addColorStop(1, '#464b56')
   } else {
     grad.addColorStop(0, '#ffffff')
     grad.addColorStop(0.28, rgbStr(cr, cg, cb))
@@ -1421,76 +1622,12 @@ function drawSphere(
   }
 }
 
-/**
- * Directional evolution arrow pointing directly along the particle's discrete velocity vector `p.vel`.
- */
-function drawEvolutionArrow(
-  ctx: CanvasRenderingContext2D,
-  cam: ReturnType<typeof buildCameraBasis>,
-  p: LatticeParticle,
-  rgb: [number, number, number],
-  dark: boolean,
-  dpr: number,
-  frontHalf: boolean,
-) {
-  const [vx, vy, vz] = p.vel
-  const vlen = Math.hypot(vx, vy, vz)
-  if (vlen === 0) return
-  const ux = vx / vlen
-  const uy = vy / vlen
-  const uz = vz / vlen
-  const px = p.ix * LATTICE_SPACING
-  const py = p.iy * LATTICE_SPACING
-  const pz = p.iz * LATTICE_SPACING
-
-  const centerProj = project3D(cam, px, py, pz)
-  const startProj = project3D(cam, px + ux * POINT_RADIUS * 1.05, py + uy * POINT_RADIUS * 1.05, pz + uz * POINT_RADIUS * 1.05)
-  const tipProj = project3D(cam, px + ux * (POINT_RADIUS + 0.52), py + uy * (POINT_RADIUS + 0.52), pz + uz * (POINT_RADIUS + 0.52))
-  if (!centerProj || !startProj || !tipProj) return
-
-  const isFront = tipProj.depth <= centerProj.depth
-  if (isFront !== frontHalf) return
-
-  const [cr, cg, cb] = rgb
-  const lum = (cr + cg + cb) / 3
-  const strokeColor =
-    lum < 55
-      ? (dark ? 'rgba(226,232,240,0.88)' : 'rgba(30,41,59,0.88)')
-      : lum > 220
-        ? (dark ? 'rgba(255,255,255,0.92)' : 'rgba(51,65,85,0.80)')
-        : rgbStr(cr, cg, cb, dark ? 0.96 : 0.90)
-
-  const dx = tipProj.x - startProj.x
-  const dy = tipProj.y - startProj.y
-  const len = Math.hypot(dx, dy)
-  if (len < 2 * dpr) return
-  const ang = Math.atan2(dy, dx)
-  const headLen = Math.min(len * 0.45, 9 * dpr)
-
-  ctx.beginPath()
-  ctx.moveTo(startProj.x, startProj.y)
-  ctx.lineTo(tipProj.x, tipProj.y)
-  ctx.strokeStyle = strokeColor
-  ctx.lineWidth = 2.4 * dpr
-  ctx.lineCap = 'round'
-  ctx.stroke()
-
-  ctx.beginPath()
-  ctx.moveTo(tipProj.x, tipProj.y)
-  ctx.lineTo(tipProj.x - Math.cos(ang - 0.52) * headLen, tipProj.y - Math.sin(ang - 0.52) * headLen)
-  ctx.moveTo(tipProj.x, tipProj.y)
-  ctx.lineTo(tipProj.x - Math.cos(ang + 0.52) * headLen, tipProj.y - Math.sin(ang + 0.52) * headLen)
-  ctx.strokeStyle = strokeColor
-  ctx.lineWidth = 2.4 * dpr
-  ctx.lineCap = 'round'
-  ctx.stroke()
-}
-
 export function PointSandbox({
   particles,
   flashes,
   selectedId,
   selectedClusterId,
+  activeClusterId,
   initialZoom,
   cameraKey,
   playbackRate,
@@ -1506,6 +1643,7 @@ export function PointSandbox({
   flashes: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number] }>
   selectedId: number | null
   selectedClusterId: string | null
+  activeClusterId?: string | null
   initialZoom: number
   cameraKey: string
   playbackRate: number
@@ -1522,6 +1660,7 @@ export function PointSandbox({
   const flashesRef = useRef(flashes)
   const selectedRef = useRef(selectedId)
   const selectedClusterRef = useRef(selectedClusterId)
+  const activeClusterRef = useRef(activeClusterId ?? null)
   const rateRef = useRef(playbackRate)
   const onAdvanceRef = useRef(onAdvanceTick)
   const onClickParticleRef = useRef(onClickParticle)
@@ -1534,6 +1673,7 @@ export function PointSandbox({
   flashesRef.current = flashes
   selectedRef.current = selectedId
   selectedClusterRef.current = selectedClusterId
+  activeClusterRef.current = activeClusterId ?? null
   rateRef.current = playbackRate
   onAdvanceRef.current = onAdvanceTick
   onClickParticleRef.current = onClickParticle
@@ -1643,13 +1783,47 @@ export function PointSandbox({
       const elemSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
       const elemHadronSplit = Math.max(0, Math.min(1, (6.0 - zoom) / 1.0))
       const elemFermionSplit = Math.max(0, Math.min(1, (4.2 - zoom) / 0.9))
+      const wordSplit = Math.max(0, Math.min(1, (11.2 - zoom) / 1.4))
+      const wordByteSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
+      const wordNibbleSplit = Math.max(0, Math.min(1, (5.6 - zoom) / 1.0))
+      const wordPairSplit = Math.max(0, Math.min(1, (3.4 - zoom) / 0.9))
       const { clusters } = findCompositeClusters(particlesRef.current)
 
       const activeComposites: CompositeCluster[] = []
       const hiddenMemberIds = new Set<number>()
       for (const cl of clusters) {
-        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
-        if (isElement) {
+        const isWord =
+          cl.subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters[0].subClusters.length >= 2
+        const isElement = !isWord && cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        if (isWord) {
+          if (wordSplit < 0.5) {
+            activeComposites.push(cl)
+            for (const m of cl.members) hiddenMemberIds.add(m.id)
+          } else if (wordByteSplit < 0.5) {
+            for (const b of cl.subClusters) {
+              activeComposites.push(b)
+              for (const m of b.members) hiddenMemberIds.add(m.id)
+            }
+          } else if (wordNibbleSplit < 0.5) {
+            for (const b of cl.subClusters) {
+              for (const n of b.subClusters) {
+                activeComposites.push(n)
+                for (const m of n.members) hiddenMemberIds.add(m.id)
+              }
+            }
+          } else if (wordPairSplit < 0.5) {
+            for (const b of cl.subClusters) {
+              for (const n of b.subClusters) {
+                for (const p of n.subClusters) {
+                  activeComposites.push(p)
+                  for (const m of p.members) hiddenMemberIds.add(m.id)
+                }
+              }
+            }
+          }
+        } else if (isElement) {
           if (elemSplit < 0.5) {
             activeComposites.push(cl)
             for (const m of cl.members) hiddenMemberIds.add(m.id)
@@ -1808,7 +1982,7 @@ export function PointSandbox({
         const midX = (pts[0].x + pts[1].x) * 0.5
         const midY = (pts[0].y + pts[1].y) * 0.5
         if (lastPinchDist > 0) {
-          camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
+          camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
         }
         panByScreenDelta(midX - lastPinchMidX, midY - lastPinchMidY)
         lastPinchDist = dist
@@ -1872,11 +2046,11 @@ export function PointSandbox({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       if (e.ctrlKey || e.metaKey) {
-        camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.015))
+        camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.015))
       } else if (Math.abs(e.deltaX) > 2 || e.shiftKey) {
         panByScreenDelta(-e.deltaX, -e.deltaY)
       } else {
-        camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.005))
+        camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.005))
       }
       syncSelectedAnchor()
     }
@@ -1947,12 +2121,26 @@ export function PointSandbox({
       const elemSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
       const elemHadronSplit = Math.max(0, Math.min(1, (6.0 - zoom) / 1.0))
       const elemFermionSplit = Math.max(0, Math.min(1, (4.2 - zoom) / 0.9))
+      const wordSplit = Math.max(0, Math.min(1, (11.2 - zoom) / 1.4))
+      const wordByteSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
+      const wordNibbleSplit = Math.max(0, Math.min(1, (5.6 - zoom) / 1.0))
+      const wordPairSplit = Math.max(0, Math.min(1, (3.4 - zoom) / 0.9))
       const { clusters } = findCompositeClusters(pList)
 
       const memberAlphaById = new Map<number, number>()
       for (const cl of clusters) {
-        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
-        const alpha = isElement ? elemFermionSplit : cl.subClusters.length >= 2 ? subPairSplit : pairSplit
+        const isWord =
+          cl.subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters[0].subClusters.length >= 2
+        const isElement = !isWord && cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        const alpha = isWord
+          ? wordPairSplit
+          : isElement
+            ? elemFermionSplit
+            : cl.subClusters.length >= 2
+              ? subPairSplit
+              : pairSplit
         for (const m of cl.members) memberAlphaById.set(m.id, alpha)
       }
 
@@ -1983,8 +2171,59 @@ export function PointSandbox({
         items.push({ kind: 'particle', p, depth: pt.depth, x: pt.x, y: pt.y, scale: pt.scale, alpha })
       }
       for (const cl of clusters) {
-        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
-        if (isElement) {
+        const isWord =
+          cl.subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters.length >= 2 &&
+          cl.subClusters[0].subClusters[0].subClusters.length >= 2
+        const isElement = !isWord && cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        if (isWord) {
+          const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
+          if (pt) {
+            items.push({ kind: 'cluster', cl, split: wordSplit, opacityMul: 1 - wordByteSplit, depth: pt.depth })
+          }
+          if (wordSplit > 0.03) {
+            for (const b of cl.subClusters) {
+              const bpt = project3D(cam, b.cx, b.cy, b.cz)
+              if (bpt) {
+                items.push({
+                  kind: 'cluster',
+                  cl: b,
+                  split: wordByteSplit,
+                  opacityMul: wordSplit * (1 - wordNibbleSplit),
+                  depth: bpt.depth,
+                })
+              }
+              if (wordByteSplit > 0.03) {
+                for (const n of b.subClusters) {
+                  const npt = project3D(cam, n.cx, n.cy, n.cz)
+                  if (npt) {
+                    items.push({
+                      kind: 'cluster',
+                      cl: n,
+                      split: wordNibbleSplit,
+                      opacityMul: wordByteSplit * (1 - wordPairSplit),
+                      depth: npt.depth,
+                    })
+                  }
+                  if (wordNibbleSplit > 0.03) {
+                    for (const f of n.subClusters) {
+                      const fpt = project3D(cam, f.cx, f.cy, f.cz)
+                      if (fpt) {
+                        items.push({
+                          kind: 'cluster',
+                          cl: f,
+                          split: wordPairSplit,
+                          opacityMul: wordNibbleSplit,
+                          depth: fpt.depth,
+                        })
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        } else if (isElement) {
           const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
           if (pt) {
             items.push({ kind: 'cluster', cl, split: elemSplit, opacityMul: 1 - elemHadronSplit, depth: pt.depth })
@@ -2052,6 +2291,7 @@ export function PointSandbox({
             dark,
             dpr,
             item.opacityMul,
+            item.cl.id === activeClusterRef.current,
           )
           continue
         }
@@ -2064,9 +2304,7 @@ export function PointSandbox({
         const r = Math.max(8 * dpr, POINT_RADIUS * item.scale)
         ctx.save()
         ctx.globalAlpha = innerAlpha
-        drawEvolutionArrow(ctx, cam, p, rgb, dark, dpr, false)
         drawSphere(ctx, item.x, item.y, r, rgb, isGray, dark, p.id === selectedRef.current, dpr)
-        drawEvolutionArrow(ctx, cam, p, rgb, dark, dpr, true)
         const displaySymbol = currentParticleSymbol(p)
         if (displaySymbol) {
           const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]

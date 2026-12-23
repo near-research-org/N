@@ -329,7 +329,7 @@ export function createQNibblesUniverse(): LatticeParticle[] {
   return out
 }
 
-function makeCirculatingQByte(
+export function makeCirculatingQByte(
   baseId: number,
   ix: number,
   iy: number,
