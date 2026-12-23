@@ -12,14 +12,23 @@ open Lean
 
 namespace Native
 
-private structure Program where
+/-- Verified program data loaded and kernel-replayed from one or more N modules. -/
+structure Program where
+  /-- Kernel-replayed environment containing all verified declarations. -/
   env : Environment
+  /-- Declared base axes and their selector variants. -/
   axes : Array (Name × Array (Name × String)) := #[]
+  /-- Verified `(q, p)` tensor ranks keyed by carrier name. -/
   ranks : Array (Name × Nat × Nat) := #[]
+  /-- Product layouts keyed by carrier name. -/
   products : Array (Name × Array Sugarizer.FieldInfo) := #[]
+  /-- Registered single-oscillator state aliases. -/
   names : Array (Name × Sugarizer.NamedState) := #[]
+  /-- Registered coupled state aliases. -/
   coupled : Array (Name × Sugarizer.CoupledState) := #[]
+  /-- Verified orbits exported by the requested root module(s). -/
   orbits : Array Sugarizer.Orbit := #[]
+  /-- Explicit companion orbits exported by the requested root module(s). -/
   companions : Array Sugarizer.Orbit := #[]
 
 private def replayChecked (env : Environment) (roots : Array Name) : IO Environment := do
@@ -38,7 +47,8 @@ private def replayChecked (env : Environment) (roots : Array Name) : IO Environm
       todo := todo ++ ind.all.toArray
   (← mkEmptyEnvironment).replay defs
 
-private def load (rootMods : Array Name) : IO Program := do
+/-- Load and kernel-replay one or more verified N modules with zero axioms. -/
+def load (rootMods : Array Name) : IO Program := do
   if rootMods.isEmpty then throw <| IO.userError "expected at least one module name"
   initSearchPath (← findSysroot)
   let imports := rootMods.map fun m => { module := m : Import }
@@ -104,7 +114,8 @@ private def literal (s : String) : String :=
     else acc.push c) ""
   "\"" ++ body ++ "\""
 
-private def ctype (n : Name) := "N_" ++ ident n
+/-- Mangle a Lean carrier name into a valid C/Metal/WGSL identifier. -/
+def ctype (n : Name) := "N_" ++ ident n
 private def variant (owner key : Name) := ctype owner ++ "_" ++ ident (.mkSimple key.getString!)
 private def member (f : Sugarizer.FieldInfo) := "f_" ++ ident (.mkSimple f.label)
 private def lines (ss : List String) := String.intercalate "\n" ss ++ "\n"
@@ -658,55 +669,8 @@ private def emitCombine (p : Program) (owner : Name) (fs : Array Sugarizer.Field
       code := code ++ s!"    r.mode[{idx}] = a.mode[{idx}] ? a.mode[{idx}] : b.mode[{idx}];\n"
   return code ++ "    return r;\n}\n\n"
 
-private def emitCodec (p : Program) (owner : Name) (fs : Array Sugarizer.FieldInfo)
-    (stepped : Bool) : IO String := do
-  let t := ctype owner
-  let mut dec := s!"void {t}_from_bytes({t} *s, const uint8_t *buf, size_t len, size_t *pos) " ++ "{\n"
-  let mut enc := s!"void {t}_to_bytes(const {t} *s, uint8_t *buf, size_t len, size_t *pos) " ++ "{\n"
-  for f in fs do
-    let x := member f
-    let ft := ctype f.owner
-    if isProduct p f.owner then
-      dec := dec ++ s!"    {ft}_from_bytes(&s->{x}, buf, len, pos);\n"
-      enc := enc ++ s!"    {ft}_to_bytes(&s->{x}, buf, len, pos);\n"
-    else
-      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
-      if f.pin.isNone && sz > 1 then
-        dec := dec ++ "    if (*pos < len) {\n"
-        if sz == 3 then
-          dec := dec ++ "        int8_t v = (int8_t)buf[(*pos)++];\n"
-          dec := dec ++ s!"        s->{x} = ({ft})((v > 0) - (v < 0));\n"
-        else
-          dec := dec ++ s!"        s->{x} = ({ft})(buf[(*pos)++] % {sz});\n"
-        dec := dec ++ "    }\n"
-        enc := enc ++ "    if (*pos < len) {\n"
-        if sz == 3 then
-          enc := enc ++ s!"        buf[(*pos)++] = (uint8_t)(int8_t)((int)s->{x} * 127);\n"
-        else
-          enc := enc ++ s!"        buf[(*pos)++] = (uint8_t)s->{x};\n"
-        enc := enc ++ "    }\n"
-      if stepped && !isPrimitiveLeaf p fs then
-        dec := dec ++ s!"    s->{x}_phase = (int)s->{x} > 0 ? 0 : ((int)s->{x} < 0 ? 2 : 1);\n"
-  if stepped && oscillator p fs then
-    let i := movingIndex fs
-    let f := fs[i]!
-    let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
-    if sz == 3 then
-      dec := dec ++ s!"    s->phase = (int)s->{member f} > 0 ? 0 : ((int)s->{member f} < 0 ? 2 : 1);\n"
-    else if sz == 4 then
-      dec := dec ++ s!"    s->phase = (uint8_t)s->{member f};\n"
-  else if stepped && isPrimitiveLeaf p fs then
-    for f in fs, idx in [:fs.size] do
-      let sz := (lookup p.axes f.owner).map (·.size) |>.getD 0
-      if sz == 3 then
-        dec := dec ++ s!"    s->phase[{idx}] = (int)s->{member f} > 0 ? 0 : ((int)s->{member f} < 0 ? 2 : 1);\n"
-      else if sz == 4 then
-        dec := dec ++ s!"    s->phase[{idx}] = (uint8_t)s->{member f};\n"
-  dec := dec ++ "    (void)s; (void)buf; (void)len; (void)pos;\n}\n\n"
-  enc := enc ++ "    (void)s; (void)buf; (void)len; (void)pos;\n}\n\n"
-  return dec ++ enc
-
-private def emit (p : Program) : IO String := do
+/-- Emit pure standalone C11 code for all verified carriers, `step`, `combine`, and `verify`. -/
+def emit (p : Program) : IO String := do
   let mut code := lines ["/* Generated by nCompile from kernel-checked N declarations. */",
     "#include <stdint.h>", "#include <stdio.h>", "#include <stdbool.h>",
     "#include <string.h>", ""]
@@ -724,58 +688,35 @@ private def emit (p : Program) : IO String := do
   for (owner, fs) in p.products do
     if moving.contains owner then code := code ++ (← emitStep p owner fs)
     code := code ++ (← emitCombine p owner fs (moving.contains owner))
-    code := code ++ (← emitCodec p owner fs (moving.contains owner))
   let primaryIdx? :=
     (p.orbits.findIdx? fun o => o.halts.isEmpty) <|> (if p.orbits.isEmpty then none else some 0)
   let primaryOrbit? := primaryIdx?.bind fun idx => p.orbits[idx]?
-  let mut verifyBody := ""
-  if let some po := primaryOrbit? then
-    let rt := ctype po.owner
-    verifyBody := verifyBody ++ s!"    {rt} initial_state;\n"
-    verifyBody := verifyBody ++ "    memset(&initial_state, 0, sizeof initial_state);\n"
+  let mut verifyFn := "bool n_verify_all(void) {\n"
   for o in p.orbits, i in [:p.orbits.size] do
     code := code ++ (← emitRunner p o i)
     let failure := literal (display o.witness ++ " failed its runtime checks")
-    let arg := if primaryIdx? == some i then "&initial_state" else "NULL"
-    verifyBody := verifyBody ++ lines [s!"    if (!{runner o i}({arg})) " ++ "{",
-      s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return 1;", "    }"]
-  let streamBlock ← do
-    if let some po := primaryOrbit? then
+    verifyFn := verifyFn ++ lines [s!"    if (!{runner o i}(NULL)) " ++ "{",
+      s!"        fputs({failure}, stderr);", "        fputc('\\n', stderr);", "        return false;", "    }"]
+  verifyFn := verifyFn ++ "    return true;\n}\n\n"
+  let initFn :=
+    match primaryIdx?, primaryOrbit? with
+    | some idx, some po =>
       let rt := ctype po.owner
-      let runStream := lines [
-        "    if (argc == 4 && strcmp(argv[1], \"--run\") == 0) {",
-        "        FILE *fin = strcmp(argv[2], \"-\") == 0 ? stdin : fopen(argv[2], \"rb\");",
-        "        FILE *fout = strcmp(argv[3], \"-\") == 0 ? stdout : fopen(argv[3], \"wb\");",
-        "        if (!fin || !fout) { perror(\"open\"); return 1; }",
-        s!"        {rt} state = initial_state;",
-        "        uint8_t in_buf[4096], out_buf[4096];",
-        "        size_t nread;",
-        "        while ((nread = fread(in_buf, 1, sizeof in_buf, fin)) > 0) {",
-        "            size_t ipos = 0, opos = 0;",
-        "            while (ipos < nread) {",
-        s!"                {rt} obs = initial_state;",
-        "                size_t before = ipos;",
-        s!"                {rt}_from_bytes(&obs, in_buf, nread, &ipos);",
-        "                if (ipos == before) break;",
-        s!"                state = {rt}_step(state);",
-        s!"                state = {rt}_combine(state, obs);",
-        s!"                if (!{rt}_valid(state, false)) return 2;",
-        s!"                {rt}_to_bytes(&state, out_buf, sizeof out_buf, &opos);",
-        "                if (opos + sizeof state > sizeof out_buf) {",
-        "                    fwrite(out_buf, 1, opos, fout);",
-        "                    opos = 0;",
-        "                }",
-        "            }",
-        "            if (opos > 0) fwrite(out_buf, 1, opos, fout);",
-        "        }",
-        "        if (fin != stdin) fclose(fin);",
-        "        if (fout != stdout) fclose(fout);",
-        "        return 0;",
-        "    }"]
-      pure runStream
-    else
-      pure "    (void)argc; (void)argv;\n"
-  return code ++ "int main(int argc, char **argv) {\n" ++ verifyBody ++ streamBlock ++ "    return 0;\n}\n"
+      lines [
+        s!"{rt} n_primary_init(void) " ++ "{",
+        s!"    {rt} s;",
+        "    memset(&s, 0, sizeof s);",
+        s!"    (void){runner po idx}(&s);",
+        "    return s;",
+        "}", ""]
+    | _, _ => ""
+  let mainBlock := lines [
+    "#ifndef N_NO_MAIN",
+    "int main(void) {",
+    "    return n_verify_all() ? 0 : 1;",
+    "}",
+    "#endif"]
+  return code ++ verifyFn ++ initFn ++ mainBlock
 
 /-! ## Apple Metal Backend -/
 
@@ -1074,15 +1015,15 @@ private def emitMetalCombine (p : Program) (owner : Name) (fs : Array Sugarizer.
       code := code ++ s!"    r.mode[{idx}] = a.mode[{idx}] ? a.mode[{idx}] : b.mode[{idx}];\n"
   return code ++ "    return r;\n}\n\n"
 
-private def emitMetal (p : Program) : IO String := do
+/-- Emit pure Apple Metal shader code for all verified carriers, `step`, `combine`, and kernels. -/
+def emitMetal (p : Program) : IO String := do
   let mut code := lines [
     "/* Generated by nCompile (--target metal) from kernel-checked N declarations. */",
     "#include <metal_stdlib>",
     "using namespace metal;", ""]
   for (owner, q, r) in p.ranks do
     p.checkRank owner q r
-    code := code ++ s!"constant uint32_t {ctype owner}_rank_q = {q}u;\n"
-    code := code ++ s!"constant uint32_t {ctype owner}_rank_p = {r}u;\n"
+    code := code ++ s!"enum : uint32_t " ++ "{ " ++ s!"{ctype owner}_rank_q = {q}u, {ctype owner}_rank_p = {r}u" ++ " };\n"
   if !p.ranks.isEmpty then code := code ++ "\n"
   for (owner, vs) in p.axes do
     code := code ++ emitMetalAxis owner vs
@@ -1120,6 +1061,27 @@ private def emitMetal (p : Program) : IO String := do
         s!"        s = {t}_combine({t}_step(s), in_s);",
         "    }",
         "    states[gid] = s;",
+        "}", "",
+        s!"kernel void {t}_init_array(device {t} *states [[buffer(0)]],",
+        s!"    constant {t} &seed [[buffer(1)]],",
+        "    constant uint32_t &count [[buffer(2)]],",
+        "    uint gid [[thread_position_in_grid]]) {",
+        "    if (gid >= count) return;",
+        s!"    {t} s = seed;",
+        "    uint32_t shift = gid & 3u;",
+        "    for (uint32_t i = 0; i < shift; ++i) {",
+        s!"        s = {t}_step(s);",
+        "    }",
+        "    states[gid] = s;",
+        "}", "",
+        s!"kernel void {t}_step_combine_ring(const device {t} *in_states [[buffer(0)]],",
+        s!"    device {t} *out_states [[buffer(1)]],",
+        s!"    const device {t} *obs [[buffer(2)]],",
+        "    constant uint32_t &count [[buffer(3)]],",
+        "    uint gid [[thread_position_in_grid]]) {",
+        "    if (gid >= count) return;",
+        s!"    {t} src = (gid == 0u) ? obs[0] : in_states[gid - 1u];",
+        s!"    out_states[gid] = {t}_combine({t}_step(in_states[gid]), src);",
         "}", ""]
   let mut cycleOwners : NameSet := {}
   for o in p.orbits do
@@ -1548,16 +1510,22 @@ private def wasmFuncCombineLeaves : Array UInt8 :=
       #[0x0C, 0x00, 0x0B, 0x0B]
   wasmBody 4 code
 
-private def emitWasm (p : Program) : IO ByteArray := do
+/-- Emit raw WebAssembly MVP 1.0 binary bytes for all verified orbits and `combine`. -/
+def emitWasm (p : Program) : IO ByteArray := do
   for (owner, q, r) in p.ranks do
     p.checkRank owner q r
-  let dataBase : Nat := 4096
-  let orbitCount := p.orbits.size
+  let mut flats : Array FlatOrbit := #[]
+  let mut maxLeaves : Nat := 1
+  for o in p.orbits do
+    let flat ← flattenOrbit p o
+    if flat.leafCount > maxLeaves then maxLeaves := flat.leafCount
+    flats := flats.push flat
+  let dataBase : Nat := max 4096 (maxLeaves * 32)
+  let orbitCount := flats.size
   let orbitTableBytes := orbitCount * 24
   let mut payload : Array UInt8 := #[]
   let mut headers : Array (Array Int) := #[]
-  for o in p.orbits do
-    let flat ← flattenOrbit p o
+  for flat in flats do
     let specPtr := dataBase + orbitTableBytes + payload.size
     for v in flat.specs do payload := pushI32LE payload v
     let rowsPtr := dataBase + orbitTableBytes + payload.size
@@ -1617,7 +1585,8 @@ private def emitWasm (p : Program) : IO ByteArray := do
 private def wgslIntList (xs : Array Int) : String :=
   String.intercalate ", " (xs.toList.map fun v => s!"{v}")
 
-private def emitWgsl (p : Program) : IO String := do
+/-- Emit pure WebGPU (WGSL 1.0) compute shader code for all verified orbits and `combine`. -/
+def emitWgsl (p : Program) : IO String := do
   let mut rankConsts := ""
   for (owner, q, r) in p.ranks do
     p.checkRank owner q r
@@ -1860,7 +1829,7 @@ private def parseCliArgs (args : List String) : IO (Array Name × String × Stri
 
 /-- Emit standalone C11, Apple Metal, WebAssembly (`.wasm`), or WebGPU (`.wgsl`)
 for one or more verified N modules. -/
-def main (args : List String) : IO Unit := do
+def Native.cliMain (args : List String) : IO Unit := do
   let (mods, target, path) ← parseCliArgs args
   let p ← Native.load mods
   match target with
