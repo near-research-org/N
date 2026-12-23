@@ -22,7 +22,6 @@ import { translateName, translateSymbol, type DomainLens } from '@/lib/domain-le
 import { ELEMENT_NAMES } from '@/lib/elements'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
 import { HADRON_NAMES } from '@/lib/hadrons'
-import { lowerLatticeToOpenQasm3 } from '@/lib/qasm'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 import {
   colorToPol,
@@ -955,16 +954,6 @@ interface ExecResult {
   error?: string
 }
 
-interface QasmRunResult {
-  ok: boolean
-  backend?: string
-  shots?: number
-  counts?: Record<string, number>
-  probabilities?: Record<string, number>
-  durationMs?: number
-  error?: string
-}
-
 const VISIBLE_PARTICLES = CONSTRUCTS.filter(c => c.group === 'Bosons' || c.group === 'Fermions')
 const VISIBLE_IDS = new Set(VISIBLE_PARTICLES.map(c => c.id))
 
@@ -1014,16 +1003,12 @@ export function StudioApp() {
   const [execPending, setExecPending] = useState(false)
   const [execResult, setExecResult] = useState<ExecResult | null>(null)
   const [showDisasm, setShowDisasm] = useState(false)
-  const [qasmOpen, setQasmOpen] = useState(false)
-  const [qasmTicks, setQasmTicks] = useState(1)
-  const [qasmPending, setQasmPending] = useState(false)
-  const [qasmResult, setQasmResult] = useState<QasmRunResult | null>(null)
 
   // Restore last selected mode and domain lens across refreshes
   useEffect(() => {
     try {
       const savedLens = window.localStorage.getItem(DOMAIN_LENS_STORAGE_KEY)
-      if (savedLens === 'physics' || savedLens === 'math') {
+      if (savedLens === 'physics' || savedLens === 'math' || savedLens === 'compute') {
         setDomainLens(savedLens)
       }
       const raw = window.localStorage.getItem(CONSTRUCT_STORAGE_KEY)
@@ -1489,26 +1474,6 @@ export function StudioApp() {
   const isFermionMode = selectedPair !== null || (selected === null && activeConstruct?.group === 'Fermions')
 
   const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
-  const qasmProgram = qasmOpen ? lowerLatticeToOpenQasm3(particles, qasmTicks) : null
-
-  async function runOpenQasm() {
-    const prog = lowerLatticeToOpenQasm3(particles, qasmTicks)
-    if (prog.qubitCount === 0) return
-    setQasmPending(true)
-    try {
-      const res = await fetch('/api/qasm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: prog.source, shots: 256 }),
-      })
-      const data = (await res.json()) as QasmRunResult
-      setQasmResult(data)
-    } catch (err: unknown) {
-      setQasmResult({ ok: false, error: err instanceof Error ? err.message : String(err) })
-    } finally {
-      setQasmPending(false)
-    }
-  }
 
   function selectDomainLens(next: DomainLens) {
     setDomainLens(next)
@@ -1562,31 +1527,37 @@ export function StudioApp() {
     setDrawerDragY(0)
   }
 
+  const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? 'ℳ₁¹' : 'σ₁¹'
+  const layer2Glyph = domainLens === 'math' ? 'ℙ₂²' : domainLens === 'compute' ? 'ℳ₂²' : 'ψ₂²'
+
   const inspectorControls = (onClose: () => void, isMobile: boolean) => (
     <>
-      {/* Domain Lens switcher (Physics <-> Math) + close */}
+      {/* Domain Lens switcher (σ Physics | ℙ Math | ℳ Compute) + close */}
       <div className="flex items-center gap-1.5">
         <div role="group" aria-label="Domain view" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
-          <Button
-            type="button"
-            variant={domainLens === 'physics' ? 'secondary' : 'ghost'}
-            size="xs"
-            aria-pressed={domainLens === 'physics'}
-            onClick={() => selectDomainLens('physics')}
-            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'physics' ? 'shadow-xs' : 'text-muted-foreground'}`}
-          >
-            Physics
-          </Button>
-          <Button
-            type="button"
-            variant={domainLens === 'math' ? 'secondary' : 'ghost'}
-            size="xs"
-            aria-pressed={domainLens === 'math'}
-            onClick={() => selectDomainLens('math')}
-            className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? 'shadow-xs' : 'text-muted-foreground'}`}
-          >
-            Math
-          </Button>
+          {(
+            [
+              { id: 'physics', glyph: 'σ', title: 'Physics' },
+              { id: 'math', glyph: 'ℙ', title: 'Math' },
+              { id: 'compute', glyph: 'ℳ', title: 'Compute' },
+            ] as const
+          ).map(tab => (
+            <Button
+              key={tab.id}
+              type="button"
+              variant={domainLens === tab.id ? 'secondary' : 'ghost'}
+              size="xs"
+              aria-label={tab.title}
+              aria-pressed={domainLens === tab.id}
+              title={tab.title}
+              onClick={() => selectDomainLens(tab.id)}
+              className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+                domainLens === tab.id ? 'shadow-xs' : 'text-muted-foreground'
+              }`}
+            >
+              {tab.glyph}
+            </Button>
+          ))}
         </div>
         <Button
           type="button"
@@ -1600,27 +1571,29 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Layer switcher: Boson | Fermion (Physics) <-> ℙ₁¹ | ℙ₂² (Math) */}
+      {/* Layer switcher: σ₁¹ | ψ₂² <-> ℙ₁¹ | ℙ₂² <-> ℳ₁¹ | ℳ₂² */}
       <div role="group" aria-label="Layer" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <Button
           type="button"
           variant={!isFermionMode ? 'secondary' : 'ghost'}
           size="xs"
+          aria-label={layer1Glyph}
           aria-pressed={!isFermionMode}
           onClick={() => switchLayerMode('boson')}
-          className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? '[font-family:STIXGeneral,ui-serif,serif]' : ''} ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          className={`h-7 flex-1 rounded-full text-xs font-medium [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-[11px] ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
         >
-          {domainLens === 'math' ? 'ℙ₁¹' : 'Boson'}
+          {layer1Glyph}
         </Button>
         <Button
           type="button"
           variant={isFermionMode ? 'secondary' : 'ghost'}
           size="xs"
+          aria-label={layer2Glyph}
           aria-pressed={isFermionMode}
           onClick={() => switchLayerMode('fermion')}
-          className={`h-7 flex-1 rounded-full text-xs font-medium md:h-6 md:text-[11px] ${domainLens === 'math' ? '[font-family:STIXGeneral,ui-serif,serif]' : ''} ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+          className={`h-7 flex-1 rounded-full text-xs font-medium [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-[11px] ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
         >
-          {domainLens === 'math' ? 'ℙ₂²' : 'Fermion'}
+          {layer2Glyph}
         </Button>
       </div>
 
@@ -1727,8 +1700,8 @@ export function StudioApp() {
             glyph={translateSymbol(fermionPreview.a.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 0}
-            ariaLabel={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 1 (${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)})`}
-            title={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 1: ${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)}`}
+            ariaLabel={`${layer1Glyph} 1 (${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)})`}
+            title={`${layer1Glyph} 1: ${translateName(fermionPreview.a.curSymbol, fermionPreview.a.curName, domainLens)}`}
             onClick={() => setActiveSlot(0)}
           />
           <Button
@@ -1747,8 +1720,8 @@ export function StudioApp() {
             glyph={translateSymbol(fermionPreview.b.curSymbol, domainLens)}
             size="md"
             active={activeSlot === 1}
-            ariaLabel={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 2 (${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)})`}
-            title={`${domainLens === 'math' ? 'ℙ₁¹' : 'Boson'} 2: ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`}
+            ariaLabel={`${layer1Glyph} 2 (${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)})`}
+            title={`${layer1Glyph} 2: ${translateName(fermionPreview.b.curSymbol, fermionPreview.b.curName, domainLens)}`}
             onClick={() => setActiveSlot(1)}
           />
         </div>
@@ -1771,86 +1744,6 @@ export function StudioApp() {
       ) : (
         <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} domainLens={domainLens} />
       )}
-
-      {/* 4. Collapsible OpenQASM 3.0 live lowering & simulator runner */}
-      <div className="border-t border-border/70 pt-2">
-        <div className="flex items-center justify-between gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="xs"
-            onClick={() => {
-              setQasmOpen(v => !v)
-              setQasmResult(null)
-            }}
-            className="h-6 rounded-full px-2 font-mono text-[11px] text-muted-foreground hover:text-foreground"
-          >
-            {qasmOpen ? 'Hide OpenQASM 3' : 'OpenQASM 3'}
-          </Button>
-          {qasmOpen && particles.length > 0 && (
-            <div className="flex items-center gap-1">
-              <div className="flex items-center rounded-full bg-muted/60 p-0.5 font-mono text-[10px]">
-                {[1, 2, 4].map(t => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setQasmTicks(t)
-                      setQasmResult(null)
-                    }}
-                    className={`rounded-full px-1.5 py-0.5 ${
-                      qasmTicks === t ? 'bg-background font-semibold text-foreground shadow-2xs' : 'text-muted-foreground'
-                    }`}
-                  >
-                    {t}t
-                  </button>
-                ))}
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="xs"
-                disabled={qasmPending}
-                onClick={() => void runOpenQasm()}
-                className="h-6 rounded-full px-2.5 text-[11px]"
-              >
-                {qasmPending ? '…' : 'Run'}
-              </Button>
-            </div>
-          )}
-        </div>
-
-        {qasmOpen && qasmProgram && (
-          <div className="mt-2 flex flex-col gap-2">
-            <pre className="max-h-40 overflow-auto rounded-xl bg-muted/50 p-2 font-mono text-[10px] leading-relaxed text-foreground">
-              {qasmProgram.source}
-            </pre>
-            {qasmResult && (
-              qasmResult.ok && qasmResult.probabilities ? (
-                <div className="flex flex-col gap-1 rounded-xl bg-muted/40 p-2 font-mono text-[10px]">
-                  {Object.entries(qasmResult.probabilities)
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 6)
-                    .map(([bits, prob]) => (
-                      <div key={bits} className="flex items-center gap-2">
-                        <span className="w-10 shrink-0 text-foreground">|{bits}⟩</span>
-                        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
-                          <div className="h-full rounded-full bg-foreground/75" style={{ width: `${Math.round(prob * 100)}%` }} />
-                        </div>
-                        <span className="w-9 text-right text-muted-foreground tabular-nums">{Math.round(prob * 100)}%</span>
-                      </div>
-                    ))}
-                  <span className="pt-0.5 text-[9px] text-muted-foreground">
-                    {qasmResult.shots} shots · {qasmResult.durationMs}ms
-                  </span>
-                </div>
-              ) : (
-                <p className="font-mono text-[10px] text-destructive">{qasmResult.error}</p>
-              )
-            )}
-          </div>
-        )}
-      </div>
     </>
   )
 
