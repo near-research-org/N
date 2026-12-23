@@ -216,11 +216,8 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
       for entry in entries do
         if entry.getArgs.back?.any Syntax.isIdent then
           errs := errs.push s!"{fmtPos ictx entry}: expected a state glyph, not a field type in `dynamize`"
-    -- The fourth tick is implicit even when the components are products.
     if k == ``Sugarizer.dynamizeWithTrace && !stx[10].getArgs.isEmpty && stx[11].isNone then
       errs := errs.push s!"{fmtPos ictx stx[10].getArgs.back!}: {Sugarizer.missingTraceEnd}"
-    else if k == ``Sugarizer.dynamizeWithTrace && stx[10].getArgs.size > 1 then
-      errs := errs.push s!"{fmtPos ictx stx[11]}: {Sugarizer.redundantReturnError}"
     -- Catch literal moving singletons here. Named phases and closure need elaboration.
     if (k == ``Sugarizer.dynamizeRiver || k == ``Sugarizer.dynamizeDecl) &&
         stx.getArgs.back!.getArgs.isEmpty then

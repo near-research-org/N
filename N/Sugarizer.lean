@@ -142,8 +142,8 @@ syntax ident (noWs sugarSup)* : sugarAxis
 syntax "λ" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 /-- Nabla with optional Time and Memory indices (`∇`, `∇₂`). -/
 syntax "∇" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
-/-- Integral as an axis name. -/
-syntax "∫" : sugarAxis
+/-- Integral with optional Time and Memory indices (`∫`, `∫₁¹`). -/
+syntax "∫" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 /-- Summation with optional Time and Memory indices (`Σ`, `Σ₂²`, `Σ₃³`). -/
 syntax "Σ" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 /-- Currency / price sign with optional Time and Memory indices (`$₁¹`). -/
@@ -151,8 +151,12 @@ syntax "$" (noWs sugarSub)* (noWs sugarSup)* : sugarAxis
 
 /-- Preserve out-of-order indices so the rank checker can diagnose them. -/
 syntax (priority := low) ident (noWs (sugarSup <|> sugarSub))+ : sugarAxis
+/-- Recover malformed lambda indices for the same diagnostic. -/
+syntax (priority := low) "λ" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 /-- Recover malformed nabla indices for the same diagnostic. -/
 syntax (priority := low) "∇" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
+/-- Recover malformed integral indices for the same diagnostic. -/
+syntax (priority := low) "∫" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 /-- Recover malformed summation indices for the same diagnostic. -/
 syntax (priority := low) "Σ" (noWs (sugarSup <|> sugarSub))+ : sugarAxis
 /-- Recover malformed price indices for the same diagnostic. -/
@@ -1286,15 +1290,25 @@ private def pinsFor (state : Expr) : TermElabM (Array (Option Name)) := do
   return ((products.getState (← getEnv)).getD key #[]).map FieldInfo.pin
 
 open Lean Elab Term in
-/-- A pinned first selector leaves the second selector on a forward orbit.
-Its middle crossings are visible values, never a command to halt. -/
+/-- Extract moving axes and their shared evolution channel for any leaf arity.
+A bare 1-field axis leaf is treated as a single channel; a pinned first selector
+leaves the remaining selector on a forward orbit; an n-field leaf whose last field
+is an evolution channel drives all leading axes with that channel. -/
 private def traceAxes (fields : Array Expr) (pins : Array (Option Name)) :
-    TermElabM (Expr × Expr) := do
-  let #[left, right] := fields | throwError "expected two state fields"
+    TermElabM (Array Expr × Expr) := do
+  if fields.isEmpty then throwError "expected at least one state field"
+  if fields.size == 1 then
+    let x := fields[0]!
+    if ← isEvolution x then
+      return (#[x], Lean.mkConst ``N.neutral)
+    return (#[x], Lean.mkConst ``N.positive)
   if let #[some _, none] := pins then
-    return (right, Lean.mkConst ``N.positive)
-  unless ← isEvolution right do throwError "expected an evolution channel"
-  return (left, right)
+    if fields.size == 2 then
+      return (#[fields[1]!], Lean.mkConst ``N.positive)
+  let last := fields.back!
+  if ← isEvolution last then
+    return (fields.pop, last)
+  throwError "expected an evolution channel"
 
 open Lean Elab Term Meta in
 /-- Keep the nominal axis on the result of Counter, whose kernel type is Ternary. -/
@@ -1321,8 +1335,8 @@ def phaseAt (k : Nat) : Expr :=
   | _ => mkApp (Lean.mkConst ``N.quarterTurn) (mkApp (Lean.mkConst ``N.halfTurn) (Lean.mkConst ``N.origin))
 
 open Lean in
-/-- With constant direction, the next observation distinguishes the two
-neutral starts. Only a neutral crossing may be omitted in concise syntax. -/
+/-- With constant direction, any three of the four observations uniquely
+determine the starting phase and the omitted tick's projection. -/
 def findTickStart {m : Type → Type} [Monad m] (values : Array Expr) (direction : Expr)
     (equal : Expr → Expr → m Bool) (gap := 4) : m (Option Expr) := do
   if values.size != (if gap < 4 then 3 else 4) then return none
@@ -1331,54 +1345,83 @@ def findTickStart {m : Type → Type} [Monad m] (values : Array Expr) (direction
     let mut phase := start
     let mut ok := true
     for k in [:4] do
-      let visible := mkApp (Lean.mkConst ``N.polarity) phase
-      let value := if k == gap then Lean.mkConst ``N.neutral else values[if k < gap then k else k - 1]!
-      unless ← equal visible value do
-        ok := false
-        break
+      if k != gap then
+        let visible := mkApp (Lean.mkConst ``N.polarity) phase
+        let value := values[if k < gap then k else k - 1]!
+        unless ← equal visible value do
+          ok := false
+          break
       phase := mkApp2 (Lean.mkConst ``N.tick) direction phase
     if ok && (← equal phase start) then return some start
   return none
+
+open Lean Elab Term Meta in
+/-- Find independent quarter-turn phase starts for an arbitrary number of ternary axes. -/
+def findAxisPhases {m : Type → Type} [Monad m] (rows : Array (Array Expr))
+    (equal : Expr → Expr → m Bool) (gap := 4) : m (Option (Array Nat)) := do
+  if rows.isEmpty || rows.size != (if gap < 4 then 3 else 4) then return none
+  let width := rows[0]!.size
+  if width == 0 || !rows.all (·.size == width) then return none
+  let mut starts := #[]
+  for col in [:width] do
+    let mut found := none
+    for s in [:4] do
+      let mut ok := true
+      for row in rows, i in [:rows.size] do
+        let k := if i < gap then i else i + 1
+        let vis := mkApp (Lean.mkConst ``N.polarity) (phaseAt (s + k))
+        unless ← equal vis row[col]! do
+          ok := false
+          break
+      if ok then
+        found := some s
+        break
+    let some s := found | return none
+    starts := starts.push s
+  if width == 2 && starts[0]! % 2 == starts[1]! % 2 then return none
+  return some starts
 
 open Lean Elab Term Meta in
 /-- Recover the two quarter-turn starts. A compact source can omit one
 projection, but witnesses and the native compiler always check all four. -/
 def findQuadrature {m : Type → Type} [Monad m] (rows : Array (Expr × Expr))
     (equal : Expr → Expr → m Bool) (gap := 4) : m (Option (Nat × Nat)) := do
-  if rows.size != (if gap < 4 then 3 else 4) then return none
-  for s0 in [:4] do
-    for s1 in [:4] do
-      if s0 % 2 == s1 % 2 then continue
-      let mut ok := true
-      for (p, e) in rows, i in [:rows.size] do
-        let k := if i < gap then i else i + 1
-        let vp := mkApp (Lean.mkConst ``N.polarity) (phaseAt (s0 + k))
-        let ve := mkApp (Lean.mkConst ``N.polarity) (phaseAt (s1 + k))
-        unless (← equal vp p) && (← equal ve e) do
-          ok := false
-          break
-      if ok then return some (s0, s1)
-  return none
+  let some starts ← findAxisPhases (rows.map fun (p, e) => #[p, e]) equal gap | return none
+  return some (starts[0]!, starts[1]!)
 
 open Lean Elab Term Meta in
-/-- Check imported alias metadata against the actual state definition. -/
+/-- Check imported alias metadata against the actual state definition, or unwrap
+a bare axis selector as a 1-field leaf for mixed product/axis carriers. -/
 private def stateFields (v : Expr) : TermElabM (Array Expr × Option Expr) := do
-  let some key := v.consumeMData.constName? | return (v.consumeMData.getAppArgs, none)
-  let some entry := (stateAliases.getState (← getEnv)).find? key
-    | throwError "unregistered state alias {v}"
-  let #[x, y] := entry.fields | throwError "expected polarity and evolution"
-  let pair := mkApp4 (Lean.mkConst ``N.pair) (← inferType x) (← inferType y) x y
-  unless ← isDefEq v pair do throwError "state metadata does not match {v}"
-  return (entry.fields, some entry.phase)
+  let env ← getEnv
+  if let some key := v.consumeMData.constName? then
+    if let some entry := (stateAliases.getState env).find? key then
+      let ty ← inferType v
+      let some owner := (← withReducible (whnf ty)).constName?
+        | throwError "expected a product carrier for {v}"
+      let expected ←
+        if let #[x, y] := entry.fields then
+          pure (mkApp4 (Lean.mkConst ``N.pair) (← inferType x) (← inferType y) x y)
+        else
+          pure (mkAppN (Lean.mkConst (owner ++ `mk)) entry.fields)
+      unless ← isDefEq v expected do throwError "state metadata does not match {v}"
+      return (entry.fields, some entry.phase)
+  let ty ← inferType v
+  if let some owner := (← withReducible (whnf ty)).constName? then
+    if (axes.getState env).contains owner then
+      return (#[v], none)
+  if v.consumeMData.constName?.isSome then
+    throwError "unregistered state alias {v}"
+  return (v.consumeMData.getAppArgs, none)
 
 open Lean Elab Term in
 private def openingPhase (p e : Expr) (named : Option Expr) (pins : Array (Option Name))
-    (counter : Bool) (parts : Array Expr) : TermElabM Expr := do
+    (counter : Bool) (parts : Array Expr) (axisIdx : Nat := 0) : TermElabM Expr := do
   if let some phase := named then return phase
   if counter then
     if let #[some _, none] := pins then return counterTurnaroundPhase p
   if parts.size == 4 && pins.all (·.isNone) && (← Meta.isDefEq p (Lean.mkConst ``N.neutral)) then
-    let values ← parts.mapM fun part => do return (← stateFields part).1[0]!
+    let values ← parts.mapM fun part => do return (← stateFields part).1[axisIdx]!
     if let some phase ← findTickStart values e (fun x y => Meta.isDefEq x y) then
       return phase
   initialPhase p
@@ -1390,22 +1433,15 @@ private def stateAt (rows : Array Expr) (offset : Nat) (opposite : Name) (counte
   let some row := rows[offset]? | throwError "state label outside trace"
   let pins ← pinsFor rows[0]!
   if rows.size == 4 && pins.all (·.isNone) then
-    let mut pairs := #[]
-    let mut twoFields := true
-    for r in rows do
-      let args := r.consumeMData.getAppArgs
-      if args.size == 2 then
-        pairs := pairs.push (args[0]!, args[1]!)
-      else
-        twoFields := false
-    if twoFields then
-      if let some (s0, _) ← findQuadrature pairs (fun x y => Meta.isDefEq x y) then
-        return ⟨row.consumeMData.getAppArgs, phaseAt (s0 + offset), opposite⟩
+    let argRows := rows.map fun r => r.consumeMData.getAppArgs
+    if !argRows[0]!.isEmpty && argRows.all (·.size == argRows[0]!.size) then
+      if let some starts ← findAxisPhases argRows (fun x y => Meta.isDefEq x y) then
+        return ⟨row.consumeMData.getAppArgs, phaseAt (starts[0]! + offset), opposite⟩
   if rows.size == 1 then
     let fields := row.consumeMData.getAppArgs
     return ⟨fields, ← initialPhase fields[0]!, opposite⟩
-  let (p, e) ← traceAxes rows[0]!.consumeMData.getAppArgs pins
-  let mut phase ← openingPhase p e none pins counter rows
+  let (axes, e) ← traceAxes rows[0]!.consumeMData.getAppArgs pins
+  let mut phase ← openingPhase axes[0]! e none pins counter rows
   for _ in [:offset] do
     phase := mkApp2 (Lean.mkConst ``N.tick) e phase
   return ⟨row.consumeMData.getAppArgs, phase, opposite⟩
@@ -1456,14 +1492,15 @@ private def recordState (id : Ident) (n : Name) (rows : Array Expr) (offset : Na
     | none => env
 
 open Lean Elab Term Meta in
-/-- Unpack one product layer without reducing away the component names. -/
+/-- Unpack one product layer without reducing away the component names.
+Supports both pure product hierarchies and mixed product + axis carriers. -/
 private def componentArgs? (v : Expr) : TermElabM (Option (Array Expr)) := do
   let env ← getEnv
   let ty ← inferType v
   let some owner := (← withReducible (whnf ty)).constName? | return none
   let layouts := products.getState env
   let some fs := layouts.find? owner | return none
-  unless !fs.isEmpty && fs.all (fun f => layouts.contains f.owner) do return none
+  unless !fs.isEmpty && fs.any (fun f => layouts.contains f.owner) do return none
   let value ← if let some key := v.consumeMData.constName? then do
       let some entry := (coupledStates.getState env).find? key
         | throwError "unregistered coupled state {v}"
@@ -1483,28 +1520,34 @@ private partial def stateLeaves (v : Expr) : TermElabM (Array Expr) := withIncRe
   args.flatMapM stateLeaves
 
 open Lean Elab Term Meta in
-/-- Check an observation against the actual pair. A direct halt consumes the
-preceding pair and requires both sums to reduce to the middle selector. -/
+/-- Fold `N.combine` across two or more ternary selectors. -/
+private def combineAll (xs : Array Expr) : Expr :=
+  xs.extract 1 |>.foldl (fun acc next => mkApp2 (Lean.mkConst ``N.combine) acc next) xs[0]!
+
+open Lean Elab Term Meta in
+/-- Check an observation against any n-ary tuple of component states. A direct halt
+consumes the preceding tuple and requires every folded channel to cancel. -/
 private def checkedHalt (prev obs : Expr) (direct : Bool) : TermElabM (Array Expr) := do
-  let #[a, b] := prev.consumeMData.getAppArgs | throwError "expected a pair of states"
-  let left := (← stateFields a).1
-  let right := (← stateFields b).1
+  let args := prev.consumeMData.getAppArgs
+  unless args.size >= 2 do throwError "expected at least two component states for static halt"
+  let fieldSets ← args.mapM fun a => do return (← stateFields a).1
   let observed := obs.consumeMData.getAppArgs
-  unless observed.size == 2 do
-    throwError "expected polarity and evolution"
-  unless ← isEvolution observed[1]! do throwError "expected a static evolution"
+  unless !observed.isEmpty && fieldSets.all (·.size == observed.size) do
+    throwError "mismatched field count in static halt observation"
+  unless ← isEvolution observed.back! do throwError "expected a static evolution"
   let mut sums := #[]
-  for x in left, y in right, z in observed, i in [:2] do
+  for z in observed, i in [:observed.size] do
     let expected ← inferType z
     -- Legacy four-phase observations have no ternary polarity sum.
     if !direct && i == 0 && !(← isDefEq expected (Lean.mkConst ``N.Ternary)) then
       continue
-    unless ← withReducible (#[x, y].allM fun v => do isDefEq (← inferType v) expected) do
+    let col := fieldSets.map (·[i]!)
+    unless ← withReducible (col.allM fun v => do isDefEq (← inferType v) expected) do
       throwError "incompatible axes in static halt"
-    let sum := mkApp2 (Lean.mkConst ``N.combine) x y
+    let sum := combineAll col
     let neutral ← isDefEq z (Lean.mkConst ``N.neutral)
     unless (neutral || (!direct && i == 0)) && (← isDefEq sum z) do
-      throwError "static halt rejected: {x} and {y} do not cancel to {z}"
+      throwError "static halt rejected: components do not cancel to {z}"
     if neutral then sums := sums.push sum
   return sums
 
@@ -1583,9 +1626,10 @@ private def cycleCheck (start : Expr) (values : Array Expr) : TraceCheck := Id.r
 
 open Lean in
 private structure Rotation where
-  starts : Nat × Nat
-  pairs : Array (Expr × Expr)
+  starts : Array Nat
+  rows : Array (Array Expr)
   names : Array (Option Expr)
+  constant : Option Expr := none
 
 open Lean Elab Term Meta in
 /-- Recover the phases of every oscillator from the entire traversal. A
@@ -1594,34 +1638,54 @@ private def rotations? (components : Array (Array Expr)) :
     TermElabM (Option (Array Rotation)) := do
   if components.size != 4 then return none
   let mut rotations := #[]
+  let mut hasRotating := false
   for j in [:components[0]!.size] do
-    let mut pairs := #[]
+    let mut rows := #[]
     let mut names := #[]
+    let mut expectedWidth := none
     for parts in components do
       let part := parts[j]!
       if (← pinsFor part).any (·.isSome) then return none
       let (fields, named) ← stateFields part
-      let #[x, y] := fields | return none
+      if fields.isEmpty then return none
+      if let some w := expectedWidth then
+        if fields.size != w then return none
+      else
+        expectedWidth := some fields.size
       unless ← fields.allM (fun v => do isDefEq (← inferType v) (Lean.mkConst ``N.Ternary)) do
         return none
-      pairs := pairs.push (x, y)
+      rows := rows.push fields
       names := names.push named
-    let some starts ← findQuadrature pairs (fun x y => isDefEq x y) | return none
-    rotations := rotations.push (Rotation.mk starts pairs names)
+    if let some starts ← findAxisPhases rows (fun x y => isDefEq x y) then
+      hasRotating := true
+      rotations := rotations.push (Rotation.mk starts rows names none)
+    else if expectedWidth == some 1 && (← isEvolution rows[0]![0]!) &&
+        (← rows.allM fun r => isDefEq r[0]! rows[0]![0]!) then
+      rotations := rotations.push (Rotation.mk #[] rows names (some rows[0]![0]!))
+    else
+      return none
+  if !hasRotating then return none
   return some rotations
 
 open Lean Elab Term in
-/-- Retain both cycles and their relative phase as kernel obligations. -/
+/-- Retain every axis cycle, constant evolution check, and relative phase as kernel obligations. -/
 private def quadratureChecks (rotations : Array Rotation) : TermElabM (Array TraceCheck) := do
   let mut checks := #[]
-  for ⟨(a, b), pairs, names⟩ in rotations do
-    let (early, late) := if (a + 1) % 4 == b then (a, b) else (b, a)
-    checks := checks.push (← checkTick (mkApp (Lean.mkConst ``N.quarterTurn) (phaseAt early)) (phaseAt late))
-    checks := checks.push (cycleCheck (phaseAt a) (pairs.map Prod.fst))
-    checks := checks.push (cycleCheck (phaseAt b) (pairs.map Prod.snd))
+  for ⟨starts, rows, names, constant⟩ in rotations do
+    if let some val := constant then
+      for row in rows do
+        checks := checks.push (← checkTick val row[0]!)
+      continue
+    if starts.size == 2 then
+      let a := starts[0]!
+      let b := starts[1]!
+      let (early, late) := if (a + 1) % 4 == b then (a, b) else (b, a)
+      checks := checks.push (← checkTick (mkApp (Lean.mkConst ``N.quarterTurn) (phaseAt early)) (phaseAt late))
+    for col in [:starts.size] do
+      checks := checks.push (cycleCheck (phaseAt starts[col]!) (rows.map (·[col]!)))
     for named in names, i in [:names.size] do
       if let some phase := named then
-        checks := checks.push (← checkTick (phaseAt (a + i)) phase)
+        checks := checks.push (← checkTick (phaseAt (starts[0]! + i)) phase)
   return checks
 
 open Lean Elab Term Meta in
@@ -1645,22 +1709,22 @@ private def checkTrace (kType : Expr)
       let mut halted := #[]
       for part in components[0]! do
         let (fields, _) ← stateFields part
-        let #[p, e] := fields | throwErrorAt row "a static state needs two selectors"
-        unless (← isDefEq p neutral) && (← isDefEq e neutral) do
-          throwErrorAt row "a static self-loop requires every axis to be neutral (─ and ∅)"
-        checks := checks.push (← checkTick neutral p)
-        checks := checks.push (← checkTick neutral e)
-        halted := halted.push e
+        if fields.isEmpty then throwErrorAt row "a static state requires at least one selector"
+        for field in fields do
+          unless ← isDefEq field neutral do
+            throwErrorAt row "a static self-loop requires every axis to be neutral (─ or ∅)"
+          checks := checks.push (← checkTick neutral field)
+        halted := halted.push fields.back!
       return closeTrace kType values checks halted
   let mut states := #[]
-  let mut start := #[]
-  let mut next := #[]
-  let mut channels := #[]
+  let mut start : Array (Array Expr) := #[]
+  let mut next : Array (Array Expr) := #[]
+  let mut channels : Array Expr := #[]
   let mut halted : Array Expr := #[]
   let neutral := Lean.mkConst ``N.neutral
   for (row, value, output) in rows, parts in components do
     let initial := states.isEmpty
-    if !initial && (← next.zip start |>.allM fun (x, y) => isDefEq x y) then
+    if !initial && (← next.zip start |>.allM fun (xs, ys) => (xs.zip ys).allM fun (x, y) => isDefEq x y) then
       if states.size > 1 then throwErrorAt row "cannot continue after cycle closure"
       if ← channels.allM (isDefEq · neutral) then
         throwErrorAt row "a static fixed point takes exactly one row"
@@ -1675,46 +1739,67 @@ private def checkTrace (kType : Expr)
           unless ← isDefEq expected actual do
             throwErrorAt row "pinned field must remain {expected}, got {actual}"
           checks := checks.push (← checkTick expected actual)
-      let (p, e) ← withRef row (traceAxes fields pins)
+      let (movingAxes, e) ← withRef row (traceAxes fields pins)
+      let singleEvolution := fields.size == 1 && (← isEvolution fields[0]!)
       if initial then
-        start := start.push (← openingPhase p e named pins counter (components.map (·[i]!)))
+        let mut axisStarts := #[]
+        for p in movingAxes, axIdx in [:movingAxes.size] do
+          let ph ← if singleEvolution then pure p
+            else openingPhase p e (if axIdx == 0 then named else none) pins counter (components.map (·[i]!)) axIdx
+          axisStarts := axisStarts.push ph
+        start := start.push axisStarts
         channels := channels.push e
       else
         checks := checks.push (← withRef row (checkTick channels[i]! e))
-      let phase := if initial then start[i]! else next[i]!
-      if let some actual := named then
-        checks := checks.push (← withRef row (checkTick phase actual))
-      let visible := if ← isDefEq (← inferType p) (Lean.mkConst ``N.Phase) then phase
-                     else mkApp (Lean.mkConst ``N.polarity) phase
-      checks := checks.push (← withRef row (checkTick visible p))
+      let curPhases := if initial then start[i]! else next[i]!
+      for p in movingAxes, axIdx in [:movingAxes.size] do
+        let phase := curPhases[axIdx]!
+        if singleEvolution then
+          checks := checks.push (← withRef row (checkTick phase p))
+        else
+          if axIdx == 0 then
+            if let some actual := named then
+              checks := checks.push (← withRef row (checkTick phase actual))
+          let visible := if ← isDefEq (← inferType p) (Lean.mkConst ``N.Phase) then phase
+                         else mkApp (Lean.mkConst ``N.polarity) phase
+          checks := checks.push (← withRef row (checkTick visible p))
     let current := if initial then start else next
-    next := current.zipWith
-      (fun phase e => mkApp2 (Lean.mkConst ``N.tick) e phase) channels
+    next := current.zipWith (fun phases e =>
+      phases.map fun ph =>
+        if ph.isAppOf ``N.quarterTurn || ph.isAppOf ``N.halfTurn || ph.isAppOf ``N.tick ||
+           ph.isAppOf ``N.initialPhase || ph.isConstOf ``N.origin then
+          mkApp2 (Lean.mkConst ``N.tick) e ph
+        else ph) channels
     states := states.push value
     if let some obs := output then
       if let some channel := obs.consumeMData.getAppArgs.back? then
         if (← isEvolution channel) && (← isDefEq channel neutral) then
           halted ← withRef row (checkedHalt value obs false)
-    else if !initial && channels.size == 2 && parts.all (fun v => !v.isConst) then
-      -- An unannotated pair of explicit tuples observes their combined evolution.
-      let result := mkApp2 (Lean.mkConst ``N.combine) channels[0]! channels[1]!
+    else if !initial && channels.size >= 2 && parts.all (fun v => !v.isConst) then
+      -- An unannotated tuple of explicit states observes their combined evolution.
+      let result := combineAll channels
       if ← isDefEq result neutral then halted := #[result]
   if let some (stop, obs) := direct then
     let allStatic ← if ← channels.allM (isDefEq · neutral) then
-      start.allM fun ph => isDefEq (mkApp (Lean.mkConst ``N.polarity) ph) neutral
+      start.allM fun phs => phs.allM fun ph => do
+        if ← isDefEq (← inferType ph) (Lean.mkConst ``N.Phase) then
+          isDefEq (mkApp (Lean.mkConst ``N.polarity) ph) neutral
+        else
+          isDefEq ph neutral
     else pure false
     unless halted.isEmpty && !allStatic do
       throwErrorAt stop "`dynamize` cannot continue after a static halt (∅)"
     halted ← withRef stop (checkedHalt states.back! obs true)
   if halted.isEmpty then
-    for phase in next, first in start do
-      unless ← isDefEq phase first do
-        if states.size == 1 then
-          if let #[some _, none] ← pinsFor states[0]! then
-            throwErrorAt rows[0]!.1 "pinned first axis requires a complete turnaround cycle"
-          throwErrorAt rows[0]!.1 movingSingletonError
-        throwErrorAt rows.back!.1 "`dynamize` cycle is not closed: the final tick must return to the first row"
-      checks := checks.push (← checkTick phase first)
+    for phases in next, firsts in start do
+      for phase in phases, first in firsts do
+        unless ← isDefEq phase first do
+          if states.size == 1 then
+            if let #[some _, none] ← pinsFor states[0]! then
+              throwErrorAt rows[0]!.1 "pinned first axis requires a complete turnaround cycle"
+            throwErrorAt rows[0]!.1 movingSingletonError
+          throwErrorAt rows.back!.1 "`dynamize` cycle is not closed: the final tick must return to the first row"
+        checks := checks.push (← checkTick phase first)
     if ← channels.allM (isDefEq · neutral) then halted := channels
   return closeTrace kType states checks halted
 
@@ -1757,11 +1842,14 @@ private initialize halfTurns : SimplePersistentEnvExtension (Name × Name) (Name
   registerSimplePersistentEnvExtension { addEntryFn := add, addImportedFn := mkStateFromImportedEntries add {} }
 
 open Lean in
-private def indexTurns (env : Environment) (labels : Array (Nat × Name)) : Environment :=
-  labels.foldl (init := env) fun env (i, name) =>
-    match labels.find? (·.1 == (i + 2) % 4) with
-    | some (_, other) => halfTurns.addEntry env (name, other)
-    | none => env
+private def indexTurns (env : Environment) (period : Nat) (labels : Array (Nat × Name)) : Environment :=
+  if period < 2 || period % 2 != 0 then env
+  else
+    let half := period / 2
+    labels.foldl (init := env) fun env (i, name) =>
+      match labels.find? (·.1 == (i + half) % period) with
+      | some (_, other) => halfTurns.addEntry env (name, other)
+      | none => env
 
 open Lean in
 /-- Decode the exact witness produced by sugarTrace%, without reducing away the proofs. -/
@@ -1781,14 +1869,14 @@ partial def traceBody (value : Expr) : Option (Array Expr × Array Expr) := do
 -- A simultaneous change of opening tick preserves the orbit. Retain
 -- absolute starts separately when matching an explicit counter-trace.
 private inductive OrbitSignature where
-  | cycles (starts : Array (Nat × Nat))
+  | cycles (starts : Array (Array Nat))
   | ticks (phases : Array (Nat × Nat))
   deriving BEq
 
 private def OrbitSignature.normalized : OrbitSignature → OrbitSignature
   | .cycles starts =>
-    let origin := starts[0]!.1
-    .cycles (starts.map fun (p, e) => ((p + 4 - origin) % 4, (e + 4 - origin) % 4))
+    let origin := (starts[0]?.bind (·[0]?)).getD 0
+    .cycles (starts.map fun row => row.map fun p => (p + 4 - origin) % 4)
   | .ticks phases => .ticks phases
 
 open Lean in
@@ -1820,15 +1908,20 @@ private def orbitSignature (rows : Array Expr) (counter : Bool) : TermElabM Orbi
   for part in parts[0]!, i in [:parts[0]!.size] do
     let (fields, named) ← stateFields part
     let pins ← pinsFor part
-    let (p, e) ← traceAxes fields pins
+    let (movingAxes, e) ← traceAxes fields pins
+    let singleEvolution := fields.size == 1 && (← isEvolution fields[0]!)
     if let #[some _, none] := pins then
       -- The stationary coordinate distinguishes opposite pinned turnarounds.
       if ← Meta.isDefEq (← Meta.inferType fields[0]!) (Lean.mkConst ``N.Ternary) then
         signature := signature.push (← phaseNumber (← initialPhase fields[0]!), 0)
-    let phase ← phaseNumber (← openingPhase p e named pins counter (parts.map (·[i]!)))
     let step ← phaseNumber (mkApp2 (Lean.mkConst ``N.tick) e (Lean.mkConst ``N.origin))
-    if shift.isNone && step != 0 then shift := some (phase * step)
-    signature := signature.push (phase, step)
+    for p in movingAxes, axIdx in [:movingAxes.size] do
+      let phase ← if singleEvolution then
+          phaseNumber (← initialPhase p)
+        else
+          phaseNumber (← openingPhase p e (if axIdx == 0 then named else none) pins counter (parts.map (·[i]!)) axIdx)
+      if shift.isNone && step != 0 then shift := some (phase * step)
+      signature := signature.push (phase, step)
   return .ticks (signature.map fun (phase, step) => ((phase + 4 - (shift.getD 0 * step) % 4) % 4, step))
 
 open Lean Elab Term in
@@ -1872,10 +1965,14 @@ private partial def counterPart (part reversed : Expr) : TermElabM Expr := withI
     return mkAppN part.consumeMData.getAppFn args
   let leaf := (if ← reversePhase part then reversed else part).consumeMData
   if let some key := leaf.constName? then
-    let some entry := (stateAliases.getState env).find? key | throwError "unregistered state alias {key}"
-    unless (stateAliases.getState env).contains entry.opposite do
-      throwError "no verified counter-state for {key}"
-    return Lean.mkConst entry.opposite
+    if let some entry := (stateAliases.getState env).find? key then
+      unless (stateAliases.getState env).contains entry.opposite do
+        throwError "no verified counter-state for {key}"
+      return Lean.mkConst entry.opposite
+    if let some owner := (← withReducible (whnf (← inferType leaf))).constName? then
+      if (axes.getState env).contains owner then
+        return ← counterAxis leaf
+    throwError "unregistered state alias {key}"
   return mkAppN leaf.getAppFn (← leaf.getAppArgs.mapM counterAxis)
 
 open Lean Elab Term in
@@ -1950,8 +2047,8 @@ private def registerOrbit (o : Orbit) (info : DefinitionVal) (ref : Syntax)
     else
       let entry ← liftTermElabM (stateAt rows i base true)
       modifyEnv fun env => stateAliases.addEntry env (alias, entry)
-  if o.rows.size == 4 then
-    modifyEnv fun env => indexTurns (indexTurns env o.labels) labels
+  if o.rows.size >= 2 && o.rows.size % 2 == 0 then
+    modifyEnv fun env => indexTurns (indexTurns env o.rows.size o.labels) o.rows.size labels
   if explicitDual then
     modifyEnv fun env =>
       let env := explicitOrbits.addEntry env { o with counter := true }
@@ -2088,7 +2185,8 @@ elab_rules : command
         let (parsedRow, output, named) ← parseStepRow r
         let closing := index + 1 == rows.size
         let keys := parsedRow.map (·.map Prod.snd)
-        if flat && closing && keys == #[#["─", "∅"]] then
+        if flat && closing && keys.size == 1 && !keys[0]!.isEmpty &&
+            keys[0]!.all (fun s => s == "─" || s == "∅") then
           if output.isSome then Lean.Macro.throwErrorAt r "unexpected output on a direct halt"
           let ctor := Lean.mkIdentFrom ty (ty.getId ++ `__c0)
           let args := parsedRow[0]!.map Prod.fst
@@ -2278,25 +2376,20 @@ private def inferLoopCarrier (mods : TSyntax `Lean.Parser.Command.declModifiers)
     let (fname, fty) ← inferLoopField arg (components.bind (·[i]?))
     rawFields := rawFields.push (arg, fname, fty)
   let sym ← liftMacroM (axisId aliasName)
-  let fields : Array (Option Ident × Ident) :=
-    if rawFields.size == 2 && rawFields[0]!.2.1 == rawFields[1]!.2.1 then
-      let (a0, _, t0) := rawFields[0]!
-      let (a1, _, t1) := rawFields[1]!
-      #[(some (mkIdentFrom a0 `First), t0), (some (mkIdentFrom a1 `Second), t1)]
-    else Id.run do
-      let mut counts : Std.HashMap Name Nat := {}
-      for (_, fname, _) in rawFields do
-        counts := counts.insert fname (counts.getD fname 0 + 1)
-      let mut seen : Std.HashMap Name Nat := {}
-      let mut out : Array (Option Ident × Ident) := #[]
-      for (arg, fname, fty) in rawFields do
-        let mut finalName := fname
-        if counts.getD fname 0 > 1 then
-          let idx := seen.getD fname 0 + 1
-          seen := seen.insert fname idx
-          finalName := Name.mkSimple s!"{fname.getString!}{idx}"
-        out := out.push (some (mkIdentFrom arg finalName), fty)
-      return out
+  let fields : Array (Option Ident × Ident) := Id.run do
+    let mut counts : Std.HashMap Name Nat := {}
+    for (_, fname, _) in rawFields do
+      counts := counts.insert fname (counts.getD fname 0 + 1)
+    let mut seen : Std.HashMap Name Nat := {}
+    let mut out : Array (Option Ident × Ident) := #[]
+    for (arg, fname, fty) in rawFields do
+      let mut finalName := fname
+      if counts.getD fname 0 > 1 then
+        let idx := seen.getD fname 0 + 1
+        seen := seen.insert fname idx
+        finalName := Name.mkSimple s!"{fname.getString!}{idx}"
+      out := out.push (some (mkIdentFrom arg finalName), fty)
+    return out
   let (layout, rank) ← resolveLayout fields
   checkRank sym rank
   let localName := (← getCurrNamespace) ++ name.getId
@@ -2336,39 +2429,65 @@ private def parseLoopHeader (header : Lean.TSyntax `sugarLoopHeader) :
   | _ => Lean.Macro.throwErrorAt header "invalid trace header"
 
 open Lean Elab Term Meta in
-/-- Recover a missing projection from the two phase starts or a fixed direction. -/
-private def projectedReturn (pairs : Array (Expr × Expr)) :
-    TermElabM (Nat × Expr × Expr) := do
+/-- Recover a missing projection across any number of ternary axes, either from
+independent quarter-turn starts or from a constant trailing evolution channel. -/
+private def projectedReturn (rows : Array (Array Expr)) :
+    TermElabM (Nat × Array Expr) := do
   -- Keep the first written row fixed. Rotating the source can move the
   -- unwritten tick to either internal gap instead of the final one.
   for gap in [1:4] do
-    if let some (p, q) ← findQuadrature pairs (fun a b => isDefEq a b) gap then
+    if let some starts ← findAxisPhases rows (fun a b => isDefEq a b) gap then
       let outward := (gap + 2) % 4
       let project := fun start => mkApp (Lean.mkConst ``N.returnStroke) (phaseAt (start + outward))
-      return (gap, project p, project q)
-  -- A constant direction advances only the other selector. Match the
-  -- observed projections against N.tick, including a neutral opening.
-  let direction := pairs[0]!.2
-  if (← isEvolution direction) && !(← isDefEq direction (Lean.mkConst ``N.neutral)) &&
-      (← pairs.allM fun (_, e) => isDefEq e direction) then
+      return (gap, starts.map project)
+  -- A constant trailing evolution channel advances every leading selector.
+  let width := rows[0]!.size
+  let direction := rows[0]!.back!
+  if width >= 2 && (← isEvolution direction) && !(← isDefEq direction (Lean.mkConst ``N.neutral)) &&
+      (← rows.allM fun r => isDefEq r.back! direction) then
     for gap in [1:4] do
-      if let some start ← findTickStart (pairs.map Prod.fst) direction (fun x y => isDefEq x y) gap then
-        let phase := (List.range gap).foldl (fun ph _ => mkApp2 (Lean.mkConst ``N.tick) direction ph) start
-        return (gap, mkApp (Lean.mkConst ``N.polarity) phase, direction)
+      let mut resolved := #[]
+      let mut ok := true
+      for col in [:width - 1] do
+        let vals := rows.map (·[col]!)
+        if let some start ← findTickStart vals direction (fun x y => isDefEq x y) gap then
+          let phase := (List.range gap).foldl (fun ph _ => mkApp2 (Lean.mkConst ``N.tick) direction ph) start
+          resolved := resolved.push (mkApp (Lean.mkConst ``N.polarity) phase)
+        else
+          ok := false
+          break
+      if ok then
+        return (gap, resolved.push direction)
   throwError "invalid three-row cycle: the projections do not follow the phase law"
 
 open Lean Elab Term Meta in
-/-- In a triple of full states exactly one pair is separated by two
-ticks. Find that pair across *all* leaves, including the hidden phases
-of neutral crossings. The remaining state determines the omitted tick.
-The ordinary trace checker verifies the completed order and closure. -/
-private def coupledReturn (states : Array Expr) : TermElabM (Nat × Array Ident) := do
+/-- Resolve a single nominal axis selector matching `target` by definitional equality. -/
+private def selectAxisVariant (ref : Syntax) (variants : Array (Name × String)) (target : Expr) :
+    TermElabM Ident := do
+  for (key, _) in variants do
+    if ← isDefEq (Lean.mkConst key) target then
+      return mkIdentFrom ref (`_root_ ++ privateToUserName key)
+  throwErrorAt ref "the return selector is missing from its declared axis"
+
+open Lean Elab Term Meta in
+/-- In a triple of full states, find the half-turn pair across all product leaves
+and derive the omitted tick for every product and bare-axis component. -/
+private def coupledReturn (ref : Syntax) (fields : Array FieldInfo) (states : Array Expr) :
+    TermElabM (Nat × Array Ident) := do
+  let env ← getEnv
+  let layouts := products.getState env
+  let selectors := axes.getState env
   let phases ← states.mapM fun row => do
-    (← stateLeaves row).mapM fun leaf => do
-      let (_, some phase) ← stateFields leaf
-        | throwError "a coupled cycle requires named component phases"
-      pure phase
-  let turns := halfTurns.getState (← getEnv)
+    let args := row.consumeMData.getAppArgs
+    let mut out := #[]
+    for arg in args, f in fields do
+      if layouts.contains f.owner then
+        for leaf in ← stateLeaves arg do
+          let (_, some phase) ← stateFields leaf
+            | throwError "a coupled cycle requires named component phases"
+          out := out.push phase
+    pure out
+  let turns := halfTurns.getState env
   let turn := fun (v : Expr) => do
     let some key := v.consumeMData.constName? | throwError "expected a named component"
     let other ← match turns.find? key with
@@ -2383,31 +2502,44 @@ private def coupledReturn (states : Array Expr) : TermElabM (Nat × Array Ident)
     let index := if other < gap then other else other - 1
     let a := phases[(index + 1) % 3]!
     let b := phases[(index + 2) % 3]!
-    if ← (a.zip b).allM fun (p, q) => isDefEq (mkApp (Lean.mkConst ``N.halfTurn) p) q then
+    if !a.isEmpty && (← (a.zip b).allM fun (p, q) => isDefEq (mkApp (Lean.mkConst ``N.halfTurn) p) q) then
       let args := states[index]!.consumeMData.getAppArgs
-      if args.size < 2 then throwError "expected a coupled state tuple"
-      return (gap, ← args.mapM turn)
+      if args.size != fields.size then throwError "expected a coupled state tuple"
+      let mut result := #[]
+      for col in [:fields.size] do
+        let f := fields[col]!
+        if layouts.contains f.owner then
+          result := result.push (← turn args[col]!)
+        else
+          let colVals := states.map fun s => s.consumeMData.getAppArgs[col]!
+          let variants := selectors.getD f.owner #[]
+          if (← isEvolution colVals[0]!) && (← colVals.allM (isDefEq · colVals[0]!)) then
+            result := result.push (← selectAxisVariant ref variants colVals[0]!)
+          else if let some starts ← findAxisPhases (colVals.map (#[·])) (fun x y => isDefEq x y) gap then
+            let target := mkApp (Lean.mkConst ``N.returnStroke) (phaseAt (starts[0]! + other))
+            result := result.push (← selectAxisVariant ref variants target)
+          else
+            throwErrorAt ref "cannot derive return selector for axis component `{f.label}`"
+      return (gap, result)
   throwError "invalid three-row cycle: no simultaneous half-turn of the component phases"
 
 open Lean Elab Command in
-/-- Complete a concise oscillator before assigning row offsets. Select the
-nominal variants by reduction, then feed the result through the same typed
-tuple builder, N.cycle proofs and dual verification as a full traversal. -/
+/-- Complete a concise 3-row oscillator before assigning row offsets. Explicit
+full cycles (4+ rows) pass straight through without rejection. -/
 private def completeRows (ty : Ident) (opening : TSyntax `sugarDynInitTuple)
     (label : Option (TSyntax `sugarRowLabel)) (rows : Array (TSyntax `sugarDynStepRow)) :
     CommandElabM (Array (TSyntax `sugarDynStepRow)) := do
-  unless rows.size == 2 || rows.size == 3 do return rows
+  unless rows.size == 2 do return rows
   let env ← getEnv
   let owner ← liftTermElabM do
     return (← Meta.withReducible (Meta.whnf (← Term.elabType ty))).constName?
   let layouts := products.getState env
   let some fields := owner.bind layouts.find? | return rows
   let selectors := axes.getState env
-  let nested := !fields.isEmpty && fields.all (fun f => layouts.contains f.owner)
-  let primitive := fields.size == 2 &&
-    (selectors.getD fields[0]!.owner #[]).size == 3 &&
-    (selectors.getD fields[1]!.owner #[]).size == 3
-  unless nested || primitive do return rows
+  let hasProduct := !fields.isEmpty && fields.any (fun f => layouts.contains f.owner)
+  let primitive := fields.size >= 2 &&
+    fields.all (fun f => (selectors.getD f.owner #[]).size == 3)
+  unless hasProduct || primitive do return rows
   let mut operands := #[(← liftMacroM (parseInitTuple opening)).map Prod.fst]
   let mut labels := #[← liftMacroM (label.toArray.flatMapM rowLabels)]
   for row in rows do
@@ -2420,21 +2552,17 @@ private def completeRows (ty : Ident) (opening : TSyntax `sugarDynInitTuple)
   let (gap, turnIds) ← liftTermElabM do
     let states ← operands.mapM fun (args : Array Ident) => do
       Term.elabTerm (← `(sugarTuple% $ctor [$args,*])) none
-    if states.size == 4 then
-      throwErrorAt rows.back! redundantReturnError
-    if nested then return ← withRef ty (coupledReturn states)
-    let xs := selectors.getD fields[0]!.owner #[]
-    let ys := selectors.getD fields[1]!.owner #[]
-    let pairs ← states.mapM fun value => do
-      let #[p, e] := value.consumeMData.getAppArgs | throwErrorAt ty "expected two selectors"
-      pure (p, e)
-    let (gap, p, e) ← withRef ty (projectedReturn pairs)
-    let select := fun (variants : Array (Name × String)) (target : Expr) => do
-      for (key, _) in variants do
-        if ← Meta.isDefEq (Lean.mkConst key) target then
-          return mkIdentFrom ty (`_root_ ++ privateToUserName key)
-      throwErrorAt ty "the return selector is missing from its declared axis"
-    return (gap, #[← select xs p, ← select ys e])
+    if hasProduct then return ← withRef ty (coupledReturn ty fields states)
+    let valRows ← states.mapM fun value => do
+      let args := value.consumeMData.getAppArgs
+      if args.size != fields.size then throwErrorAt ty "unexpected selector arity"
+      pure args
+    let (gap, targets) ← withRef ty (projectedReturn valRows)
+    let mut ids := #[]
+    for f in fields, target in targets do
+      let variants := selectors.getD f.owner #[]
+      ids := ids.push (← selectAxisVariant ty variants target)
+    return (gap, ids)
   let opposite := (gap + 2) % 4
   let ids := labels[if opposite < gap then opposite else opposite - 1]!
   let derived := ids.map fun id => mkIdentFrom id (id.getId.appendAfter "′")
