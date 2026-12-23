@@ -1001,9 +1001,42 @@ function createStaticOscillator(): LatticeParticle[] {
   ]
 }
 
-function timelineForConstruct(id: string): SimTimeline {
+type WriteTritColor = 'red' | 'green' | 'blue'
+
+function createMemorySwap(writeColor: WriteTritColor): LatticeParticle[] {
+  const probeCoord: Record<WriteTritColor, [number, number, number]> = {
+    red: [-1, 0, -1],
+    green: [0, -1, -1],
+    blue: [0, 0, -2],
+  }
+  const [px, py, pz] = probeCoord[writeColor]
+  const pol = colorToPol(writeColor)
+  return [
+    ...createStaticOscillator(),
+    {
+      id: 3,
+      symbol: 'g',
+      name: 'Gluon',
+      spinSymbols: PHYSICS_FWD_SYMBOLS,
+      ix: px,
+      iy: py,
+      iz: pz,
+      pol: [...pol] as Vec3T,
+      phase: 0,
+      basePol: [...pol] as Vec3T,
+      vel: velFromPol(pol),
+      axis: writeColor === 'red' ? 'x' : writeColor === 'green' ? 'y' : 'z',
+      evolution: 'forward',
+      lastChromatic: writeColor,
+      trail: [],
+    },
+  ]
+}
+
+function timelineForConstruct(id: string, writeColor: WriteTritColor = 'red'): SimTimeline {
   if (id === 'empty') return { frames: [{ particles: [], flashes: [] }], index: 0 }
   if (id === 'static-pair') return { frames: [{ particles: createStaticOscillator(), flashes: [] }], index: 0 }
+  if (id === 'mem-swap') return { frames: [{ particles: createMemorySwap(writeColor), flashes: [] }], index: 0 }
   const entry = CONSTRUCT_BY_ID.get(id) ?? CONSTRUCT_BY_ID.get(DEFAULT_CONSTRUCT_ID)!
   return { frames: [{ particles: entry.create(), flashes: [] }], index: 0 }
 }
@@ -1011,12 +1044,14 @@ function timelineForConstruct(id: string): SimTimeline {
 function zoomForConstruct(id: string): number {
   if (id === 'empty') return 5.8
   if (id === 'static-pair') return 8.2
+  if (id === 'mem-swap') return 8.4
   return CONSTRUCT_BY_ID.get(id)?.zoom ?? 7.8
 }
 
 export function StudioApp() {
-  const [constructId, setConstructId] = useState<string>('static-pair')
-  const [domainLens, setDomainLens] = useState<DomainLens>('physics')
+  const [constructId, setConstructId] = useState<string>('mem-swap')
+  const [domainLens, setDomainLens] = useState<DomainLens>('compute')
+  const [swapWriteColor, setSwapWriteColor] = useState<WriteTritColor>('red')
   const [brushColor, setBrushColor] = useState<PointColor>('red')
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
@@ -1029,12 +1064,12 @@ export function StudioApp() {
   const handleCameraAngles = useCallback((yaw: number, pitch: number) => {
     setCamAngles({ yaw, pitch })
   }, [])
-  const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct('static-pair'))
+  const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct('mem-swap', 'red'))
   const timelineRef = useRef<SimTimeline>(timeline)
   const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedCluster, setSelectedCluster] = useState<CompositeClusterInfo | null>(null)
-  const [selectedPairIds, setSelectedPairIds] = useState<[number, number] | null>([1, 2])
+  const [selectedPairIds, setSelectedPairIds] = useState<[number, number] | null>(null)
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0)
   const [playbackRate, setPlaybackRate] = useState<number>(0)
 
@@ -1050,17 +1085,7 @@ export function StudioApp() {
     }
   }, [])
 
-  // Restore last selected domain lens across refreshes (always boots directly in interaction view)
-  useEffect(() => {
-    try {
-      const savedLens = window.localStorage.getItem(DOMAIN_LENS_STORAGE_KEY)
-      if (savedLens === 'physics' || savedLens === 'math' || savedLens === 'compute') {
-        setDomainLens(savedLens)
-      }
-    } catch {
-      // ignore storage errors
-    }
-  }, [])
+  // Boot directly into 𝒰 Memory Swap on fresh load so Read/Write/Swap is immediately visible
 
   const currentFrame = timeline.frames[timeline.index] ?? timeline.frames[0]
   const particles = currentFrame.particles
@@ -1359,12 +1384,32 @@ export function StudioApp() {
     }
   }
 
+  function selectSwapWriteColor(nextColor: WriteTritColor) {
+    setSwapWriteColor(nextColor)
+    setConstructId('mem-swap')
+    setSelectedId(null)
+    setSelectedCluster(null)
+    setSelectedPairIds(null)
+    setPlaybackRate(0)
+    const tl = timelineForConstruct('mem-swap', nextColor)
+    timelineRef.current = tl
+    setTimeline(tl)
+  }
+
   function selectConstruct(next: string) {
     setSelectedCluster(null)
     setPlaybackRate(0)
     setConstructId(next)
+    if (next === 'mem-swap') {
+      const tl = timelineForConstruct('mem-swap', swapWriteColor)
+      timelineRef.current = tl
+      setTimeline(tl)
+      setSelectedId(null)
+      setSelectedPairIds(null)
+      return
+    }
     if (next !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[next] ?? 'red')
-    const tl = timelineForConstruct(next)
+    const tl = timelineForConstruct(next, swapWriteColor)
     timelineRef.current = tl
     setTimeline(tl)
     const ps = tl.frames[0]?.particles ?? []
@@ -1449,6 +1494,33 @@ export function StudioApp() {
     setDrawerDragY(0)
   }
 
+  const isMemSwapMode = constructId === 'mem-swap'
+  const tickNow = timeline.index
+  // Derive live stored trit & emitted readout trit directly from the actual simulated particles
+  const swapReadout = (() => {
+    if (!isMemSwapMode || particles.length === 0) return null
+    const anchor = particles.find(p => p.spinSymbols?.[0] === 'W')
+    if (!anchor) return null
+    const fwdParticles = particles.filter(p => p.id !== anchor.id)
+    let stored: LatticeParticle | null = null
+    let bestD = Infinity
+    for (const f of fwdParticles) {
+      const d = Math.abs(f.ix - anchor.ix) + Math.abs(f.iy - anchor.iy) + Math.abs(f.iz - anchor.iz)
+      if (d < bestD) {
+        bestD = d
+        stored = f
+      }
+    }
+    const emitted = fwdParticles.find(f => f.id !== stored?.id) ?? null
+    const storedColor = stored ? polToNamedColor(stored.basePol) : null
+    const emittedColor = emitted ? polToNamedColor(emitted.basePol) : null
+    return {
+      storedColor,
+      emittedColor,
+      swapped: tickNow >= 1,
+    }
+  })()
+
   const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? '𝒰₁¹' : 'σ₁¹'
   const patternLabels = PATTERN_LABELS[domainLens]
 
@@ -1493,7 +1565,7 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Pattern switcher (symbols only): m | c <-> ζ | ℙ <-> ↻ | → */}
+      {/* Pattern switcher (symbols only): m | r <-> ζ | ℝ <-> μ | λ | ⇄ */}
       <div role="group" aria-label="Pattern" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <Button
           type="button"
@@ -1523,7 +1595,67 @@ export function StudioApp() {
         >
           {patternLabels.free.sym}
         </Button>
+        {domainLens === 'compute' && (
+          <Button
+            type="button"
+            variant={constructId === 'mem-swap' ? 'secondary' : 'ghost'}
+            size="xs"
+            aria-label="Memory Read / Write / Swap"
+            aria-pressed={constructId === 'mem-swap'}
+            title="Memory Read / Write / Swap (XCHG)"
+            onClick={() => selectConstruct('mem-swap')}
+            className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+              constructId === 'mem-swap' ? 'shadow-xs' : 'text-muted-foreground'
+            }`}
+          >
+            ⇄
+          </Button>
+        )}
       </div>
+
+      {/* Live Atomic Memory Read / Write / Swap Panel */}
+      {isMemSwapMode && (
+        <div className="flex flex-col gap-2.5 rounded-2xl border border-border/60 bg-muted/35 p-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-semibold text-foreground">
+              {swapWriteColor === 'blue' ? 'Read μ' : 'Write / Swap μ'}
+            </span>
+            <span className="font-mono text-[10px] text-muted-foreground">t = {tickNow}</span>
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            {(['red', 'green', 'blue'] as const).map(col => (
+              <ParticleOrb
+                key={col}
+                color={col}
+                glyph={translateSymbol('g', domainLens)}
+                size="md"
+                active={swapWriteColor === col}
+                ariaLabel={`Write ${col}`}
+                title={col === 'blue' ? 'Read (Blue -> Blue)' : `Write ${col} (swap with Blue)`}
+                onClick={() => selectSwapWriteColor(col)}
+              />
+            ))}
+          </div>
+
+          {swapReadout && (
+            <div className="grid grid-cols-2 gap-1 font-mono text-[10px]">
+              <div className="flex items-center justify-between rounded-lg border border-border/50 bg-background/70 px-2 py-1">
+                <span className="text-muted-foreground">μ</span>
+                <span className="font-semibold capitalize text-foreground">
+                  {swapReadout.storedColor ?? '—'}
+                </span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-border/50 bg-background/70 px-2 py-1">
+                <span className="text-muted-foreground">{swapReadout.swapped ? 'out λ' : 'in λ'}</span>
+                <span className="font-semibold capitalize text-foreground">
+                  {swapReadout.emittedColor ?? '—'}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Selected interaction / particle header */}
       <div className="flex items-center justify-between gap-2 text-xs">
