@@ -1527,19 +1527,19 @@ export function StudioApp() {
     setDrawerDragY(0)
   }
 
-  const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? 'ℳ₁¹' : 'σ₁¹'
-  const layer2Glyph = domainLens === 'math' ? 'ℙ₂²' : domainLens === 'compute' ? 'ℳ₂²' : 'ψ₂²'
+  const layer1Glyph = domainLens === 'math' ? 'ℙ₁¹' : domainLens === 'compute' ? 'λ₁¹' : 'σ₁¹'
+  const layer2Glyph = domainLens === 'math' ? 'ℙ₂²' : domainLens === 'compute' ? 'λ₂²' : 'ψ₂²'
 
   const inspectorControls = (onClose: () => void, isMobile: boolean) => (
     <>
-      {/* Domain Lens switcher (σ Physics | ℙ Math | ℳ Compute) + close */}
+      {/* Domain Lens switcher (σ Physics | ℙ Math | λ Compute) + close */}
       <div className="flex items-center gap-1.5">
         <div role="group" aria-label="Domain view" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
           {(
             [
               { id: 'physics', glyph: 'σ', title: 'Physics' },
               { id: 'math', glyph: 'ℙ', title: 'Math' },
-              { id: 'compute', glyph: 'ℳ', title: 'Compute' },
+              { id: 'compute', glyph: 'λ', title: 'Compute' },
             ] as const
           ).map(tab => (
             <Button

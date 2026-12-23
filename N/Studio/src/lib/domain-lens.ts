@@ -4,7 +4,7 @@ export type DomainLens = 'physics' | 'math' | 'compute'
  * Exact 1-to-1 symbol translation across all three domains:
  * - Physics (σ): ToE.lean / Fermions.lean -> g, γ, W, Z, H & 25 pairs
  * - Math    (ℙ): FTN.lean / Tensors.lean  -> τ, ι, π, ι′, 0 & numeric ℙ Memory/Time ranks
- * - Compute (ℳ): UTM.lean / QByte.lean    -> 2-bit crumbs (00, 01, 10, 11, ∅) & 4-bit hex nibbles (0..F)
+ * - Compute (λ): UTM.lean / QByte.lean    -> 2-bit crumbs (00, 01, 10, 11, ∅) & 4-bit hex nibbles (0..F)
  */
 const MATH_SYMBOL_MAP: Record<string, string> = {
   g: 'τ',
