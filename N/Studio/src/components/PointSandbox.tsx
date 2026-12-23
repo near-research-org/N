@@ -210,6 +210,17 @@ function axisAndEvolutionFromVel(vel: Vec3T, fallbackAxis: LatticeAxis): { evolu
   return { evolution: sign > 0 ? 'forward' : 'backward', axis }
 }
 
+/**
+ * Spatial step velocity derived from polarity (strictly nearest-neighbor |Δx|+|Δy|+|Δz| ≤ 1):
+ * - Single-axis chromatic (R/G/B/C/M/Y): unit step along ±x, ±y, ±z (|v| = 1).
+ * - Zero-axis (Gray) or multi-axis (White, Black, or 2-axis blends): static in space ([0,0,0]) —
+ *   no illegal √2 or √3 diagonal jumps.
+ */
+export function velFromPol(pol: Vec3T): Vec3T {
+  const nz = (pol[0] !== 0 ? 1 : 0) + (pol[1] !== 0 ? 1 : 0) + (pol[2] !== 0 ? 1 : 0)
+  return nz === 1 ? [pol[0], pol[1], pol[2]] : [0, 0, 0]
+}
+
 export function createParticle(
   id: number,
   ix: number,
@@ -218,6 +229,7 @@ export function createParticle(
   color: PointColor = 'red',
 ): LatticeParticle {
   const pol = colorToPol(color)
+  const vel = velFromPol(pol)
   const { evolution, axis } = axisAndEvolutionFromVel(pol, 'x')
   const lastChromatic: Exclude<PointColor, 'gray'> = color === 'gray' ? 'red' : color
   return {
@@ -228,7 +240,7 @@ export function createParticle(
     pol,
     phase: 0,
     basePol: pol,
-    vel: [...pol] as Vec3T,
+    vel,
     axis,
     evolution,
     lastChromatic,
@@ -236,12 +248,202 @@ export function createParticle(
   }
 }
 
+const FWD_SPIN_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
+const BWD_SPIN_SYMBOLS = ['W', 'Z', 'g', 'γ'] as const
+const BOSON_NAMES: Record<string, string> = {
+  g: 'Gluon',
+  γ: 'Photon',
+  W: 'W Boson',
+  Z: 'Z Boson',
+  H: 'Higgs Boson',
+}
+
+function bosonFieldsForCombinedPol(
+  combinedPol: Vec3T,
+  fallbackLastChromatic: Exclude<PointColor, 'gray'>,
+): Pick<LatticeParticle, 'symbol' | 'name' | 'spinSymbols' | 'phase' | 'basePol' | 'lastChromatic'> {
+  const named = polToNamedColor(combinedPol)
+  if (named === 'gray') {
+    return {
+      symbol: 'H',
+      name: 'Higgs Boson',
+      spinSymbols: undefined,
+      phase: 0,
+      basePol: [0, 0, 0],
+      lastChromatic: fallbackLastChromatic,
+    }
+  }
+  if (named === 'red' || named === 'green' || named === 'blue') {
+    return {
+      symbol: 'g',
+      name: 'Gluon',
+      spinSymbols: FWD_SPIN_SYMBOLS,
+      phase: 0,
+      basePol: combinedPol,
+      lastChromatic: named,
+    }
+  }
+  if (named === 'cyan' || named === 'magenta' || named === 'yellow') {
+    return {
+      symbol: 'W',
+      name: 'W Boson',
+      spinSymbols: BWD_SPIN_SYMBOLS,
+      phase: 0,
+      basePol: combinedPol,
+      lastChromatic: named,
+    }
+  }
+  if (named === 'white') {
+    return {
+      symbol: 'γ',
+      name: 'Photon',
+      spinSymbols: FWD_SPIN_SYMBOLS,
+      phase: 1,
+      basePol: colorToPol('red'),
+      lastChromatic: fallbackLastChromatic,
+    }
+  }
+  if (named === 'black') {
+    return {
+      symbol: 'Z',
+      name: 'Z Boson',
+      spinSymbols: BWD_SPIN_SYMBOLS,
+      phase: 1,
+      basePol: colorToPol('cyan'),
+      lastChromatic: fallbackLastChromatic,
+    }
+  }
+  return {
+    symbol: undefined,
+    name: undefined,
+    spinSymbols: undefined,
+    phase: 0,
+    basePol: combinedPol,
+    lastChromatic: fallbackLastChromatic,
+  }
+}
+
+export interface PairStepOutcome {
+  kind: 'static' | 'spin' | 'split' | 'headon'
+  toA: LatticeCoord
+  toB: LatticeCoord
+  nextPolA: Vec3T
+  nextPolB: Vec3T
+  nextPhaseA: number
+  nextPhaseB: number
+}
+
+/**
+ * Exact discrete 2-boson interaction step on Z³ (strictly |Δx|+|Δy|+|Δz| ≤ 1 per boson, ZERO diagonal jumps):
+ * - Head-on crossing (A->B & B->A): N.combine collision.
+ * - Both static (H+H, γ+Z, Z+γ): stay in place at d = 1.
+ * - Both chromatic (e.g. ch = g+W, s = W+g): each steps 1 edge along its own exact color;
+ *   when aligned head-to-tail they stay at d = 1 and rotate their bond 90° discretely;
+ *   otherwise they separate cleanly along their own axes without diagonal jumps.
+ * - One chromatic + one chiral (γ ↻ or Z ↺, i.e. Gen 1 u/e/d/ν and Gen 3 t/ττ/b/ντ):
+ *   the chromatic boson takes its own 1-edge color step while the chiral partner pivots 90°
+ *   (into the vacated spot, or along its next color axis when pushed), giving discrete lattice spin & chirality.
+ */
+export function computePairStep(a: LatticeParticle, b: LatticeParticle): PairStepOutcome {
+  const isFrozenA = a.basePol[0] === 0 && a.basePol[1] === 0 && a.basePol[2] === 0
+  const isFrozenB = b.basePol[0] === 0 && b.basePol[1] === 0 && b.basePol[2] === 0
+  const nextPhaseA = isFrozenA ? a.phase : (a.phase + 1) % 4
+  const nextPhaseB = isFrozenB ? b.phase : (b.phase + 1) % 4
+  const nextPolA = isFrozenA ? a.pol : polAtPhase(a.basePol, a.evolution === 'static' ? 'forward' : a.evolution, nextPhaseA)
+  const nextPolB = isFrozenB ? b.pol : polAtPhase(b.basePol, b.evolution === 'static' ? 'forward' : b.evolution, nextPhaseB)
+
+  const vA = velFromPol(a.pol)
+  const vB = velFromPol(b.pol)
+  const aMoving = vA[0] !== 0 || vA[1] !== 0 || vA[2] !== 0
+  const bMoving = vB[0] !== 0 || vB[1] !== 0 || vB[2] !== 0
+
+  const posA: LatticeCoord = { ix: a.ix, iy: a.iy, iz: a.iz }
+  const posB: LatticeCoord = { ix: b.ix, iy: b.iy, iz: b.iz }
+  const natA: LatticeCoord = { ix: a.ix + vA[0], iy: a.iy + vA[1], iz: a.iz + vA[2] }
+  const natB: LatticeCoord = { ix: b.ix + vB[0], iy: b.iy + vB[1], iz: b.iz + vB[2] }
+
+  if (
+    aMoving &&
+    bMoving &&
+    natA.ix === b.ix &&
+    natA.iy === b.iy &&
+    natA.iz === b.iz &&
+    natB.ix === a.ix &&
+    natB.iy === a.iy &&
+    natB.iz === a.iz
+  ) {
+    return { kind: 'headon', toA: posA, toB: posB, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+  }
+
+  if (!aMoving && !bMoving) {
+    return { kind: 'static', toA: posA, toB: posB, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+  }
+
+  if (aMoving && bMoving) {
+    const d = Math.abs(natA.ix - natB.ix) + Math.abs(natA.iy - natB.iy) + Math.abs(natA.iz - natB.iz)
+    return {
+      kind: d === 1 ? 'spin' : 'split',
+      toA: natA,
+      toB: natB,
+      nextPolA,
+      nextPolB,
+      nextPhaseA,
+      nextPhaseB,
+    }
+  }
+
+  // One chromatic boson + one static/chiral boson
+  if (aMoving && !bMoving) {
+    if (isFrozenB) {
+      return { kind: 'split', toA: natA, toB: posB, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+    }
+    if (natA.ix === b.ix && natA.iy === b.iy && natA.iz === b.iz) {
+      const nextVB = velFromPol(nextPolB)
+      const nextBNonZero = nextVB[0] !== 0 || nextVB[1] !== 0 || nextVB[2] !== 0
+      const reversesA = nextVB[0] === -vA[0] && nextVB[1] === -vA[1] && nextVB[2] === -vA[2]
+      const dirB = nextBNonZero && !reversesA ? nextVB : vA
+      return {
+        kind: 'spin',
+        toA: natA,
+        toB: { ix: b.ix + dirB[0], iy: b.iy + dirB[1], iz: b.iz + dirB[2] },
+        nextPolA,
+        nextPolB,
+        nextPhaseA,
+        nextPhaseB,
+      }
+    }
+    return { kind: 'spin', toA: natA, toB: posA, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+  }
+
+  // !aMoving && bMoving
+  if (isFrozenA) {
+    return { kind: 'split', toA: posA, toB: natB, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+  }
+  if (natB.ix === a.ix && natB.iy === a.iy && natB.iz === a.iz) {
+    const nextVA = velFromPol(nextPolA)
+    const nextANonZero = nextVA[0] !== 0 || nextVA[1] !== 0 || nextVA[2] !== 0
+    const reversesB = nextVA[0] === -vB[0] && nextVA[1] === -vB[1] && nextVA[2] === -vB[2]
+    const dirA = nextANonZero && !reversesB ? nextVA : vB
+    return {
+      kind: 'spin',
+      toA: { ix: a.ix + dirA[0], iy: a.iy + dirA[1], iz: a.iz + dirA[2] },
+      toB: natB,
+      nextPolA,
+      nextPolB,
+      nextPhaseA,
+      nextPhaseB,
+    }
+  }
+  return { kind: 'spin', toA: posB, toB: natB, nextPolA, nextPolB, nextPhaseA, nextPhaseB }
+}
+
 /**
  * Pure discrete 1-tick lattice evolution + N.combine interaction law:
- * 1. Each particle advances 1 discrete lattice step by `vel` and 1 polarity phase tick.
- * 2. Head-on edge crossings (A: u->v and B: v->u on the same tick) collide and combine via N.combine.
- * 3. Multiple particles arriving at the same discrete lattice site combine via N.combine on both
- *    polarity (r, g, b) and evolution (ex, ey, ez).
+ * 1. Head-on edge crossings (A: u->v and B: v->u on the same tick) collide and combine via N.combine.
+ * 2. Isolated adjacent 2-boson pairs (Fermions, d == 1) interact via computePairStep (discrete 90° lattice spin,
+ *    strictly |Δx|+|Δy|+|Δz| ≤ 1 per boson, zero diagonal jumps).
+ * 3. Free bosons step 1 discrete unit along their color axis (or turn in place for White/Black; rest for Gray).
+ * 4. Multiple particles arriving at the same discrete lattice site combine via N.combine.
  */
 export function stepLatticeDiscrete(particles: LatticeParticle[]): {
   next: LatticeParticle[]
@@ -249,30 +451,70 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
 } {
   if (particles.length === 0) return { next: [], flashes: [] }
 
+  // Detect isolated 2-boson adjacent components (Fermions: d == 1) and compute their discrete spin step
+  const pairTarget = new Map<number, LatticeCoord>()
+  {
+    const visited = new Set<number>()
+    for (let i = 0; i < particles.length; i++) {
+      if (visited.has(i)) continue
+      const queue = [i]
+      const comp: number[] = []
+      visited.add(i)
+      while (queue.length > 0) {
+        const cur = queue.shift()!
+        comp.push(cur)
+        const pc = particles[cur]
+        for (let j = 0; j < particles.length; j++) {
+          if (visited.has(j)) continue
+          const pj = particles[j]
+          const d = Math.abs(pj.ix - pc.ix) + Math.abs(pj.iy - pc.iy) + Math.abs(pj.iz - pc.iz)
+          if (d === 1) {
+            visited.add(j)
+            queue.push(j)
+          }
+        }
+      }
+      if (comp.length === 2) {
+        const [ia, ib] = comp
+        const pa = particles[ia]
+        const pb = particles[ib]
+        const outcome = computePairStep(pa, pb)
+        if (outcome.kind === 'spin' || outcome.kind === 'static') {
+          pairTarget.set(ia, outcome.toA)
+          pairTarget.set(ib, outcome.toB)
+        }
+      }
+    }
+  }
+
   // Propose next discrete positions & next polarity phases
-  const proposals = particles.map(p => {
-    const nextPhase = p.evolution === 'static' ? p.phase : (p.phase + 1) % 4
-    const nextPol = polAtPhase(p.basePol, p.evolution, nextPhase)
+  const proposals = particles.map((p, idx) => {
+    const isFrozen = p.basePol[0] === 0 && p.basePol[1] === 0 && p.basePol[2] === 0
+    const nextPhase = isFrozen ? p.phase : (p.phase + 1) % 4
+    const nextPol = isFrozen ? p.pol : polAtPhase(p.basePol, p.evolution === 'static' ? 'forward' : p.evolution, nextPhase)
     const curRgb = polToRgb(p.pol)
     const curDark = (curRgb[0] + curRgb[1] + curRgb[2]) / 3 < 55
-    const nextTrail =
-      p.evolution === 'static'
-        ? p.trail
-        : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 8)
+    const nextTrail = isFrozen
+      ? p.trail
+      : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 8)
+    const forcedTarget = pairTarget.get(idx)
+    const ownVel = velFromPol(p.pol)
+    const toIx = forcedTarget ? forcedTarget.ix : p.ix + ownVel[0]
+    const toIy = forcedTarget ? forcedTarget.iy : p.iy + ownVel[1]
+    const toIz = forcedTarget ? forcedTarget.iz : p.iz + ownVel[2]
     return {
-      idx: -1,
+      idx,
       src: p,
       fromKey: `${p.ix},${p.iy},${p.iz}`,
-      toIx: p.ix + p.vel[0],
-      toIy: p.iy + p.vel[1],
-      toIz: p.iz + p.vel[2],
-      toKey: `${p.ix + p.vel[0]},${p.iy + p.vel[1]},${p.iz + p.vel[2]}`,
+      toIx,
+      toIy,
+      toIz,
+      toKey: `${toIx},${toIy},${toIz}`,
       nextPhase,
       nextPol,
       nextTrail,
     }
   })
-  for (let i = 0; i < proposals.length; i++) proposals[i].idx = i
 
   // Detect closed 4-cycles on 2×2 plaquettes (p0 -> p1 -> p2 -> p3 -> p0):
   // Bound particles circulating around a 2×2 plane advance 1 lattice step to the next corner
@@ -349,49 +591,28 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     const a = proposals[i]
     const b = proposals[j]
     const combinedPol = combineVec3(a.nextPol, b.nextPol)
-    const combinedVel: Vec3T = [...combinedPol]
-    const named = polToNamedColor(combinedPol)
+    const combinedVel = velFromPol(combinedPol)
     const rgb = polToRgb(combinedPol)
     for (const side of [a, b]) {
       const { evolution, axis } = axisAndEvolutionFromVel(combinedVel, side.src.axis)
-      const lastChromatic: Exclude<PointColor, 'gray'> =
-        named && named !== 'gray' ? named : side.src.lastChromatic
+      const fields = bosonFieldsForCombinedPol(combinedPol, side.src.lastChromatic)
       next.push({
         id: side.src.id,
         ix: side.src.ix,
         iy: side.src.iy,
         iz: side.src.iz,
         pol: combinedPol,
-        phase: 0,
-        basePol: combinedPol,
         vel: combinedVel,
         axis,
         evolution,
-        lastChromatic,
         trail: side.nextTrail,
+        ...fields,
       })
       flashes.push({ ix: side.src.ix, iy: side.src.iy, iz: side.src.iz, rgb })
     }
   }
 
-  // Track bonded 2-particle pairs (not in a 4-cycle plaquette) so they travel along their combined color
-  const pairPartnerVel = new Map<number, Vec3T>()
-  const propById = new Map(proposals.map(p => [p.src.id, p]))
-  for (const prop of proposals) {
-    if (plaquetteNextVel.has(prop.idx) || !prop.src.bondLabel) continue
-    const partner = propById.get(prop.src.bondLabel.partnerId)
-    if (!partner || plaquetteNextVel.has(partner.idx)) continue
-    const d =
-      Math.abs(partner.src.ix - prop.src.ix) +
-      Math.abs(partner.src.iy - prop.src.iy) +
-      Math.abs(partner.src.iz - prop.src.iz)
-    if (d === 1) {
-      const pairNextVel = combineVec3(prop.nextPol, partner.nextPol)
-      pairPartnerVel.set(prop.src.id, pairNextVel)
-      pairPartnerVel.set(partner.src.id, pairNextVel)
-    }
-  }
-
+  // Free particles and spinning Fermion pairs each carry their own exact single-axis velocity velFromPol(nextPol)
   for (const bucket of bySite.values()) {
     if (bucket.length === 1) {
       const only = bucket[0]
@@ -419,12 +640,15 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         })
         continue
       }
-      // Free particle (or bonded 2-particle pair): next direction follows next color
-      const nextVel: Vec3T = pairPartnerVel.get(only.src.id) ?? [...only.nextPol]
-      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(nextVel, only.src.axis)
+      // Free particle (or 2-particle spinning Fermion boson): vel strictly follows its own color
+      const nextVel = velFromPol(only.nextPol)
+      const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(only.nextPol, only.src.axis)
       const polNamed = polToNamedColor(only.nextPol)
       const nextLastChromatic: Exclude<PointColor, 'gray'> =
         polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
+      const nextSym = only.src.spinSymbols
+        ? only.src.spinSymbols[((only.nextPhase % only.src.spinSymbols.length) + only.src.spinSymbols.length) % only.src.spinSymbols.length]
+        : only.src.symbol
       next.push({
         ...only.src,
         ix: only.toIx,
@@ -436,6 +660,8 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         axis: nextAxis,
         evolution: nextEvolution,
         lastChromatic: nextLastChromatic,
+        symbol: nextSym,
+        name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : only.src.name,
         trail: only.nextTrail,
       })
       continue
@@ -446,13 +672,11 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     for (const item of bucket) {
       combinedPol = combineVec3(combinedPol, item.nextPol)
     }
-    const combinedVel: Vec3T = [...combinedPol]
+    const combinedVel = velFromPol(combinedPol)
 
     const first = bucket[0]
     const { evolution, axis } = axisAndEvolutionFromVel(combinedVel, first.src.axis)
-    const named = polToNamedColor(combinedPol)
-    const lastChromatic: Exclude<PointColor, 'gray'> =
-      named && named !== 'gray' ? named : first.src.lastChromatic
+    const fields = bosonFieldsForCombinedPol(combinedPol, first.src.lastChromatic)
 
     next.push({
       id: first.src.id,
@@ -460,13 +684,11 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
       iy: first.toIy,
       iz: first.toIz,
       pol: combinedPol,
-      phase: 0,
-      basePol: combinedPol,
       vel: combinedVel,
       axis,
       evolution,
-      lastChromatic,
       trail: first.nextTrail,
+      ...fields,
     })
 
     flashes.push({
@@ -480,7 +702,7 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
   return { next, flashes }
 }
 
-const DEFAULT_CAM = { yaw: -0.58, pitch: 0.34, zoom: 7.2, panX: 0, panY: 0, panZ: 0 }
+export const DEFAULT_CAM = { yaw: -0.58, pitch: 0.34, zoom: 7.2, panX: 0, panY: 0, panZ: 0 }
 const POINT_RADIUS = 0.27
 const TICKS_PER_SEC = 1.6
 
@@ -718,14 +940,14 @@ function drawParticleTrail(
   }
 }
 
-function currentParticleSymbol(p: LatticeParticle): string | undefined {
+export function currentParticleSymbol(p: LatticeParticle): string | undefined {
   if (p.spinSymbols) {
     return p.spinSymbols[((p.phase % p.spinSymbols.length) + p.spinSymbols.length) % p.spinSymbols.length]
   }
   return p.symbol
 }
 
-const PAIR_COMPOSITE_SYMBOL: Record<string, string> = {
+export const PAIR_COMPOSITE_SYMBOL: Record<string, string> = {
   'g+γ': 'u',
   'γ+W': 'e',
   'W+Z': 'd',
@@ -861,9 +1083,7 @@ function computeInstructionSymbol(members: LatticeParticle[]): { symbol: string;
 
 function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeCluster {
   const isCompute = a.computeKind === 'qubit' && b.computeKind === 'qubit'
-  const members = isCompute
-    ? [a, b].sort((p, q) => p.id - q.id)
-    : [a, b].sort((p, q) => p.iz - q.iz || p.ix - q.ix || p.iy - q.iy || p.id - q.id)
+  const members = [a, b].sort((p, q) => p.id - q.id)
   const [m0, m1] = members
   const pol = combineVec3(m0.pol, m1.pol)
   const vel = combineVec3(m0.vel, m1.vel)
@@ -877,15 +1097,16 @@ function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeClust
     symbol = res.symbol
     displayName = res.displayName
   } else {
-    const owner = m0.bondLabel?.partnerId === m1.id ? m0 : m1.bondLabel?.partnerId === m0.id ? m1 : null
-    if (owner?.bondLabel && owner.bondLabel.symbols.length > 0) {
-      const syms = owner.bondLabel.symbols
-      symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
+    const sa = currentParticleSymbol(m0)
+    const sb = currentParticleSymbol(m1)
+    const liveSym = sa && sb ? (PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? null) : null
+    if (liveSym) {
+      symbol = liveSym
     } else {
-      const sa = currentParticleSymbol(m0)
-      const sb = currentParticleSymbol(m1)
-      if (sa && sb) {
-        symbol = PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? PAIR_COMPOSITE_SYMBOL[`${sb}+${sa}`] ?? null
+      const owner = m0.bondLabel?.partnerId === m1.id ? m0 : m1.bondLabel?.partnerId === m0.id ? m1 : null
+      if (owner?.bondLabel && owner.bondLabel.symbols.length > 0 && !(sa && sb)) {
+        const syms = owner.bondLabel.symbols
+        symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
       }
     }
   }
@@ -1638,6 +1859,7 @@ export function PointSandbox({
   onClearSelection,
   onUpdateAnchor,
   onDragState,
+  onCameraAngles,
 }: {
   particles: LatticeParticle[]
   flashes: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number] }>
@@ -1654,6 +1876,7 @@ export function PointSandbox({
   onClearSelection: () => void
   onUpdateAnchor: (anchor: AnchorPos | null) => void
   onDragState?: (dragging: boolean) => void
+  onCameraAngles?: (yaw: number, pitch: number) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const particlesRef = useRef(particles)
@@ -1669,6 +1892,7 @@ export function PointSandbox({
   const onClearRef = useRef(onClearSelection)
   const onAnchorRef = useRef(onUpdateAnchor)
   const onDragRef = useRef(onDragState)
+  const onCamAnglesRef = useRef(onCameraAngles)
   particlesRef.current = particles
   flashesRef.current = flashes
   selectedRef.current = selectedId
@@ -1682,6 +1906,7 @@ export function PointSandbox({
   onClearRef.current = onClearSelection
   onAnchorRef.current = onUpdateAnchor
   onDragRef.current = onDragState
+  onCamAnglesRef.current = onCameraAngles
 
   const camRef = useRef({ ...DEFAULT_CAM, zoom: initialZoom })
   const initialZoomRef = useRef(initialZoom)
@@ -1691,6 +1916,7 @@ export function PointSandbox({
 
   useEffect(() => {
     camRef.current = { ...DEFAULT_CAM, zoom: initialZoom }
+    onCamAnglesRef.current?.(DEFAULT_CAM.yaw, DEFAULT_CAM.pitch)
   }, [cameraKey, initialZoom])
 
   useEffect(() => {
@@ -2003,6 +2229,7 @@ export function PointSandbox({
       } else if (dragMode === 'orbit' && moved >= 4) {
         camRef.current.yaw -= dx * 0.008
         camRef.current.pitch = Math.max(-1.25, Math.min(1.25, camRef.current.pitch + dy * 0.007))
+        onCamAnglesRef.current?.(camRef.current.yaw, camRef.current.pitch)
       }
     }
 
@@ -2060,6 +2287,7 @@ export function PointSandbox({
     const onDblClick = (e: MouseEvent) => {
       if (!hitTest(e.clientX, e.clientY)) {
         camRef.current = { ...DEFAULT_CAM, zoom: initialZoomRef.current }
+        onCamAnglesRef.current?.(DEFAULT_CAM.yaw, DEFAULT_CAM.pitch)
         syncSelectedAnchor()
       }
     }

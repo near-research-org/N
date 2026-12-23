@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  ArrowLeftRight,
   FastForward,
+  PanelRight,
   Pause,
   Play,
   Rewind,
@@ -17,51 +16,99 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { computeArm64Snapshot, extractLiveQBytes } from '@/lib/assembly'
-import {
-  CONSTRUCT_BY_ID,
-  CONSTRUCTS,
-  DEFAULT_CONSTRUCT_ID,
-  type ConstructEntry,
-  type ConstructFolder,
-} from '@/lib/constructs'
+import { CONSTRUCT_BY_ID, CONSTRUCTS, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
 import { ELEMENT_NAMES } from '@/lib/elements'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
 import { HADRON_NAMES } from '@/lib/hadrons'
+import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 import {
   colorToPol,
+  combineVec3,
+  computePairStep,
   createParticle,
+  DEFAULT_CAM,
+  PAIR_COMPOSITE_SYMBOL,
   POINT_COLORS,
   PointSandbox,
   polAtPhase,
   polToNamedColor,
+  polToRgb,
   stepLatticeDiscrete,
+  velFromPol,
   type AnchorPos,
   type CompositeClusterInfo,
   type Evolution,
   type LatticeAxis,
   type LatticeCoord,
   type LatticeParticle,
+  type PairStepOutcome,
   type PointColor,
   type Vec3T,
 } from './PointSandbox'
 
-const PHYSICS_SPIN_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
-const PHYSICS_SPIN_NAMES = ['Gluon', 'Photon', 'W Boson', 'Z Boson'] as const
+const PHYSICS_FWD_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
+const PHYSICS_BWD_SYMBOLS = ['W', 'Z', 'g', 'γ'] as const
 const QUBIT_SPIN_SYMBOLS = ['1', '↓', '0', '↑'] as const
-const QUBIT_SPIN_NAMES = ['Qubit · One', 'Qubit · Falling', 'Qubit · Zero', 'Qubit · Rising'] as const
+
+const SYMBOL_DISPLAY_NAME: Record<string, string> = {
+  g: 'Gluon',
+  γ: 'Photon',
+  W: 'W Boson',
+  Z: 'Z Boson',
+  H: 'Higgs Boson',
+  '1': 'Qubit · One',
+  '↓': 'Qubit · Falling',
+  '0': 'Qubit · Zero',
+  '↑': 'Qubit · Rising',
+  '-': 'Qubit · Neutral',
+}
 
 const COLOR_LOOKUP = new Map(POINT_COLORS.map(c => [c.id, c]))
 
+const FORWARD_COLORS: readonly PointColor[] = ['red', 'green', 'blue']
+const STATIC_COLORS: readonly PointColor[] = ['white', 'gray', 'black']
+const BACKWARD_COLORS: readonly PointColor[] = ['cyan', 'magenta', 'yellow']
+
+const DUAL_CHROMA: Record<string, PointColor> = {
+  red: 'cyan',
+  green: 'magenta',
+  blue: 'yellow',
+  cyan: 'red',
+  magenta: 'green',
+  yellow: 'blue',
+}
+
+function evolutionGroupForColor(color: PointColor): Evolution {
+  if (color === 'red' || color === 'green' || color === 'blue') return 'forward'
+  if (color === 'cyan' || color === 'magenta' || color === 'yellow') return 'backward'
+  return 'static'
+}
+
+function mapColorToEvolutionGroup(current: PointColor, lastChromatic: Exclude<PointColor, 'gray'>, target: Evolution): PointColor {
+  if (target === 'static') {
+    return STATIC_COLORS.includes(current) ? current : 'gray'
+  }
+  const base: PointColor =
+    FORWARD_COLORS.includes(current) || BACKWARD_COLORS.includes(current)
+      ? current
+      : FORWARD_COLORS.includes(lastChromatic) || BACKWARD_COLORS.includes(lastChromatic)
+        ? lastChromatic
+        : 'red'
+  if (target === 'forward') {
+    return FORWARD_COLORS.includes(base) ? base : (DUAL_CHROMA[base] ?? 'red')
+  }
+  return BACKWARD_COLORS.includes(base) ? base : (DUAL_CHROMA[base] ?? 'cyan')
+}
+
 /**
- * Direction strictly follows from color: vel === pol.
- * - Red [1,0,0] = +x      ↔ Cyan [-1,0,0] = -x
- * - Green [0,1,0] = +y    ↔ Magenta [0,-1,0] = -y
- * - Blue [0,0,1] = +z     ↔ Yellow [0,0,-1] = -z
- * - White [1,1,1] = +xyz  ↔ Black [-1,-1,-1] = -xyz
- * - Gray [0,0,0] = Static ∅
+ * Direction strictly follows from color:
+ * - Forward (→):  Red (+x), Green (+y), Blue (+z)
+ * - Static  (∅):  White (γ ↻), Gray (H ∅), Black (Z ↺)
+ * - Backward (←): Cyan (-x), Magenta (-y), Yellow (-z)
  */
 function applyColorDirection(p: LatticeParticle, color: PointColor): LatticeParticle {
   const isQubit = p.computeKind === 'qubit'
+  const evolution = evolutionGroupForColor(color)
 
   if (color === 'gray') {
     const curNamed = polToNamedColor(p.pol) ?? p.lastChromatic
@@ -82,107 +129,795 @@ function applyColorDirection(p: LatticeParticle, color: PointColor): LatticePart
   }
 
   const pol = colorToPol(color)
-  const evolution: Evolution =
-    color === 'red' || color === 'green' || color === 'blue' || color === 'white' ? 'forward' : 'backward'
   const axis: LatticeAxis = pol[0] !== 0 ? 'x' : pol[1] !== 0 ? 'y' : 'z'
+
+  const priorChromatic: Exclude<PointColor, 'gray'> =
+    FORWARD_COLORS.includes(p.lastChromatic) || BACKWARD_COLORS.includes(p.lastChromatic)
+      ? p.lastChromatic
+      : 'red'
 
   let baseColor: PointColor
   let nextPhase: number
+  let isBwdOrbit = false
 
-  if (color === 'green') {
-    baseColor = 'green'
+  if (color === 'red' || color === 'green' || color === 'blue') {
+    baseColor = color
     nextPhase = 0
-  } else if (color === 'blue') {
-    baseColor = 'red'
-    nextPhase = 2
+    isBwdOrbit = false
+  } else if (color === 'cyan' || color === 'magenta' || color === 'yellow') {
+    baseColor = color
+    nextPhase = 0
+    isBwdOrbit = true
   } else if (color === 'white') {
-    baseColor = 'red'
-    nextPhase = 1
-  } else if (color === 'black') {
-    baseColor = 'red'
-    nextPhase = 3
-  } else if (color === 'magenta') {
-    baseColor = 'magenta'
-    nextPhase = 0
-  } else if (color === 'yellow') {
-    baseColor = 'cyan'
-    nextPhase = 2
-  } else if (color === 'cyan') {
-    baseColor = 'cyan'
-    nextPhase = 0
+    baseColor = priorChromatic
+    isBwdOrbit = BACKWARD_COLORS.includes(priorChromatic)
+    nextPhase = isBwdOrbit ? 3 : 1
   } else {
-    baseColor = 'red'
-    nextPhase = 0
+    // black (Z Boson)
+    baseColor = priorChromatic
+    isBwdOrbit = BACKWARD_COLORS.includes(priorChromatic)
+    nextPhase = isBwdOrbit ? 1 : 3
   }
 
-  const spinSymbols = isQubit ? QUBIT_SPIN_SYMBOLS : PHYSICS_SPIN_SYMBOLS
-  const names = isQubit ? QUBIT_SPIN_NAMES : PHYSICS_SPIN_NAMES
+  const spinSymbols = isQubit
+    ? QUBIT_SPIN_SYMBOLS
+    : isBwdOrbit
+      ? PHYSICS_BWD_SYMBOLS
+      : PHYSICS_FWD_SYMBOLS
+  const nextSymbol = spinSymbols[nextPhase]
+  const keepLastChromatic: Exclude<PointColor, 'gray'> =
+    color === 'white' || color === 'black' ? priorChromatic : color
 
   return {
     ...p,
     evolution,
     axis,
-    vel: [...pol] as Vec3T,
+    vel: velFromPol(pol),
     pol: [...pol] as Vec3T,
     basePol: colorToPol(baseColor),
     phase: nextPhase,
-    lastChromatic: color,
+    lastChromatic: keepLastChromatic,
     spinSymbols,
-    symbol: spinSymbols[nextPhase],
-    name: names[nextPhase],
+    symbol: nextSymbol,
+    name: SYMBOL_DISPLAY_NAME[nextSymbol] ?? nextSymbol,
   }
 }
 
-const COLOR_DIRECTION_GRID: ReadonlyArray<{
+function sphereBackground(color: PointColor): string {
+  if (color === 'black') {
+    return 'radial-gradient(circle at 34% 33%, #464c5e 4%, #161820 30%, #050608 100%)'
+  }
+  if (color === 'white') {
+    return 'radial-gradient(circle at 34% 33%, #ffffff 0%, #ffffff 58%, #eef2f6 88%, #cbd5e1 100%)'
+  }
+  if (color === 'gray') {
+    return 'radial-gradient(circle at 34% 33%, #c0c6d0 4%, #8b919d 34%, #626874 84%, #464b56 100%)'
+  }
+  const rgb = COLOR_LOOKUP.get(color)?.rgb ?? [139, 145, 157]
+  const [r, g, b] = rgb
+  return `radial-gradient(circle at 34% 33%, #ffffff 0%, rgb(${r},${g},${b}) 28%, rgb(${Math.round(r * 0.56)},${Math.round(g * 0.56)},${Math.round(b * 0.56)}) 84%, rgb(${Math.round(r * 0.22)},${Math.round(g * 0.22)},${Math.round(b * 0.22)}) 100%)`
+}
+
+function sphereTextColor(color: PointColor): string {
+  const rgb = COLOR_LOOKUP.get(color)?.rgb ?? [139, 145, 157]
+  const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+  return lum > 165 ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.98)'
+}
+
+function ParticleOrb({
+  color,
+  glyph,
+  active,
+  size = 'md',
+  ariaLabel,
+  title,
+  onClick,
+}: {
   color: PointColor
-  label: string
-  aria: string
-}> = [
-  { color: 'white', label: '⬈ +xyz', aria: 'White (+x +y +z)' },
-  { color: 'green', label: '↑ +y', aria: 'Green (Up +y)' },
-  { color: 'blue', label: '↗ +z', aria: 'Blue (+z)' },
-  { color: 'cyan', label: '← -x', aria: 'Cyan (Left -x)' },
-  { color: 'gray', label: '∅', aria: 'Gray (Static)' },
-  { color: 'red', label: '→ +x', aria: 'Red (Right +x)' },
-  { color: 'yellow', label: '↙ -z', aria: 'Yellow (-z)' },
-  { color: 'magenta', label: '↓ -y', aria: 'Magenta (Down -y)' },
-  { color: 'black', label: '⬋ -xyz', aria: 'Black (-x -y -z)' },
+  glyph: string
+  active: boolean
+  size?: 'md' | 'lg'
+  ariaLabel: string
+  title: string
+  onClick: () => void
+}) {
+  const dim = size === 'lg' ? 'size-10 text-base' : 'size-9 text-sm'
+  const textColor = sphereTextColor(color)
+  const isLight = color === 'white' || color === 'yellow'
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      aria-pressed={active}
+      title={title}
+      onClick={onClick}
+      style={{
+        background: sphereBackground(color),
+        color: textColor,
+        textShadow: isLight ? undefined : '0 1px 2px rgba(0,0,0,0.45)',
+      }}
+      className={`${dim} relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/20 font-semibold transition-transform hover:scale-105 active:scale-95 [font-family:STIXGeneral,ui-serif,serif] ${
+        active ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover shadow-sm' : 'opacity-90 hover:opacity-100'
+      }`}
+    >
+      {glyph}
+    </button>
+  )
+}
+
+const EVOLUTION_TABS: ReadonlyArray<{ id: Evolution; glyph: string; label: string }> = [
+  { id: 'forward', glyph: '→', label: 'Forward' },
+  { id: 'static', glyph: '∅', label: 'Static' },
+  { id: 'backward', glyph: '←', label: 'Backward' },
 ]
 
-function ColorDirectionPad({
-  activeColor,
-  onSelect,
+const ALLOWED_COLORS_BY_EVOLUTION: Record<Evolution, readonly PointColor[]> = {
+  forward: FORWARD_COLORS,
+  static: STATIC_COLORS,
+  backward: BACKWARD_COLORS,
+}
+
+const COLOR_PARTICLE_SYMBOL: Record<PointColor, string> = {
+  red: 'g',
+  green: 'g',
+  blue: 'g',
+  white: 'γ',
+  gray: 'H',
+  black: 'Z',
+  cyan: 'W',
+  magenta: 'W',
+  yellow: 'W',
+}
+
+interface NextPreviewState {
+  curColor: PointColor
+  curSymbol: string
+  curName: string
+  stepVec: Vec3T
+  nextColor: PointColor
+  nextSymbol: string
+  nextName: string
+  nextStepVec: Vec3T
+  isFrozen: boolean
+}
+
+function getParticlePreview(p: LatticeParticle): NextPreviewState {
+  const isQubit = p.computeKind === 'qubit'
+  const curColor = polToNamedColor(p.pol) ?? 'gray'
+  const baseNamed = polToNamedColor(p.basePol)
+  const isBwdOrbit = baseNamed !== null && BACKWARD_COLORS.includes(baseNamed)
+  const spinSyms =
+    p.spinSymbols ?? (isQubit ? QUBIT_SPIN_SYMBOLS : isBwdOrbit ? PHYSICS_BWD_SYMBOLS : PHYSICS_FWD_SYMBOLS)
+  const isFrozen = p.basePol[0] === 0 && p.basePol[1] === 0 && p.basePol[2] === 0
+
+  if (isFrozen) {
+    const sym = isQubit ? '-' : 'H'
+    return {
+      curColor: 'gray',
+      curSymbol: sym,
+      curName: SYMBOL_DISPLAY_NAME[sym] ?? 'Higgs Boson',
+      stepVec: [0, 0, 0],
+      nextColor: 'gray',
+      nextSymbol: sym,
+      nextName: SYMBOL_DISPLAY_NAME[sym] ?? 'Higgs Boson',
+      nextStepVec: [0, 0, 0],
+      isFrozen: true,
+    }
+  }
+
+  const curIdx = ((p.phase % spinSyms.length) + spinSyms.length) % spinSyms.length
+  const nextIdx = (curIdx + 1) % spinSyms.length
+  const nextPol = polAtPhase(p.basePol, p.evolution === 'static' ? 'forward' : p.evolution, nextIdx)
+  const nextColor = polToNamedColor(nextPol) ?? 'gray'
+  const curSym = p.spinSymbols ? spinSyms[curIdx] : (p.symbol ?? spinSyms[curIdx])
+  const nextSym = spinSyms[nextIdx]
+  return {
+    curColor,
+    curSymbol: curSym,
+    curName: SYMBOL_DISPLAY_NAME[curSym] ?? curSym,
+    stepVec: velFromPol(p.pol),
+    nextColor,
+    nextSymbol: nextSym,
+    nextName: SYMBOL_DISPLAY_NAME[nextSym] ?? nextSym,
+    nextStepVec: velFromPol(nextPol),
+    isFrozen: false,
+  }
+}
+
+function CadParticlePreview({
+  yaw,
+  pitch,
+  preview,
 }: {
-  activeColor: PointColor | null
-  onSelect: (color: PointColor) => void
+  yaw: number
+  pitch: number
+  preview: NextPreviewState
 }) {
+  const size = 188
+  const cam = buildCameraBasis(yaw, pitch, 3.6, size, size)
+  const origin = project3D(cam, 0, 0, 0) ?? { x: size / 2, y: size / 2, depth: 3.6, scale: 1 }
+
+  const refAxes: ReadonlyArray<{ neg: [number, number, number]; pos: [number, number, number]; negCol: string; posCol: string }> = [
+    { neg: [-1.15, 0, 0], pos: [1.15, 0, 0], negCol: '#1fccdf', posCol: '#eb3d3d' },
+    { neg: [0, -1.15, 0], pos: [0, 1.15, 0], negCol: '#e03dbd', posCol: '#29c75c' },
+    { neg: [0, 0, -1.15], pos: [0, 0, 1.15], negCol: '#eab308', posCol: '#337af5' },
+  ]
+
+  const isSpatialStep = preview.stepVec[0] !== 0 || preview.stepVec[1] !== 0 || preview.stepVec[2] !== 0
+  const targetVec: Vec3T = isSpatialStep ? preview.stepVec : preview.nextStepVec
+  const hasTarget = !preview.isFrozen && (targetVec[0] !== 0 || targetVec[1] !== 0 || targetVec[2] !== 0)
+  const nextPt = hasTarget ? (project3D(cam, targetVec[0] * 0.95, targetVec[1] * 0.95, targetVec[2] * 0.95) ?? origin) : origin
+
+  const dx = nextPt.x - origin.x
+  const dy = nextPt.y - origin.y
+  const dist = Math.hypot(dx, dy)
+  const ang = Math.atan2(dy, dx)
+  const arrowTipX = dist > 1 ? origin.x + (dx / dist) * Math.max(0, dist - 18) : nextPt.x
+  const arrowTipY = dist > 1 ? origin.y + (dy / dist) * Math.max(0, dist - 18) : nextPt.y
+  const curHex = COLOR_LOOKUP.get(preview.curColor)?.hex ?? '#8b919d'
+  const nextHex = COLOR_LOOKUP.get(preview.nextColor)?.hex ?? '#8b919d'
+  const lineCol = isSpatialStep ? curHex : nextHex
+
+  const orbs = hasTarget
+    ? [
+        { key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: preview.curSymbol, size: 34, ghost: false },
+        { key: 'next', x: nextPt.x, y: nextPt.y, depth: nextPt.depth, color: preview.nextColor, symbol: preview.nextSymbol, size: 28, ghost: true },
+      ].sort((a, b) => b.depth - a.depth)
+    : [{ key: 'cur', x: origin.x, y: origin.y, depth: origin.depth, color: preview.curColor, symbol: preview.curSymbol, size: 36, ghost: false }]
+
+  const curColorLabel = COLOR_LOOKUP.get(preview.curColor)?.label ?? preview.curColor
+  const nextColorLabel = COLOR_LOOKUP.get(preview.nextColor)?.label ?? preview.nextColor
+
   return (
-    <div role="group" aria-label="Color and direction" className="grid grid-cols-3 gap-1">
-      {COLOR_DIRECTION_GRID.map(cell => {
-        const meta = COLOR_LOOKUP.get(cell.color)!
-        const active = activeColor === cell.color
-        return (
-          <Button
-            key={cell.color}
-            type="button"
-            variant={active ? 'secondary' : 'ghost'}
-            size="xs"
-            aria-label={cell.aria}
-            aria-pressed={active}
-            onClick={() => onSelect(cell.color)}
-            className={`h-7 justify-center gap-1 rounded-lg px-1 font-mono text-[10px] transition-all ${
-              active ? 'font-semibold ring-1 ring-foreground/45 shadow-xs' : 'opacity-75 hover:opacity-100'
+    <div className="flex flex-col items-center gap-2">
+      <div
+        aria-label="3D particle trajectory preview"
+        style={{ width: size, height: size }}
+        className="relative rounded-full border border-border/60 bg-muted/35 shadow-inner"
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0">
+          <circle cx={size / 2} cy={size / 2} r={size * 0.45} fill="none" stroke="currentColor" strokeOpacity={0.08} strokeWidth={1} />
+          {refAxes.map((ax, i) => {
+            const pNeg = project3D(cam, ax.neg[0], ax.neg[1], ax.neg[2])
+            const pPos = project3D(cam, ax.pos[0], ax.pos[1], ax.pos[2])
+            return (
+              <g key={i}>
+                {pNeg && <line x1={origin.x} y1={origin.y} x2={pNeg.x} y2={pNeg.y} stroke={ax.negCol} strokeOpacity={0.34} strokeWidth={1.2} />}
+                {pPos && <line x1={origin.x} y1={origin.y} x2={pPos.x} y2={pPos.y} stroke={ax.posCol} strokeOpacity={0.38} strokeWidth={1.2} />}
+              </g>
+            )
+          })}
+          {hasTarget && dist > 18 && (
+            <g>
+              <line
+                x1={origin.x}
+                y1={origin.y}
+                x2={arrowTipX}
+                y2={arrowTipY}
+                stroke={lineCol}
+                strokeWidth={2.4}
+                strokeDasharray={isSpatialStep ? undefined : '4 3'}
+                strokeLinecap="round"
+              />
+              <path
+                d={`M ${arrowTipX - Math.cos(ang - 0.5) * 7} ${arrowTipY - Math.sin(ang - 0.5) * 7} L ${arrowTipX} ${arrowTipY} L ${arrowTipX - Math.cos(ang + 0.5) * 7} ${arrowTipY - Math.sin(ang + 0.5) * 7}`}
+                fill="none"
+                stroke={lineCol}
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </g>
+          )}
+        </svg>
+
+        {orbs.map(orb => {
+          const textColor = sphereTextColor(orb.color)
+          const isLight = orb.color === 'white' || orb.color === 'yellow'
+          return (
+            <div
+              key={orb.key}
+              style={{
+                left: orb.x,
+                top: orb.y,
+                width: orb.size,
+                height: orb.size,
+                background: sphereBackground(orb.color),
+                color: textColor,
+                opacity: orb.ghost ? 0.84 : 1,
+                textShadow: isLight ? undefined : '0 1px 2px rgba(0,0,0,0.45)',
+              }}
+              className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-full border border-foreground/20 font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
+                orb.ghost ? 'text-xs ring-1 ring-dashed ring-foreground/35' : 'text-sm shadow-md'
+              }`}
+            >
+              {orb.symbol}
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Concise next-state readout: color + particle symbols only */}
+      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        {preview.isFrozen ? (
+          <span>
+            {curColorLabel}{' '}
+            <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {preview.curSymbol}
+            </span>
+          </span>
+        ) : (
+          <>
+            <span>
+              {curColorLabel}{' '}
+              <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {preview.curSymbol}
+              </span>
+            </span>
+            <span>{isSpatialStep ? '→' : preview.curColor === 'white' ? '↻' : '↺'}</span>
+            <span>
+              {nextColorLabel}{' '}
+              <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {preview.nextSymbol}
+              </span>
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface FermionPreviewState {
+  a: NextPreviewState
+  b: NextPreviewState
+  kind: PairStepOutcome['kind']
+  curPosA: [number, number, number]
+  curPosB: [number, number, number]
+  nextPosA: [number, number, number]
+  nextPosB: [number, number, number]
+  curSymbol: string | null
+  curName: string
+  nextSymbol: string | null
+  nextName: string
+  isFrozen: boolean
+  collisionColor?: PointColor
+  collisionSymbol?: string
+}
+
+function orderPairMembers(a: LatticeParticle, b: LatticeParticle): [LatticeParticle, LatticeParticle] {
+  return a.id <= b.id ? [a, b] : [b, a]
+}
+
+function getFermionPreview(p0: LatticeParticle, p1: LatticeParticle): FermionPreviewState {
+  const [m0, m1] = orderPairMembers(p0, p1)
+  const a = getParticlePreview(m0)
+  const b = getParticlePreview(m1)
+  const outcome = computePairStep(m0, m1)
+
+  // Center coordinates around the pair midpoint for clean 3D CAD projection
+  const mx = (m0.ix + m1.ix) / 2
+  const my = (m0.iy + m1.iy) / 2
+  const mz = (m0.iz + m1.iz) / 2
+  const curPosA: [number, number, number] = [m0.ix - mx, m0.iy - my, m0.iz - mz]
+  const curPosB: [number, number, number] = [m1.ix - mx, m1.iy - my, m1.iz - mz]
+  const nextPosA: [number, number, number] = [outcome.toA.ix - mx, outcome.toA.iy - my, outcome.toA.iz - mz]
+  const nextPosB: [number, number, number] = [outcome.toB.ix - mx, outcome.toB.iy - my, outcome.toB.iz - mz]
+
+  const curSymbol = PAIR_COMPOSITE_SYMBOL[`${a.curSymbol}+${b.curSymbol}`] ?? null
+  const curName = (curSymbol && COMPOSITE_NAMES[curSymbol]) || `${a.curName} + ${b.curName}`
+
+  if (outcome.kind === 'headon') {
+    const combinedPol = combineVec3(outcome.nextPolA, outcome.nextPolB)
+    const collisionColor = polToNamedColor(combinedPol) ?? 'gray'
+    const collisionSymbol = COLOR_PARTICLE_SYMBOL[collisionColor]
+    return {
+      a,
+      b,
+      kind: 'headon',
+      curPosA,
+      curPosB,
+      nextPosA,
+      nextPosB,
+      curSymbol,
+      curName,
+      nextSymbol: collisionSymbol,
+      nextName: SYMBOL_DISPLAY_NAME[collisionSymbol] ?? collisionSymbol,
+      isFrozen: false,
+      collisionColor,
+      collisionSymbol,
+    }
+  }
+
+  const nextSymbol =
+    outcome.kind === 'split' ? null : (PAIR_COMPOSITE_SYMBOL[`${a.nextSymbol}+${b.nextSymbol}`] ?? null)
+  const nextName = (nextSymbol && COMPOSITE_NAMES[nextSymbol]) || `${a.nextName} + ${b.nextName}`
+  const isFrozen = a.isFrozen && b.isFrozen
+
+  return {
+    a,
+    b,
+    kind: outcome.kind,
+    curPosA,
+    curPosB,
+    nextPosA,
+    nextPosB,
+    curSymbol,
+    curName,
+    nextSymbol,
+    nextName,
+    isFrozen,
+  }
+}
+
+function blendedPillBackground(c0: PointColor, c1: PointColor): string {
+  const rgb0 = COLOR_LOOKUP.get(c0)?.rgb ?? [139, 145, 157]
+  const rgb1 = COLOR_LOOKUP.get(c1)?.rgb ?? [139, 145, 157]
+  const mid = [(rgb0[0] + rgb1[0]) / 2, (rgb0[1] + rgb1[1]) / 2, (rgb0[2] + rgb1[2]) / 2]
+  return `linear-gradient(135deg, rgb(${rgb0[0]},${rgb0[1]},${rgb0[2]}) 0%, rgb(${Math.round(mid[0])},${Math.round(mid[1])},${Math.round(mid[2])}) 50%, rgb(${rgb1[0]},${rgb1[1]},${rgb1[2]}) 100%)`
+}
+
+function blendedTextColor(c0: PointColor, c1: PointColor): string {
+  const rgb0 = COLOR_LOOKUP.get(c0)?.rgb ?? [139, 145, 157]
+  const rgb1 = COLOR_LOOKUP.get(c1)?.rgb ?? [139, 145, 157]
+  const mid = [(rgb0[0] + rgb1[0]) / 2, (rgb0[1] + rgb1[1]) / 2, (rgb0[2] + rgb1[2]) / 2]
+  const lum = 0.299 * mid[0] + 0.587 * mid[1] + 0.114 * mid[2]
+  return lum > 165 ? 'rgba(15,23,42,0.92)' : 'rgba(255,255,255,0.98)'
+}
+
+function CadFermionPreview({
+  yaw,
+  pitch,
+  preview,
+  activeSlot,
+}: {
+  yaw: number
+  pitch: number
+  preview: FermionPreviewState
+  activeSlot: 0 | 1
+}) {
+  const size = 188
+  const scaleCoord = 0.62
+  const cam = buildCameraBasis(yaw, pitch, 4.1, size, size)
+  const origin = project3D(cam, 0, 0, 0) ?? { x: size / 2, y: size / 2, depth: 4.1, scale: 1 }
+
+  const refAxes: ReadonlyArray<{ neg: [number, number, number]; pos: [number, number, number]; negCol: string; posCol: string }> = [
+    { neg: [-1.25, 0, 0], pos: [1.25, 0, 0], negCol: '#1fccdf', posCol: '#eb3d3d' },
+    { neg: [0, -1.25, 0], pos: [0, 1.25, 0], negCol: '#e03dbd', posCol: '#29c75c' },
+    { neg: [0, 0, -1.25], pos: [0, 0, 1.25], negCol: '#eab308', posCol: '#337af5' },
+  ]
+
+  const ptA = project3D(cam, preview.curPosA[0] * scaleCoord, preview.curPosA[1] * scaleCoord, preview.curPosA[2] * scaleCoord) ?? origin
+  const ptB = project3D(cam, preview.curPosB[0] * scaleCoord, preview.curPosB[1] * scaleCoord, preview.curPosB[2] * scaleCoord) ?? origin
+  const nextPtA =
+    project3D(cam, preview.nextPosA[0] * scaleCoord, preview.nextPosA[1] * scaleCoord, preview.nextPosA[2] * scaleCoord) ?? ptA
+  const nextPtB =
+    project3D(cam, preview.nextPosB[0] * scaleCoord, preview.nextPosB[1] * scaleCoord, preview.nextPosB[2] * scaleCoord) ?? ptB
+  const nextMid =
+    project3D(
+      cam,
+      ((preview.nextPosA[0] + preview.nextPosB[0]) / 2) * scaleCoord,
+      ((preview.nextPosA[1] + preview.nextPosB[1]) / 2) * scaleCoord,
+      ((preview.nextPosA[2] + preview.nextPosB[2]) / 2) * scaleCoord,
+    ) ?? origin
+
+  const colA = COLOR_LOOKUP.get(preview.a.curColor)?.hex ?? '#8b919d'
+  const colB = COLOR_LOOKUP.get(preview.b.curColor)?.hex ?? '#8b919d'
+  const rgbA = polToRgb(colorToPol(preview.a.curColor))
+  const rgbB = polToRgb(colorToPol(preview.b.curColor))
+  const mixCol = `rgb(${Math.round((rgbA[0] + rgbB[0]) / 2)},${Math.round((rgbA[1] + rgbB[1]) / 2)},${Math.round((rgbA[2] + rgbB[2]) / 2)})`
+
+  const nextRgbA = polToRgb(colorToPol(preview.a.nextColor))
+  const nextRgbB = polToRgb(colorToPol(preview.b.nextColor))
+  const nextMixCol = `rgb(${Math.round((nextRgbA[0] + nextRgbB[0]) / 2)},${Math.round((nextRgbA[1] + nextRgbB[1]) / 2)},${Math.round((nextRgbA[2] + nextRgbB[2]) / 2)})`
+
+  const drawStepArrow = (from: { x: number; y: number }, to: { x: number; y: number }, stroke: string, key: string) => {
+    const dx = to.x - from.x
+    const dy = to.y - from.y
+    const dist = Math.hypot(dx, dy)
+    if (dist < 10) return null
+    const ang = Math.atan2(dy, dx)
+    const tipX = from.x + (dx / dist) * Math.max(4, dist - 14)
+    const tipY = from.y + (dy / dist) * Math.max(4, dist - 14)
+    return (
+      <g key={key}>
+        <line x1={from.x} y1={from.y} x2={tipX} y2={tipY} stroke={stroke} strokeWidth={2} strokeLinecap="round" />
+        <path
+          d={`M ${tipX - Math.cos(ang - 0.5) * 6} ${tipY - Math.sin(ang - 0.5) * 6} L ${tipX} ${tipY} L ${tipX - Math.cos(ang + 0.5) * 6} ${tipY - Math.sin(ang + 0.5) * 6}`}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+    )
+  }
+
+  const items: Array<{
+    key: string
+    x: number
+    y: number
+    depth: number
+    size: number
+    bg: string
+    fg: string
+    glyph: string
+    ghost: boolean
+    focused?: boolean
+  }> = [
+    {
+      key: 'a',
+      x: ptA.x,
+      y: ptA.y,
+      depth: ptA.depth,
+      size: 26,
+      bg: sphereBackground(preview.a.curColor),
+      fg: sphereTextColor(preview.a.curColor),
+      glyph: preview.a.curSymbol,
+      ghost: false,
+      focused: activeSlot === 0,
+    },
+    {
+      key: 'b',
+      x: ptB.x,
+      y: ptB.y,
+      depth: ptB.depth,
+      size: 26,
+      bg: sphereBackground(preview.b.curColor),
+      fg: sphereTextColor(preview.b.curColor),
+      glyph: preview.b.curSymbol,
+      ghost: false,
+      focused: activeSlot === 1,
+    },
+  ]
+
+  if (preview.kind === 'spin') {
+    items.push({
+      key: 'next-fermion',
+      x: nextMid.x,
+      y: nextMid.y,
+      depth: nextMid.depth - 0.05,
+      size: 26,
+      bg: blendedPillBackground(preview.a.nextColor, preview.b.nextColor),
+      fg: blendedTextColor(preview.a.nextColor, preview.b.nextColor),
+      glyph: preview.nextSymbol ?? `${preview.a.nextSymbol}+${preview.b.nextSymbol}`,
+      ghost: true,
+    })
+  } else if (preview.kind === 'split') {
+    items.push(
+      {
+        key: 'split-a',
+        x: nextPtA.x,
+        y: nextPtA.y,
+        depth: nextPtA.depth,
+        size: 22,
+        bg: sphereBackground(preview.a.nextColor),
+        fg: sphereTextColor(preview.a.nextColor),
+        glyph: preview.a.nextSymbol,
+        ghost: true,
+      },
+      {
+        key: 'split-b',
+        x: nextPtB.x,
+        y: nextPtB.y,
+        depth: nextPtB.depth,
+        size: 22,
+        bg: sphereBackground(preview.b.nextColor),
+        fg: sphereTextColor(preview.b.nextColor),
+        glyph: preview.b.nextSymbol,
+        ghost: true,
+      },
+    )
+  } else if (preview.kind === 'headon' && preview.collisionColor) {
+    items.push({
+      key: 'collision',
+      x: origin.x,
+      y: origin.y,
+      depth: origin.depth - 0.5,
+      size: 30,
+      bg: sphereBackground(preview.collisionColor),
+      fg: sphereTextColor(preview.collisionColor),
+      glyph: preview.collisionSymbol ?? 'H',
+      ghost: true,
+    })
+  }
+
+  items.sort((u, v) => v.depth - u.depth)
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <div
+        aria-label="3D fermion interaction preview"
+        style={{ width: size, height: size }}
+        className="relative rounded-full border border-border/60 bg-muted/35 shadow-inner"
+      >
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="pointer-events-none absolute inset-0">
+          <circle cx={size / 2} cy={size / 2} r={size * 0.45} fill="none" stroke="currentColor" strokeOpacity={0.08} strokeWidth={1} />
+          {refAxes.map((ax, i) => {
+            const pNeg = project3D(cam, ax.neg[0], ax.neg[1], ax.neg[2])
+            const pPos = project3D(cam, ax.pos[0], ax.pos[1], ax.pos[2])
+            return (
+              <g key={i}>
+                {pNeg && <line x1={origin.x} y1={origin.y} x2={pNeg.x} y2={pNeg.y} stroke={ax.negCol} strokeOpacity={0.32} strokeWidth={1.2} />}
+                {pPos && <line x1={origin.x} y1={origin.y} x2={pPos.x} y2={pPos.y} stroke={ax.posCol} strokeOpacity={0.36} strokeWidth={1.2} />}
+              </g>
+            )
+          })}
+          {/* Current bond bridge */}
+          <line x1={ptA.x} y1={ptA.y} x2={ptB.x} y2={ptB.y} stroke={mixCol} strokeOpacity={0.62} strokeWidth={5.5} strokeLinecap="round" />
+          {/* Next rotated bond for discrete spin */}
+          {preview.kind === 'spin' && (
+            <line
+              x1={nextPtA.x}
+              y1={nextPtA.y}
+              x2={nextPtB.x}
+              y2={nextPtB.y}
+              stroke={nextMixCol}
+              strokeOpacity={0.55}
+              strokeWidth={4.5}
+              strokeDasharray="4 3"
+              strokeLinecap="round"
+            />
+          )}
+          {/* Exact per-boson 1-edge step arrows */}
+          {(preview.kind === 'spin' || preview.kind === 'split') && (
+            <>
+              {drawStepArrow(ptA, nextPtA, colA, 'step-a')}
+              {drawStepArrow(ptB, nextPtB, colB, 'step-b')}
+            </>
+          )}
+          {preview.kind === 'static' && !preview.isFrozen && (
+            <circle
+              cx={origin.x}
+              cy={origin.y}
+              r={36}
+              fill="none"
+              stroke={mixCol}
+              strokeOpacity={0.55}
+              strokeWidth={1.6}
+              strokeDasharray="4 4"
+            />
+          )}
+        </svg>
+
+        {items.map(orb => (
+          <div
+            key={orb.key}
+            style={{
+              left: orb.x,
+              top: orb.y,
+              width: orb.size,
+              height: orb.size,
+              background: orb.bg,
+              color: orb.fg,
+              opacity: orb.ghost ? 0.88 : 1,
+              textShadow: orb.fg.includes('255') ? '0 1px 2px rgba(0,0,0,0.45)' : undefined,
+            }}
+            className={`pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded-full border border-foreground/20 font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
+              orb.ghost
+                ? 'text-xs ring-1 ring-dashed ring-foreground/35'
+                : orb.focused
+                  ? 'text-xs shadow-md ring-2 ring-foreground'
+                  : 'text-xs shadow-md'
             }`}
           >
-            <span
-              aria-hidden="true"
-              style={{ backgroundColor: meta.hex }}
-              className="size-2.5 shrink-0 rounded-full border border-foreground/25"
+            {orb.glyph}
+          </div>
+        ))}
+      </div>
+
+      {/* Concise Fermion interaction readout: symbols only, zero axis text */}
+      <div className="flex flex-col items-center gap-0.5 text-xs text-muted-foreground">
+        {preview.isFrozen ? (
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {preview.curSymbol ?? 'v'}
+            </span>
+            <span className="text-[11px]">
+              ({preview.a.curSymbol} + {preview.b.curSymbol})
+            </span>
+          </div>
+        ) : preview.kind === 'headon' ? (
+          <div className="flex items-center gap-1.5">
+            <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {preview.a.curSymbol} + {preview.b.curSymbol}
+            </span>
+            <span>→</span>
+            <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {preview.collisionSymbol}
+            </span>
+          </div>
+        ) : preview.kind === 'split' ? (
+          <div className="flex items-center gap-1.5 [font-family:STIXGeneral,ui-serif,serif]">
+            <span className="font-semibold text-foreground">
+              {preview.curSymbol ?? `${preview.a.curSymbol}+${preview.b.curSymbol}`}
+            </span>
+            <span>→</span>
+            <span className="font-semibold text-foreground">{preview.a.nextSymbol}</span>
+            <span>,</span>
+            <span className="font-semibold text-foreground">{preview.b.nextSymbol}</span>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {preview.curSymbol ?? `${preview.a.curSymbol}+${preview.b.curSymbol}`}
+              </span>
+              <span>{preview.kind === 'spin' ? '→' : '↻'}</span>
+              <span className="font-semibold text-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {preview.nextSymbol ?? `${preview.a.nextSymbol}+${preview.b.nextSymbol}`}
+              </span>
+            </div>
+            <span className="text-[11px] [font-family:STIXGeneral,ui-serif,serif]">
+              {preview.a.curSymbol} + {preview.b.curSymbol} {preview.kind === 'spin' ? '→' : '↻'} {preview.a.nextSymbol} +{' '}
+              {preview.b.nextSymbol}
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function EvolutionAndColorControls({
+  activeColor,
+  activeSymbol,
+  onSelectEvolution,
+  onSelectColor,
+}: {
+  activeColor: PointColor
+  activeSymbol?: string
+  onSelectEvolution: (ev: Evolution) => void
+  onSelectColor: (color: PointColor) => void
+}) {
+  const activeEv = evolutionGroupForColor(activeColor)
+  const allowed = ALLOWED_COLORS_BY_EVOLUTION[activeEv]
+
+  return (
+    <div className="flex flex-col items-center gap-3">
+      {/* 1. Evolution Picker */}
+      <div role="group" aria-label="Evolution" className="flex w-full items-center gap-1 rounded-full bg-muted/60 p-1">
+        {EVOLUTION_TABS.map(tab => {
+          const active = activeEv === tab.id
+          return (
+            <Button
+              key={tab.id}
+              type="button"
+              variant={active ? 'secondary' : 'ghost'}
+              size="xs"
+              aria-label={tab.label}
+              aria-pressed={active}
+              onClick={() => onSelectEvolution(tab.id)}
+              className={`h-7 flex-1 rounded-full text-sm font-medium [font-family:STIXGeneral,serif] ${
+                active ? 'shadow-xs' : 'text-muted-foreground'
+              }`}
+            >
+              {tab.glyph}
+            </Button>
+          )
+        })}
+      </div>
+
+      {/* 2. Only the 3 colors allowed by that evolution, with particle symbols */}
+      <div role="group" aria-label="Allowed colors" className="flex items-center justify-center gap-3.5">
+        {allowed.map(color => {
+          const sym = activeColor === color && activeSymbol ? activeSymbol : COLOR_PARTICLE_SYMBOL[color]
+          const colorLabel = COLOR_LOOKUP.get(color)?.label ?? color
+          return (
+            <ParticleOrb
+              key={color}
+              color={color}
+              glyph={sym}
+              size="lg"
+              active={activeColor === color}
+              ariaLabel={`${colorLabel} ${SYMBOL_DISPLAY_NAME[sym] ?? sym}`}
+              title={`${colorLabel} ${SYMBOL_DISPLAY_NAME[sym] ?? sym}`}
+              onClick={() => onSelectColor(color)}
             />
-            <span>{cell.label}</span>
-          </Button>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }
@@ -203,7 +938,7 @@ const ALL_COMPOSITE_NAMES: Record<string, string> = {
   ...ELEMENT_NAMES,
 }
 
-const CONSTRUCT_STORAGE_KEY = 'n-studio-construct'
+const CONSTRUCT_STORAGE_KEY = 'n-studio-construct-v2'
 
 interface ExecResult {
   ok: boolean
@@ -219,11 +954,17 @@ interface ExecResult {
   error?: string
 }
 
-const FOLDERS: ReadonlyArray<{ id: ConstructFolder; label: string }> = [
-  { id: 'physics', label: 'Physics' },
-  { id: 'compute', label: 'Compute' },
-  { id: 'assembly', label: 'Assembly' },
-]
+const VISIBLE_PARTICLES = CONSTRUCTS.filter(c => c.group === 'Bosons' || c.group === 'Fermions')
+const VISIBLE_IDS = new Set(VISIBLE_PARTICLES.map(c => c.id))
+
+const PARTICLE_DEFAULT_COLOR: Record<string, PointColor> = {
+  higgs: 'gray',
+  gluon: 'red',
+  photon: 'white',
+  'w-boson': 'cyan',
+  'z-boson': 'black',
+  up: 'red',
+}
 
 function timelineForConstruct(id: string): SimTimeline {
   if (id === 'empty') return { frames: [{ particles: [], flashes: [] }], index: 0 }
@@ -232,35 +973,51 @@ function timelineForConstruct(id: string): SimTimeline {
 }
 
 function zoomForConstruct(id: string): number {
-  if (id === 'empty') return 6.8
-  return CONSTRUCT_BY_ID.get(id)?.zoom ?? 6.8
+  if (id === 'empty') return 5.8
+  return CONSTRUCT_BY_ID.get(id)?.zoom ?? 5.6
 }
 
 export function StudioApp() {
   const [constructId, setConstructId] = useState<string>(DEFAULT_CONSTRUCT_ID)
-  const [pickerOpen, setPickerOpen] = useState(false)
-  const [pickerFolder, setPickerFolder] = useState<ConstructFolder>('physics')
+  const [brushColor, setBrushColor] = useState<PointColor>('red')
+  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [camAngles, setCamAngles] = useState<{ yaw: number; pitch: number }>({
+    yaw: DEFAULT_CAM.yaw,
+    pitch: DEFAULT_CAM.pitch,
+  })
+  const handleCameraAngles = useCallback((yaw: number, pitch: number) => {
+    setCamAngles({ yaw, pitch })
+  }, [])
   const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct(DEFAULT_CONSTRUCT_ID))
   const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedCluster, setSelectedCluster] = useState<CompositeClusterInfo | null>(null)
-  const [anchor, setAnchor] = useState<AnchorPos | null>(null)
-  const [dragging, setDragging] = useState(false)
+  const [selectedPairIds, setSelectedPairIds] = useState<[number, number] | null>([1, 2])
+  const [activeSlot, setActiveSlot] = useState<0 | 1>(0)
   const [playbackRate, setPlaybackRate] = useState<number>(0)
   const [asmStep, setAsmStep] = useState<number>(0)
   const [execPending, setExecPending] = useState(false)
   const [execResult, setExecResult] = useState<ExecResult | null>(null)
   const [showDisasm, setShowDisasm] = useState(false)
 
-  // Restore last selected single construct across refreshes (fresh default: Higgs)
+  // Restore last selected mode across refreshes (fresh default: Up Fermion)
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(CONSTRUCT_STORAGE_KEY)
-      if (raw === 'empty' || (raw && CONSTRUCT_BY_ID.has(raw))) {
+      if (raw === 'empty' || (raw && VISIBLE_IDS.has(raw))) {
         setConstructId(raw)
-        const entry = CONSTRUCT_BY_ID.get(raw)
-        if (entry) setPickerFolder(entry.folder)
-        setTimeline(timelineForConstruct(raw))
+        if (raw !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[raw] ?? 'red')
+        const tl = timelineForConstruct(raw)
+        setTimeline(tl)
+        const ps = tl.frames[0]?.particles ?? []
+        if (ps.length === 2) {
+          setSelectedId(null)
+          setSelectedPairIds([ps[0].id, ps[1].id])
+          setActiveSlot(0)
+        } else {
+          setSelectedPairIds(null)
+          setSelectedId(ps[0]?.id ?? null)
+        }
       }
     } catch {
       // ignore storage errors
@@ -286,6 +1043,19 @@ export function StudioApp() {
   const execFiredStepRef = useRef<number>(-1)
 
   const selected = selectedId !== null ? particles.find(p => p.id === selectedId) ?? null : null
+  const selectedPair: [LatticeParticle, LatticeParticle] | null = (() => {
+    if (!selectedPairIds) return null
+    const a = particles.find(p => p.id === selectedPairIds[0])
+    const b = particles.find(p => p.id === selectedPairIds[1])
+    if (!a || !b) return null
+    const d = Math.abs(a.ix - b.ix) + Math.abs(a.iy - b.iy) + Math.abs(a.iz - b.iz)
+    if (d !== 1) return null
+    return orderPairMembers(a, b)
+  })()
+  const activePairBoson = selectedPair ? selectedPair[activeSlot] : null
+  const activePairClusterId = selectedPair
+    ? [...selectedPair.map(m => m.id)].sort((a, b) => a - b).join('-')
+    : null
   const selectedColorNow = selected ? polToNamedColor(selected.pol) : null
   const selectedClusterColorNow = selectedCluster ? polToNamedColor(selectedCluster.pol) : null
   const selectedDisplaySymbol = selected
@@ -296,10 +1066,8 @@ export function StudioApp() {
       : selected.symbol
     : undefined
   const selectedDisplayName = selected
-    ? selected.spinSymbols
-      ? (selected.computeKind === 'qubit' ? QUBIT_SPIN_NAMES : PHYSICS_SPIN_NAMES)[
-          ((selected.phase % 4) + 4) % 4
-        ]
+    ? selectedDisplaySymbol && SYMBOL_DISPLAY_NAME[selectedDisplaySymbol]
+      ? SYMBOL_DISPLAY_NAME[selectedDisplaySymbol]
       : selected.name
     : undefined
 
@@ -376,72 +1144,165 @@ export function StudioApp() {
     [triggerArm64Exec],
   )
 
-  const handleClickParticle = useCallback((id: number, nextAnchor: AnchorPos) => {
+  const handleClickParticle = useCallback((id: number) => {
     setPlaybackRate(0)
     setSelectedCluster(null)
+    setSelectedPairIds(null)
     setSelectedId(cur => (cur === id ? null : id))
-    setAnchor(nextAnchor)
   }, [])
 
-  const handleClickComposite = useCallback((info: CompositeClusterInfo, nextAnchor: AnchorPos) => {
+  const handleClickComposite = useCallback((info: CompositeClusterInfo) => {
     setPlaybackRate(0)
     setSelectedId(null)
+    if (info.memberIds.length === 2) {
+      setSelectedCluster(null)
+      const nextPair: [number, number] = [info.memberIds[0], info.memberIds[1]]
+      setSelectedPairIds(cur => {
+        if (
+          cur &&
+          ((cur[0] === nextPair[0] && cur[1] === nextPair[1]) ||
+            (cur[0] === nextPair[1] && cur[1] === nextPair[0]))
+        ) {
+          return null
+        }
+        return nextPair
+      })
+      setActiveSlot(0)
+      return
+    }
+    setSelectedPairIds(null)
     setSelectedCluster(cur => (cur?.id === info.id ? null : info))
-    setAnchor(nextAnchor)
   }, [])
 
   const handleClickEmptySite = useCallback(
-    (coord: LatticeCoord, nextAnchor: AnchorPos) => {
+    (coord: LatticeCoord) => {
       setPlaybackRate(0)
       setSelectedCluster(null)
       const id = nextIdRef.current++
-      const base = createParticle(id, coord.ix, coord.iy, coord.iz, 'red')
-      const fresh = applyColorDirection(
-        pickerFolder === 'compute' ? { ...base, computeKind: 'qubit' } : base,
-        'red',
+      const base = createParticle(id, coord.ix, coord.iy, coord.iz, brushColor)
+      const fresh = applyColorDirection(base, brushColor)
+      const existingNeighbors = particlesRef.current.filter(
+        p => Math.abs(p.ix - coord.ix) + Math.abs(p.iy - coord.iy) + Math.abs(p.iz - coord.iz) === 1,
       )
-      mutateCurrent(prev => [...prev, fresh])
-      setSelectedId(id)
-      setAnchor(nextAnchor)
+      mutateCurrent(prev => {
+        const nextList = [...prev, fresh]
+        if (existingNeighbors.length === 1) {
+          const nb = existingNeighbors[0]
+          return nextList.map(p => (p.id === nb.id || p.id === fresh.id ? { ...p, bondLabel: undefined } : p))
+        }
+        return nextList
+      })
+      if (existingNeighbors.length === 1) {
+        const ordered = orderPairMembers(existingNeighbors[0], fresh)
+        setSelectedId(null)
+        setSelectedPairIds([ordered[0].id, ordered[1].id])
+        setActiveSlot(ordered[0].id === fresh.id ? 0 : 1)
+      } else {
+        setSelectedPairIds(null)
+        setSelectedId(id)
+      }
     },
-    [mutateCurrent, pickerFolder],
+    [mutateCurrent, brushColor],
   )
 
   const handleClearSelection = useCallback(() => {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
-    setPickerOpen(false)
+    setSelectedPairIds(null)
   }, [])
 
   function removeSelected() {
+    if (selectedPair) {
+      const ids = new Set([selectedPair[0].id, selectedPair[1].id])
+      mutateCurrent(prev => prev.filter(p => !ids.has(p.id)))
+      setSelectedPairIds(null)
+      return
+    }
     if (selectedCluster) {
       const ids = new Set(selectedCluster.memberIds)
       mutateCurrent(prev => prev.filter(p => !ids.has(p.id)))
       setSelectedCluster(null)
-      setAnchor(null)
       return
     }
     if (!selected) return
     const targetId = selected.id
     mutateCurrent(prev => prev.filter(p => p.id !== targetId))
     setSelectedId(null)
-    setAnchor(null)
+  }
+
+  function swapPairOrder() {
+    if (!selectedPair) return
+    const [m0, m1] = selectedPair
+    mutateCurrent(prev =>
+      prev.map(p => {
+        if (p.id === m0.id) {
+          return {
+            ...p,
+            pol: [...m1.pol] as Vec3T,
+            basePol: [...m1.basePol] as Vec3T,
+            phase: m1.phase,
+            vel: [...m1.vel] as Vec3T,
+            axis: m1.axis,
+            evolution: m1.evolution,
+            lastChromatic: m1.lastChromatic,
+            spinSymbols: m1.spinSymbols,
+            symbol: m1.symbol,
+            name: m1.name,
+            bondLabel: undefined,
+          }
+        }
+        if (p.id === m1.id) {
+          return {
+            ...p,
+            pol: [...m0.pol] as Vec3T,
+            basePol: [...m0.basePol] as Vec3T,
+            phase: m0.phase,
+            vel: [...m0.vel] as Vec3T,
+            axis: m0.axis,
+            evolution: m0.evolution,
+            lastChromatic: m0.lastChromatic,
+            spinSymbols: m0.spinSymbols,
+            symbol: m0.symbol,
+            name: m0.name,
+            bondLabel: undefined,
+          }
+        }
+        return p
+      }),
+    )
+    setActiveSlot(s => (s === 0 ? 1 : 0))
+  }
+
+  function selectEvolutionGroup(target: Evolution) {
+    const curColor = activePadColor ?? brushColor
+    const targetBoson = activePairBoson ?? selected
+    const lastChromatic: Exclude<PointColor, 'gray'> =
+      targetBoson?.lastChromatic ?? (brushColor === 'gray' ? 'red' : brushColor)
+    const nextColor = mapColorToEvolutionGroup(curColor, lastChromatic, target)
+    selectColorDirection(nextColor)
   }
 
   function selectColorDirection(color: PointColor) {
+    setBrushColor(color)
+    if (selectedPair && activePairBoson) {
+      const targetId = activePairBoson.id
+      const otherId = selectedPair[activeSlot === 0 ? 1 : 0].id
+      mutateCurrent(prev =>
+        prev.map(p => {
+          if (p.id === targetId) return { ...applyColorDirection(p, color), bondLabel: undefined }
+          if (p.id === otherId) return { ...p, bondLabel: undefined }
+          return p
+        }),
+      )
+      return
+    }
     if (selectedCluster) {
       const ids = new Set(selectedCluster.memberIds)
       const pol = colorToPol(color)
-      const evolution: Evolution =
-        color === 'gray'
-          ? 'static'
-          : color === 'red' || color === 'green' || color === 'blue' || color === 'white'
-            ? 'forward'
-            : 'backward'
+      const evolution = evolutionGroupForColor(color)
       const axis: LatticeAxis = pol[0] !== 0 ? 'x' : pol[1] !== 0 ? 'y' : 'z'
       mutateCurrent(prev => prev.map(p => (ids.has(p.id) ? applyColorDirection(p, color) : p)))
-      setSelectedCluster(c => (c ? { ...c, pol, vel: [...pol] as Vec3T, evolution, axis } : null))
+      setSelectedCluster(c => (c ? { ...c, pol, vel: velFromPol(pol), evolution, axis } : null))
       return
     }
     if (!selected) return
@@ -449,11 +1310,17 @@ export function StudioApp() {
     mutateCurrent(prev => prev.map(p => (p.id === targetId ? applyColorDirection(p, color) : p)))
   }
 
+  function switchLayerMode(mode: 'boson' | 'fermion') {
+    if (mode === 'boson') {
+      selectConstruct('higgs')
+    } else {
+      selectConstruct('up')
+    }
+  }
+
   function togglePlay() {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
-    setPickerOpen(false)
     if (execMode && playbackRate === 0) {
       const maxSteps = execMode === 'syscall' ? 6 : 8
       if (asmStep >= maxSteps) {
@@ -468,21 +1335,18 @@ export function StudioApp() {
   function rewind() {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
     setPlaybackRate(r => (r >= 0 ? -1 : r === -1 ? -2 : r === -2 ? -4 : -1))
   }
 
   function fastForward() {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
     setPlaybackRate(r => (r <= 0 ? 2 : r === 1 ? 2 : r === 2 ? 4 : 1))
   }
 
   function step(delta: 1 | -1) {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
     setPlaybackRate(0)
     advanceTick(delta)
   }
@@ -490,7 +1354,6 @@ export function StudioApp() {
   function resetTime() {
     setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
     setPlaybackRate(0)
     setAsmStep(0)
     execFiredStepRef.current = -1
@@ -500,33 +1363,30 @@ export function StudioApp() {
   }
 
   function selectConstruct(next: string) {
-    setSelectedId(null)
     setSelectedCluster(null)
-    setAnchor(null)
-    setPickerOpen(false)
     setPlaybackRate(0)
     setAsmStep(0)
     execFiredStepRef.current = -1
     setExecResult(null)
     setShowDisasm(false)
     setConstructId(next)
-    const entry = CONSTRUCT_BY_ID.get(next)
-    if (entry) setPickerFolder(entry.folder)
-    setTimeline(timelineForConstruct(next))
+    if (next !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[next] ?? 'red')
+    const tl = timelineForConstruct(next)
+    setTimeline(tl)
+    const ps = tl.frames[0]?.particles ?? []
+    if (ps.length === 2) {
+      setSelectedId(null)
+      setSelectedPairIds([ps[0].id, ps[1].id])
+      setActiveSlot(0)
+    } else {
+      setSelectedPairIds(null)
+      setSelectedId(ps[0]?.id ?? null)
+    }
     try {
       window.localStorage.setItem(CONSTRUCT_STORAGE_KEY, next)
     } catch {
       // ignore storage errors
     }
-  }
-
-  function stepConstruct(delta: -1 | 1) {
-    const idx = CONSTRUCTS.findIndex(c => c.id === constructId)
-    const nextIdx =
-      idx === -1
-        ? (delta > 0 ? 0 : CONSTRUCTS.length - 1)
-        : (idx + delta + CONSTRUCTS.length) % CONSTRUCTS.length
-    selectConstruct(CONSTRUCTS[nextIdx].id)
   }
 
   function nudgeSelectedQByte(delta: -1 | 1) {
@@ -581,30 +1441,31 @@ export function StudioApp() {
     }
   }
 
-  let popoverStyle: React.CSSProperties | undefined
-  const activePopover = selected || selectedCluster
-  if (activePopover && anchor && !dragging) {
-    const popW = 246
-    const popH = selectedCluster ? 168 : 150
-    const pad = 12
-    const left = Math.max(pad, Math.min(anchor.width - popW - pad, anchor.x - popW / 2))
-    const preferAbove = anchor.y - 52 - popH >= pad
-    const top = preferAbove
-      ? anchor.y - 46 - popH
-      : Math.min(anchor.height - popH - 80, anchor.y + 42)
-    popoverStyle = { left, top, width: popW }
-  }
+  const noopAnchor = useCallback((_a: AnchorPos | null) => {}, [])
+  const activePadColor: PointColor =
+    (activePairBoson
+      ? polToNamedColor(activePairBoson.pol)
+      : selected
+        ? selectedColorNow
+        : selectedCluster
+          ? selectedClusterColorNow
+          : brushColor) ?? brushColor
+  const previewParticle: LatticeParticle =
+    activePairBoson ?? selected ?? applyColorDirection(createParticle(0, 0, 0, 0, activePadColor), activePadColor)
+  const previewState = getParticlePreview(previewParticle)
+  const fermionPreview = selectedPair ? getFermionPreview(selectedPair[0], selectedPair[1]) : null
+  const isFermionMode = selectedPair !== null || (selected === null && activeConstruct?.group === 'Fermions')
 
   const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
 
   return (
-    <div id="studio" data-view="sandbox" className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+    <div id="studio" data-view="sandbox" className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden select-none">
         <PointSandbox
           particles={particles}
           flashes={flashes}
           selectedId={selectedId}
-          selectedClusterId={selectedCluster?.id ?? null}
+          selectedClusterId={activePairClusterId ?? selectedCluster?.id ?? null}
           activeClusterId={arm64Snap?.activeClusterId ?? null}
           initialZoom={zoomForConstruct(constructId)}
           cameraKey={constructId}
@@ -614,216 +1475,22 @@ export function StudioApp() {
           onClickComposite={handleClickComposite}
           onClickEmptySite={handleClickEmptySite}
           onClearSelection={handleClearSelection}
-          onUpdateAnchor={setAnchor}
-          onDragState={setDragging}
+          onUpdateAnchor={noopAnchor}
+          onCameraAngles={handleCameraAngles}
         />
 
-        {/* Single-construct top-left stepper & dropdown picker */}
-        <div
-          onPointerDown={e => e.stopPropagation()}
-          onMouseDown={e => e.preventDefault()}
-          className="pointer-events-auto absolute top-3 left-3 z-20 flex flex-col items-start gap-1.5"
-        >
-          <div className="flex items-center gap-0.5 rounded-full border bg-popover/90 px-1 py-1 text-popover-foreground shadow-xs backdrop-blur-md">
+        {!sidebarOpen && (
+          <div className="pointer-events-auto absolute top-3 right-3 z-20">
             <Button
               type="button"
-              variant="ghost"
+              variant="secondary"
               size="icon-xs"
-              aria-label="Previous construct"
-              onClick={() => stepConstruct(-1)}
-              className="size-6 rounded-full text-muted-foreground hover:text-foreground"
+              aria-label="Show sidebar"
+              onClick={() => setSidebarOpen(true)}
+              className="size-8 rounded-full border bg-popover/90 shadow-xs backdrop-blur-md"
             >
-              <ChevronLeft className="size-3.5" />
+              <PanelRight className="size-4" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="xs"
-              aria-expanded={pickerOpen}
-              onClick={() => setPickerOpen(v => !v)}
-              className="h-6 gap-1.5 rounded-full px-2.5 text-xs font-medium"
-            >
-              <span>{activeConstruct ? activeConstruct.label : 'Empty Lattice'}</span>
-              {activeConstruct && (
-                <span className="font-mono text-[11px] text-muted-foreground">{activeConstruct.symbol}</span>
-              )}
-              <ChevronDown className={`size-3 text-muted-foreground transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Next construct"
-              onClick={() => stepConstruct(1)}
-              className="size-6 rounded-full text-muted-foreground hover:text-foreground"
-            >
-              <ChevronRight className="size-3.5" />
-            </Button>
-            {particles.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => selectConstruct('empty')}
-                className="h-6 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground"
-              >
-                Clear
-              </Button>
-            )}
-          </div>
-
-          {pickerOpen && (
-            <div className="w-[min(90vw,310px)] rounded-2xl border bg-popover/95 p-2.5 text-popover-foreground shadow-lg backdrop-blur-md">
-              <div className="mb-2 flex items-center gap-1 rounded-full bg-muted/60 p-0.5">
-                {FOLDERS.map(f => (
-                  <Button
-                    key={f.id}
-                    type="button"
-                    variant={pickerFolder === f.id ? 'secondary' : 'ghost'}
-                    size="xs"
-                    onClick={() => setPickerFolder(f.id)}
-                    className="h-6 flex-1 rounded-full text-xs font-medium"
-                  >
-                    {f.label}
-                  </Button>
-                ))}
-              </div>
-              <div className="flex max-h-[55vh] flex-col gap-2.5 overflow-y-auto pr-0.5">
-                {(() => {
-                  const entries = CONSTRUCTS.filter(c => c.folder === pickerFolder)
-                  const groups = new Map<string, ConstructEntry[]>()
-                  for (const e of entries) {
-                    const list = groups.get(e.group)
-                    if (list) list.push(e)
-                    else groups.set(e.group, [e])
-                  }
-                  return [...groups.entries()].map(([groupName, list]) => (
-                    <div key={groupName} className="flex flex-col gap-1">
-                      <span className="px-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                        {groupName}
-                      </span>
-                      <div className="flex flex-wrap gap-1">
-                        {list.map(item => (
-                          <Button
-                            key={item.id}
-                            type="button"
-                            variant={constructId === item.id ? 'secondary' : 'ghost'}
-                            size="xs"
-                            onClick={() => selectConstruct(item.id)}
-                            className="h-7 gap-1.5 rounded-full border border-transparent px-2.5 text-xs data-[active=true]:border-border"
-                            data-active={constructId === item.id}
-                          >
-                            <span>{item.label}</span>
-                            <span className="font-mono text-[10px] text-muted-foreground">{item.symbol}</span>
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                  ))
-                })()}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Composite inspector popover — opens when tapping any composite center */}
-        {selectedCluster && popoverStyle && (
-          <div
-            role="dialog"
-            aria-label="Composite controls"
-            style={popoverStyle}
-            onPointerDown={e => e.stopPropagation()}
-            onMouseDown={e => e.preventDefault()}
-            className="pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-2xl border bg-popover/95 p-2.5 text-popover-foreground shadow-lg backdrop-blur-md"
-          >
-            <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-semibold text-foreground">
-                  {selectedCluster.displayName ||
-                    (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
-                    `Rank ${selectedCluster.rank}`}
-                </span>
-                {selectedCluster.symbol && (
-                  <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="font-mono text-[11px] text-muted-foreground">
-                  {selectedCluster.memberSymbols.join(' + ')}
-                </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label="Remove composite"
-                  onClick={removeSelected}
-                  className="size-6 rounded-full text-muted-foreground hover:text-destructive"
-                >
-                  <Trash2 className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-
-            {selectedCluster.rank === 8 && selectedCluster.displayName?.startsWith('QByte') && (
-              <div className="flex items-center justify-between gap-1.5 rounded-xl bg-muted/60 px-2 py-1 text-xs">
-                <span className="text-[11px] text-muted-foreground">Byte</span>
-                <div className="flex items-center gap-1">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => nudgeSelectedQByte(-1)}
-                    className="h-6 w-6 rounded-full p-0 font-mono text-xs"
-                  >
-                    −
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="xs"
-                    onClick={() => nudgeSelectedQByte(1)}
-                    className="h-6 w-6 rounded-full p-0 font-mono text-xs"
-                  >
-                    +
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            <ColorDirectionPad activeColor={selectedClusterColorNow} onSelect={selectColorDirection} />
-          </div>
-        )}
-
-        {/* Single-particle inspector popover */}
-        {selected && popoverStyle && (
-          <div
-            role="dialog"
-            aria-label="Particle controls"
-            style={popoverStyle}
-            onPointerDown={e => e.stopPropagation()}
-            onMouseDown={e => e.preventDefault()}
-            className="pointer-events-auto absolute z-20 flex flex-col gap-2 rounded-2xl border bg-popover/95 p-2.5 text-popover-foreground shadow-lg backdrop-blur-md"
-          >
-            <div className="flex items-center justify-between gap-2 px-0.5 text-xs">
-              <div className="flex items-baseline gap-1.5">
-                <span className="font-semibold text-foreground">{selectedDisplayName || 'Point'}</span>
-                {selectedDisplaySymbol && (
-                  <span className="font-mono text-muted-foreground">{selectedDisplaySymbol}</span>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-xs"
-                aria-label="Remove particle"
-                onClick={removeSelected}
-                className="size-6 rounded-full text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-
-            <ColorDirectionPad activeColor={selectedColorNow} onSelect={selectColorDirection} />
           </div>
         )}
 
@@ -977,6 +1644,179 @@ export function StudioApp() {
           )}
         </div>
       </div>
+
+      {/* Right Sidebar: Boson / Fermion + Evolution Picker + Allowed Colors + CAD 3D Preview */}
+      {sidebarOpen && (
+        <aside className="z-20 flex w-64 shrink-0 flex-col gap-3.5 border-l bg-popover/95 p-3.5 text-popover-foreground backdrop-blur-md">
+          {/* Boson / Fermion mode switcher + actions */}
+          <div className="flex items-center gap-1.5">
+            <div role="group" aria-label="Layer" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
+              <Button
+                type="button"
+                variant={!isFermionMode ? 'secondary' : 'ghost'}
+                size="xs"
+                aria-pressed={!isFermionMode}
+                onClick={() => switchLayerMode('boson')}
+                className={`h-6 flex-1 rounded-full text-[11px] font-medium ${!isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+              >
+                Boson
+              </Button>
+              <Button
+                type="button"
+                variant={isFermionMode ? 'secondary' : 'ghost'}
+                size="xs"
+                aria-pressed={isFermionMode}
+                onClick={() => switchLayerMode('fermion')}
+                className={`h-6 flex-1 rounded-full text-[11px] font-medium ${isFermionMode ? 'shadow-xs' : 'text-muted-foreground'}`}
+              >
+                Fermion
+              </Button>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Hide sidebar"
+              onClick={() => setSidebarOpen(false)}
+              className="size-6 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
+            >
+              <PanelRight className="size-3.5" />
+            </Button>
+          </div>
+
+          {/* Selected particle / fermion header */}
+          <div className="flex items-center justify-between gap-2 text-xs">
+            {fermionPreview && selectedPair ? (
+              <div className="flex min-w-0 flex-col">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="truncate font-semibold text-foreground">{fermionPreview.curName}</span>
+                  {fermionPreview.curSymbol && (
+                    <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                      {fermionPreview.curSymbol}
+                    </span>
+                  )}
+                </div>
+                <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                  {fermionPreview.a.curSymbol} + {fermionPreview.b.curSymbol}
+                </span>
+              </div>
+            ) : selectedCluster ? (
+              <div className="flex min-w-0 flex-col">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="truncate font-semibold text-foreground">
+                    {selectedCluster.displayName ||
+                      (selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) ||
+                      'Composite'}
+                  </span>
+                  {selectedCluster.symbol && (
+                    <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
+                  )}
+                </div>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  {selectedCluster.memberSymbols.join(' + ')}
+                </span>
+              </div>
+            ) : selected ? (
+              <div className="flex min-w-0 flex-col">
+                <div className="flex items-baseline gap-1.5">
+                  <span className="truncate font-semibold text-foreground">{selectedDisplayName || 'Point'}</span>
+                  {selectedDisplaySymbol && (
+                    <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                      {selectedDisplaySymbol}
+                    </span>
+                  )}
+                </div>
+                <span className="font-mono text-[10px] text-muted-foreground">
+                  ({selected.ix}, {selected.iy}, {selected.iz})
+                </span>
+              </div>
+            ) : (
+              <div className="flex min-w-0 flex-col">
+                <span className="font-semibold text-foreground">{previewState.curName}</span>
+                <span className="text-[10px] text-muted-foreground">Tap any lattice dot</span>
+              </div>
+            )}
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              {(selected || selectedPair || selectedCluster) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Remove selected"
+                  onClick={removeSelected}
+                  className="size-6 rounded-full text-muted-foreground hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                </Button>
+              )}
+              {particles.length > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => selectConstruct('empty')}
+                  className="h-6 rounded-full px-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {/* When inspecting a Fermion: pick which of the 2 interacting bosons to tune (or swap order) */}
+          {selectedPair && fermionPreview && (
+            <div className="flex items-center justify-center gap-3 rounded-2xl bg-muted/40 py-2">
+              <ParticleOrb
+                color={fermionPreview.a.curColor}
+                glyph={fermionPreview.a.curSymbol}
+                size="md"
+                active={activeSlot === 0}
+                ariaLabel={`Boson 1 (${fermionPreview.a.curName})`}
+                title={`Boson 1: ${fermionPreview.a.curName}`}
+                onClick={() => setActiveSlot(0)}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Swap boson order"
+                title="Swap order"
+                onClick={swapPairOrder}
+                className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeftRight className="size-3.5" />
+              </Button>
+              <ParticleOrb
+                color={fermionPreview.b.curColor}
+                glyph={fermionPreview.b.curSymbol}
+                size="md"
+                active={activeSlot === 1}
+                ariaLabel={`Boson 2 (${fermionPreview.b.curName})`}
+                title={`Boson 2: ${fermionPreview.b.curName}`}
+                onClick={() => setActiveSlot(1)}
+              />
+            </div>
+          )}
+
+          {/* 1. Evolution Picker + 2. Allowed Color Picker (with particle symbols) */}
+          <EvolutionAndColorControls
+            activeColor={activePadColor}
+            activeSymbol={previewState.curSymbol}
+            onSelectEvolution={selectEvolutionGroup}
+            onSelectColor={selectColorDirection}
+          />
+
+          <div className="h-px bg-border/70" />
+
+          {/* 3. CAD 3D Preview: Boson or 2-Boson Fermion Interaction */}
+          {fermionPreview ? (
+            <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} />
+          ) : (
+            <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} />
+          )}
+        </aside>
+      )}
     </div>
   )
 }

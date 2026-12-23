@@ -7,6 +7,7 @@ import {
   polAtPhase,
   polToNamedColor,
   velFromAxisEvolution,
+  velFromPol,
   type Evolution,
   type LatticeAxis,
   type LatticeParticle,
@@ -59,7 +60,7 @@ function singleBoson(
       pol,
       phase,
       basePol,
-      vel: [...pol] as Vec3T,
+      vel: velFromPol(pol),
       axis,
       evolution,
       lastChromatic: named && named !== 'gray' ? named : fallback,
@@ -74,9 +75,14 @@ function singleFermion(gen: 1 | 2 | 3, k: number, name: string): LatticeParticle
   const pB = (pA + gen) % 4
   const polA = polAtPhase(red, 'forward', pA)
   const polB = polAtPhase(red, 'forward', pB)
-  const pairVel = combineVec3(polA, polB)
+  const velA = velFromPol(polA)
+  const velB = velFromPol(polB)
   const colA = polToNamedColor(polA) ?? 'red'
   const colB = polToNamedColor(polB) ?? 'white'
+  // Place Boson 2 head-to-tail along Boson 1's active axis (or +x when Boson 1 is static) so discrete 90° spin aligns cleanly
+  const dx = velA[0] !== 0 || velA[1] !== 0 || velA[2] !== 0 ? velA[0] : 1
+  const dy = velA[0] !== 0 || velA[1] !== 0 || velA[2] !== 0 ? velA[1] : 0
+  const dz = velA[0] !== 0 || velA[1] !== 0 || velA[2] !== 0 ? velA[2] : 0
   return [
     {
       id: 1,
@@ -90,7 +96,7 @@ function singleFermion(gen: 1 | 2 | 3, k: number, name: string): LatticeParticle
       pol: polA,
       phase: pA,
       basePol: red,
-      vel: [...pairVel] as Vec3T,
+      vel: velA,
       axis: 'x',
       evolution: 'forward',
       lastChromatic: colA === 'gray' ? 'red' : colA,
@@ -101,13 +107,13 @@ function singleFermion(gen: 1 | 2 | 3, k: number, name: string): LatticeParticle
       symbol: SPIN_SYMBOLS[pB],
       name: `${name} · Boson 2`,
       spinSymbols: SPIN_SYMBOLS,
-      ix: 0,
-      iy: 0,
-      iz: 1,
+      ix: dx,
+      iy: dy,
+      iz: dz,
       pol: polB,
       phase: pB,
       basePol: red,
-      vel: [...pairVel] as Vec3T,
+      vel: velB,
       axis: 'x',
       evolution: 'forward',
       lastChromatic: colB === 'gray' ? 'red' : colB,
@@ -274,7 +280,7 @@ function singleQubit(phase: number, evolution: Evolution, baseColor: PointColor,
       pol,
       phase,
       basePol,
-      vel: [...pol] as Vec3T,
+      vel: velFromPol(pol),
       axis,
       evolution,
       lastChromatic: named && named !== 'gray' ? named : fallback,
@@ -295,7 +301,7 @@ function singleQPair(
   const base1 = colorToPol(c1)
   const pol0 = evolution === 'static' ? base0 : polAtPhase(base0, evolution, phase0)
   const pol1 = evolution === 'static' ? base1 : polAtPhase(base1, evolution, phase1)
-  const pairVel = combineVec3(pol0, pol1)
+  const pairVel = velFromPol(combineVec3(pol0, pol1))
   const mk = (idx: 0 | 1, phase: number, col: PointColor, basePol: Vec3T, pol: Vec3T): LatticeParticle => {
     const named = polToNamedColor(pol)
     const fallback: Exclude<PointColor, 'gray'> = col === 'gray' ? 'red' : col
@@ -429,4 +435,4 @@ export const CONSTRUCTS: ReadonlyArray<ConstructEntry> = [
 ]
 
 export const CONSTRUCT_BY_ID = new Map(CONSTRUCTS.map(c => [c.id, c]))
-export const DEFAULT_CONSTRUCT_ID = 'higgs'
+export const DEFAULT_CONSTRUCT_ID = 'up'
