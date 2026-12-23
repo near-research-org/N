@@ -34,6 +34,10 @@ export interface LatticeParticle {
   spinSymbols?: readonly string[]
   /** Optional composite state label rendered on the bond to `partnerId` (e.g. ['u', 'e', 'd', 'ν']). */
   bondLabel?: { partnerId: number; symbols: readonly string[] }
+  /** Optional hadron state label rendered when all `memberIds` form a 4-particle composite (e.g. ['p', 'β', 'n', 'β⁺']). */
+  hadronLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
+  /** Optional element state label rendered when all `memberIds` form an 8-particle 2×2×2 cube (e.g. ['H', '?', '?', '?']). */
+  elementLabel?: { memberIds: readonly number[]; symbols: readonly string[] }
   ix: number
   iy: number
   iz: number
@@ -144,7 +148,7 @@ export function polToRgb(pol: Vec3T): [number, number, number] {
 }
 
 /** 4-tick polarity orbit for a base polarity vector under evolution. */
-function polAtPhase(basePol: Vec3T, evolution: Evolution, phase: number): Vec3T {
+export function polAtPhase(basePol: Vec3T, evolution: Evolution, phase: number): Vec3T {
   if (evolution === 'static') return basePol
   const p = ((phase % 4) + 4) % 4
   const named = polToNamedColor(basePol)
@@ -248,6 +252,7 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         ? p.trail
         : [{ ix: p.ix, iy: p.iy, iz: p.iz, rgb: curRgb, dark: curDark }, ...p.trail].slice(0, 4)
     return {
+      idx: -1,
       src: p,
       fromKey: `${p.ix},${p.iy},${p.iz}`,
       toIx: p.ix + p.vel[0],
@@ -259,6 +264,44 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
       nextTrail,
     }
   })
+  for (let i = 0; i < proposals.length; i++) proposals[i].idx = i
+
+  // Detect closed 4-cycles on 2×2 plaquettes (p0 -> p1 -> p2 -> p3 -> p0):
+  // Bound particles circulating around a 2×2 plane advance 1 lattice step to the next corner
+  // and turn tangent to that corner, keeping the composite static in space (net velocity = 0).
+  const byFrom = new Map<string, number>()
+  for (let i = 0; i < proposals.length; i++) {
+    byFrom.set(proposals[i].fromKey, i)
+  }
+  const plaquetteNextVel = new Map<number, Vec3T>()
+  const visitedCycle = new Set<number>()
+  for (let i = 0; i < proposals.length; i++) {
+    if (visitedCycle.has(i)) continue
+    const p0 = proposals[i]
+    if (p0.fromKey === p0.toKey) continue
+    const i1 = byFrom.get(p0.toKey)
+    if (i1 === undefined || i1 === i) continue
+    const p1 = proposals[i1]
+    const i2 = byFrom.get(p1.toKey)
+    if (i2 === undefined || i2 === i || i2 === i1) continue
+    const p2 = proposals[i2]
+    const i3 = byFrom.get(p2.toKey)
+    if (i3 === undefined || i3 === i || i3 === i1 || i3 === i2) continue
+    const p3 = proposals[i3]
+    if (p3.toKey !== p0.fromKey) continue
+    const sx = p0.src.vel[0] + p1.src.vel[0] + p2.src.vel[0] + p3.src.vel[0]
+    const sy = p0.src.vel[1] + p1.src.vel[1] + p2.src.vel[1] + p3.src.vel[1]
+    const sz = p0.src.vel[2] + p1.src.vel[2] + p2.src.vel[2] + p3.src.vel[2]
+    if (sx !== 0 || sy !== 0 || sz !== 0) continue
+    visitedCycle.add(i)
+    visitedCycle.add(i1)
+    visitedCycle.add(i2)
+    visitedCycle.add(i3)
+    plaquetteNextVel.set(i, p1.src.vel)
+    plaquetteNextVel.set(i1, p2.src.vel)
+    plaquetteNextVel.set(i2, p3.src.vel)
+    plaquetteNextVel.set(i3, p0.src.vel)
+  }
 
   // Detect head-on edge crossings (A: u -> v and B: v -> u on the same tick).
   // There is no lattice site halfway between u and v, so combine symmetrically at BOTH sites (zero priority bias).
@@ -326,6 +369,36 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
   for (const bucket of bySite.values()) {
     if (bucket.length === 1) {
       const only = bucket[0]
+      const turnedVel = plaquetteNextVel.get(only.idx)
+      if (turnedVel) {
+        const { evolution: nextEvolution, axis: nextAxis } = axisAndEvolutionFromVel(turnedVel, only.src.axis)
+        let nextBasePol = only.src.basePol
+        let nextLastChromatic = only.src.lastChromatic
+        if (nextEvolution !== only.src.evolution) {
+          const curBaseNamed = polToNamedColor(only.src.basePol) ?? only.src.lastChromatic
+          const mapped = mapColorForEvolution(curBaseNamed, only.src.lastChromatic, nextEvolution)
+          nextBasePol = colorToPol(mapped.color)
+          nextLastChromatic = mapped.lastChromatic
+        }
+        const nextPol = polAtPhase(nextBasePol, nextEvolution, only.nextPhase)
+        const polNamed = polToNamedColor(nextPol)
+        if (polNamed && polNamed !== 'gray') nextLastChromatic = polNamed
+        next.push({
+          ...only.src,
+          ix: only.toIx,
+          iy: only.toIy,
+          iz: only.toIz,
+          pol: nextPol,
+          basePol: nextBasePol,
+          phase: only.nextPhase,
+          vel: turnedVel,
+          axis: nextAxis,
+          evolution: nextEvolution,
+          lastChromatic: nextLastChromatic,
+          trail: only.nextTrail,
+        })
+        continue
+      }
       next.push({
         ...only.src,
         ix: only.toIx,
@@ -560,9 +633,34 @@ const PAIR_COMPOSITE_SYMBOL: Record<string, string> = {
   'H+H': 'v',
 }
 
+const HADRON_PAIR_SYMBOL: Record<string, string> = {
+  'u+d': 'p',
+  'e+ν': 'β',
+  'd+u': 'n',
+  'ν+e': 'β⁺',
+  'u+u': 'π⁰',
+  'e+e': 'Ps',
+  'd+d': 'η',
+  'ch+ch': 'J/ψ',
+  's+s': 'φ',
+  'b+b': 'Υ',
+  'ch+s': 'Ds',
+  's+ch': 'Ds⁻',
+  'u+s': 'K',
+  'd+ch': 'D',
+  'u+b': 'B',
+  'ch+b': 'Bc',
+  'u+ch': 'D0',
+  'd+s': 'K0',
+  'd+b': 'B0',
+  's+b': 'Bs',
+  'v+v': 'Ω',
+}
+
 interface CompositeCluster {
   id: string
   members: LatticeParticle[]
+  subClusters: CompositeCluster[]
   pol: Vec3T
   vel: Vec3T
   rgb: [number, number, number]
@@ -570,6 +668,40 @@ interface CompositeCluster {
   cy: number
   cz: number
   symbol: string | null
+}
+
+function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeCluster {
+  const members = [a, b].sort((p, q) => p.iz - q.iz || p.ix - q.ix || p.iy - q.iy || p.id - q.id)
+  const [m0, m1] = members
+  const pol = combineVec3(m0.pol, m1.pol)
+  const vel = combineVec3(m0.vel, m1.vel)
+  const rgb0 = polToRgb(m0.pol)
+  const rgb1 = polToRgb(m1.pol)
+  const rgb: [number, number, number] = [(rgb0[0] + rgb1[0]) / 2, (rgb0[1] + rgb1[1]) / 2, (rgb0[2] + rgb1[2]) / 2]
+  let symbol: string | null = null
+  const owner = m0.bondLabel?.partnerId === m1.id ? m0 : m1.bondLabel?.partnerId === m0.id ? m1 : null
+  if (owner?.bondLabel) {
+    const syms = owner.bondLabel.symbols
+    symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
+  } else {
+    const sa = currentParticleSymbol(m0)
+    const sb = currentParticleSymbol(m1)
+    if (sa && sb) {
+      symbol = PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? PAIR_COMPOSITE_SYMBOL[`${sb}+${sa}`] ?? null
+    }
+  }
+  return {
+    id: members.map(m => m.id).sort((p, q) => p - q).join('-'),
+    members,
+    subClusters: [],
+    pol,
+    vel,
+    rgb,
+    cx: ((m0.ix + m1.ix) * LATTICE_SPACING) / 2,
+    cy: ((m0.iy + m1.iy) * LATTICE_SPACING) / 2,
+    cz: ((m0.iz + m1.iz) * LATTICE_SPACING) / 2,
+    symbol,
+  }
 }
 
 /** Find all connected groups of nearest-neighbor particles (|Δx|+|Δy|+|Δz| == 1) forming emergent composites. */
@@ -602,6 +734,13 @@ function findCompositeClusters(particles: LatticeParticle[]): {
 
     if (comp.length < 2) continue
 
+    for (const m of comp) memberIds.add(m.id)
+
+    if (comp.length === 2) {
+      clusters.push(makePairCluster(comp[0], comp[1]))
+      continue
+    }
+
     let pol: Vec3T = [0, 0, 0]
     let vel: Vec3T = [0, 0, 0]
     let sx = 0
@@ -611,7 +750,6 @@ function findCompositeClusters(particles: LatticeParticle[]): {
     let mg = 0
     let mb = 0
     for (const m of comp) {
-      memberIds.add(m.id)
       pol = combineVec3(pol, m.pol)
       vel = combineVec3(vel, m.vel)
       sx += m.ix * LATTICE_SPACING
@@ -624,27 +762,104 @@ function findCompositeClusters(particles: LatticeParticle[]): {
     }
     const mixedRgb: [number, number, number] = [mr / comp.length, mg / comp.length, mb / comp.length]
 
-    comp.sort((a, b) => a.iz - b.iz || a.ix - b.ix || a.iy - b.iy || a.id - b.id)
+    comp.sort((a, b) => a.iy - b.iy || a.iz - b.iz || a.ix - b.ix || a.id - b.id)
+
+    // Extract bonded 2-particle Fermion sub-clusters inside this component
+    const pairClusters: CompositeCluster[] = []
+    const usedPairIds = new Set<number>()
+    const byId = new Map(comp.map(m => [m.id, m]))
+    for (const m of comp) {
+      if (usedPairIds.has(m.id) || !m.bondLabel) continue
+      const partner = byId.get(m.bondLabel.partnerId)
+      if (!partner || usedPairIds.has(partner.id)) continue
+      const d = Math.abs(partner.ix - m.ix) + Math.abs(partner.iy - m.iy) + Math.abs(partner.iz - m.iz)
+      if (d === 1) {
+        usedPairIds.add(m.id)
+        usedPairIds.add(partner.id)
+        pairClusters.push(makePairCluster(m, partner))
+      }
+    }
+    pairClusters.sort((a, b) => a.cy - b.cy || a.cz - b.cz || a.cx - b.cx)
+
+    // Check if this larger cluster (e.g. 8-particle 2×2×2 Element) contains 4-particle Hadron sub-clusters
+    const compIdSet = new Set(comp.map(m => m.id))
+    const hadronSubClusters: CompositeCluster[] = []
+    if (comp.length >= 6) {
+      const usedHadronIds = new Set<number>()
+      for (const m of comp) {
+        if (!m.hadronLabel || m.hadronLabel.memberIds.length >= comp.length) continue
+        const hIds = m.hadronLabel.memberIds
+        if (!hIds.every(id => compIdSet.has(id) && !usedHadronIds.has(id))) continue
+        const hMembers = hIds.map(id => byId.get(id)!).sort((a, b) => a.iy - b.iy || a.iz - b.iz || a.ix - b.ix || a.id - b.id)
+        for (const hm of hMembers) usedHadronIds.add(hm.id)
+        const hIdSet = new Set(hIds)
+        const hPairs = pairClusters.filter(pc => pc.members.every(pm => hIdSet.has(pm.id)))
+        let hPol: Vec3T = [0, 0, 0]
+        let hVel: Vec3T = [0, 0, 0]
+        let hx = 0
+        let hy = 0
+        let hz = 0
+        let hr = 0
+        let hg = 0
+        let hb = 0
+        for (const hm of hMembers) {
+          hPol = combineVec3(hPol, hm.pol)
+          hVel = combineVec3(hVel, hm.vel)
+          hx += hm.ix * LATTICE_SPACING
+          hy += hm.iy * LATTICE_SPACING
+          hz += hm.iz * LATTICE_SPACING
+          const hRgb = polToRgb(hm.pol)
+          hr += hRgb[0]
+          hg += hRgb[1]
+          hb += hRgb[2]
+        }
+        const syms = m.hadronLabel.symbols
+        const hSymbol = syms[((m.phase % syms.length) + syms.length) % syms.length]
+        hadronSubClusters.push({
+          id: hMembers.map(hm => hm.id).sort((a, b) => a - b).join('-'),
+          members: hMembers,
+          subClusters: hPairs,
+          pol: hPol,
+          vel: hVel,
+          rgb: [hr / hMembers.length, hg / hMembers.length, hb / hMembers.length],
+          cx: hx / hMembers.length,
+          cy: hy / hMembers.length,
+          cz: hz / hMembers.length,
+          symbol: hSymbol,
+        })
+      }
+      hadronSubClusters.sort((a, b) => a.cx - b.cx || a.cy - b.cy || a.cz - b.cz)
+    }
+
+    const subClusters = hadronSubClusters.length >= 2 ? hadronSubClusters : pairClusters
 
     let symbol: string | null = null
-    if (comp.length === 2) {
-      const [a, b] = comp
-      const owner = a.bondLabel?.partnerId === b.id ? a : b.bondLabel?.partnerId === a.id ? b : null
-      if (owner?.bondLabel) {
-        const syms = owner.bondLabel.symbols
-        symbol = syms[((owner.phase % syms.length) + syms.length) % syms.length]
-      } else {
-        const sa = currentParticleSymbol(a)
-        const sb = currentParticleSymbol(b)
-        if (sa && sb) {
-          symbol = PAIR_COMPOSITE_SYMBOL[`${sa}+${sb}`] ?? PAIR_COMPOSITE_SYMBOL[`${sb}+${sa}`] ?? null
-        }
-      }
+    const eOwner = comp.find(
+      m =>
+        m.elementLabel &&
+        m.elementLabel.memberIds.length === comp.length &&
+        m.elementLabel.memberIds.every(id => compIdSet.has(id)),
+    )
+    const hOwner = comp.find(
+      m =>
+        m.hadronLabel &&
+        m.hadronLabel.memberIds.length === comp.length &&
+        m.hadronLabel.memberIds.every(id => compIdSet.has(id)),
+    )
+    if (eOwner?.elementLabel) {
+      const syms = eOwner.elementLabel.symbols
+      symbol = syms[((eOwner.phase % syms.length) + syms.length) % syms.length]
+    } else if (hOwner?.hadronLabel) {
+      const syms = hOwner.hadronLabel.symbols
+      symbol = syms[((hOwner.phase % syms.length) + syms.length) % syms.length]
+    } else if (subClusters.length === 2 && subClusters[0].symbol && subClusters[1].symbol) {
+      symbol = HADRON_PAIR_SYMBOL[`${subClusters[0].symbol}+${subClusters[1].symbol}`] ?? null
     }
 
     clusters.push({
       id: comp.map(m => m.id).sort((a, b) => a - b).join('-'),
       members: comp,
+      subClusters,
       pol,
       vel,
       rgb: mixedRgb,
@@ -656,6 +871,68 @@ function findCompositeClusters(particles: LatticeParticle[]): {
   }
 
   return { clusters, memberIds }
+}
+
+/** 2D convex hull in screen space (+y down) ordered clockwise so outward normals sweep with anticlockwise=false. */
+function convexHull2D(pts: ReadonlyArray<{ x: number; y: number }>): Array<{ x: number; y: number }> {
+  const sorted = [...pts].sort((a, b) => a.x - b.x || a.y - b.y)
+  const unique: Array<{ x: number; y: number }> = []
+  for (const p of sorted) {
+    const last = unique[unique.length - 1]
+    if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 0.5) unique.push(p)
+  }
+  if (unique.length <= 2) return unique
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x)
+  const lower: Array<{ x: number; y: number }> = []
+  for (const p of unique) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) lower.pop()
+    lower.push(p)
+  }
+  const upper: Array<{ x: number; y: number }> = []
+  for (let i = unique.length - 1; i >= 0; i--) {
+    const p = unique[i]
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) upper.pop()
+    upper.push(p)
+  }
+  lower.pop()
+  upper.pop()
+  return lower.concat(upper)
+}
+
+/** Draw the exact rounded Minkowski-offset cushion around a set of 2D projected member points. */
+function drawRoundedHullPath(
+  ctx: CanvasRenderingContext2D,
+  pts: ReadonlyArray<{ x: number; y: number }>,
+  radius: number,
+) {
+  const hull = convexHull2D(pts)
+  if (hull.length === 0) return
+  if (hull.length === 1) {
+    ctx.beginPath()
+    ctx.arc(hull[0].x, hull[0].y, radius, 0, Math.PI * 2)
+    return
+  }
+  if (hull.length === 2) {
+    drawCapsulePath(ctx, hull[0].x, hull[0].y, hull[1].x, hull[1].y, radius)
+    return
+  }
+  const n = hull.length
+  const outAngles: number[] = []
+  for (let i = 0; i < n; i++) {
+    const a = hull[i]
+    const b = hull[(i + 1) % n]
+    // Clockwise hull in +y-down screen space: outward normal of edge (dx, dy) is (dy, -dx)
+    outAngles.push(Math.atan2(-(b.x - a.x), b.y - a.y))
+  }
+  ctx.beginPath()
+  for (let i = 0; i < n; i++) {
+    const v = hull[i]
+    const prevAng = outAngles[(i - 1 + n) % n]
+    const nextAng = outAngles[i]
+    ctx.arc(v.x, v.y, radius, prevAng, nextAng, false)
+  }
+  ctx.closePath()
 }
 
 function drawCapsulePath(
@@ -683,10 +960,14 @@ function drawCapsulePath(
 
 function clusterToInfo(cl: CompositeCluster): CompositeClusterInfo {
   const { evolution, axis } = axisAndEvolutionFromVel(cl.vel, cl.members[0]?.axis ?? 'x')
+  const memberSymbols =
+    cl.subClusters.length >= 2
+      ? cl.subClusters.map(sc => sc.symbol ?? '•')
+      : cl.members.map(m => currentParticleSymbol(m) ?? '•')
   return {
     id: cl.id,
     memberIds: cl.members.map(m => m.id),
-    memberSymbols: cl.members.map(m => currentParticleSymbol(m) ?? '•'),
+    memberSymbols,
     symbol: cl.symbol,
     pol: cl.pol,
     vel: cl.vel,
@@ -697,8 +978,8 @@ function clusterToInfo(cl: CompositeCluster): CompositeClusterInfo {
 }
 
 /**
- * Draw a sleek unified pill/capsule for a composite cluster (split = 0) that smoothly opens up
- * into its individual constituent particles as the user zooms in (split -> 1).
+ * Draw a sleek unified pill/capsule (2-particle Fermion) or rounded 3D cushion (4-particle Hadron)
+ * that smoothly opens up into its constituents as the user zooms in (split -> 1).
  */
 function drawCompositePill(
   ctx: CanvasRenderingContext2D,
@@ -708,8 +989,9 @@ function drawCompositePill(
   selected: boolean,
   dark: boolean,
   dpr: number,
+  opacityMul = 1,
 ) {
-  const pillAlpha = 1 - split
+  const pillAlpha = (1 - split) * opacityMul
   const centerProj = project3D(cam, cluster.cx, cluster.cy, cluster.cz)
   if (!centerProj) return
 
@@ -721,10 +1003,13 @@ function drawCompositePill(
   const [cr, cg, cb] = cluster.rgb
   const avgScale = memberProjs.reduce((acc, p) => acc + p.scale, 0) / memberProjs.length
   const baseR = Math.max(9 * dpr, POINT_RADIUS * avgScale)
-  const pillR = baseR * 1.18
+  const pillR = baseR * (cluster.members.length >= 6 ? 1.28 : cluster.members.length >= 3 ? 1.24 : 1.18)
 
-  // When zoomed all the way in (split > 0.85), show only a subtle hairline bond linking the individual particles
-  if (pillAlpha <= 0.04) {
+  // When zoomed past this LOD level, draw only a subtle hairline bond linking the direct constituents
+  if (1 - split <= 0.04) {
+    if (opacityMul <= 0.04) return
+    ctx.save()
+    ctx.globalAlpha = opacityMul
     if (memberProjs.length === 2) {
       const [pa, pb] = memberProjs
       const rgbA = polToRgb(cluster.members[0].pol)
@@ -738,22 +1023,43 @@ function drawCompositePill(
       ctx.strokeStyle = lineGrad
       ctx.lineWidth = 1.6 * dpr
       ctx.stroke()
+    } else if (cluster.subClusters.length === 2) {
+      const sa = cluster.subClusters[0]
+      const sb = cluster.subClusters[1]
+      const pa = project3D(cam, sa.cx, sa.cy, sa.cz)
+      const pb = project3D(cam, sb.cx, sb.cy, sb.cz)
+      if (pa && pb) {
+        const lineGrad = ctx.createLinearGradient(pa.x, pa.y, pb.x, pb.y)
+        lineGrad.addColorStop(0, rgbStr(sa.rgb[0], sa.rgb[1], sa.rgb[2], dark ? 0.34 : 0.26))
+        lineGrad.addColorStop(1, rgbStr(sb.rgb[0], sb.rgb[1], sb.rgb[2], dark ? 0.34 : 0.26))
+        ctx.beginPath()
+        ctx.moveTo(pa.x, pa.y)
+        ctx.lineTo(pb.x, pb.y)
+        ctx.strokeStyle = lineGrad
+        ctx.lineWidth = 1.6 * dpr
+        ctx.stroke()
+      }
     }
+    ctx.restore()
     return
   }
+
+  if (pillAlpha <= 0.03) return
 
   ctx.save()
   ctx.globalAlpha = pillAlpha
 
-  // Combined evolution arrow on the unified pill
+  // Combined evolution arrow on the unified pill/cushion
   const [vx, vy, vz] = cluster.vel
   const vlen = Math.hypot(vx, vy, vz)
   if (vlen > 0) {
     const ux = vx / vlen
     const uy = vy / vlen
     const uz = vz / vlen
-    const startProj = project3D(cam, cluster.cx + ux * 0.34, cluster.cy + uy * 0.34, cluster.cz + uz * 0.34)
-    const tipProj = project3D(cam, cluster.cx + ux * 0.92, cluster.cy + uy * 0.92, cluster.cz + uz * 0.92)
+    const startOff = cluster.members.length >= 6 ? 0.62 : cluster.members.length >= 3 ? 0.44 : 0.34
+    const tipOff = cluster.members.length >= 6 ? 1.38 : cluster.members.length >= 3 ? 1.12 : 0.92
+    const startProj = project3D(cam, cluster.cx + ux * startOff, cluster.cy + uy * startOff, cluster.cz + uz * startOff)
+    const tipProj = project3D(cam, cluster.cx + ux * tipOff, cluster.cy + uy * tipOff, cluster.cz + uz * tipOff)
     if (startProj && tipProj) {
       const dx = tipProj.x - startProj.x
       const dy = tipProj.y - startProj.y
@@ -832,16 +1138,76 @@ function drawCompositePill(
     ctx.lineWidth = (selected ? 2.2 : 1.1) * dpr
     ctx.stroke()
   } else {
-    // 3+ member unified hull
-    const macroR = Math.max(12 * dpr, POINT_RADIUS * centerProj.scale * (1.28 + 0.1 * Math.min(cluster.members.length, 4)))
-    const isGray = cluster.pol[0] === 0 && cluster.pol[1] === 0 && cluster.pol[2] === 0
-    drawSphere(ctx, centerProj.x, centerProj.y, macroR, cluster.rgb, isGray, dark, selected, dpr)
+    // 3+ member unified rounded 3D cushion (e.g. 2×2 Hadron blending u -> mixed -> d)
+    const gradA =
+      cluster.subClusters.length >= 2
+        ? {
+            pt: project3D(cam, cluster.subClusters[0].cx, cluster.subClusters[0].cy, cluster.subClusters[0].cz) ?? memberProjs[0],
+            rgb: cluster.subClusters[0].rgb,
+          }
+        : { pt: memberProjs[0], rgb: polToRgb(cluster.members[0].pol) }
+    const gradB =
+      cluster.subClusters.length >= 2
+        ? {
+            pt: project3D(cam, cluster.subClusters[1].cx, cluster.subClusters[1].cy, cluster.subClusters[1].cz) ?? memberProjs[memberProjs.length - 1],
+            rgb: cluster.subClusters[1].rgb,
+          }
+        : { pt: memberProjs[memberProjs.length - 1], rgb: polToRgb(cluster.members[cluster.members.length - 1].pol) }
+
+    // Soft ambient outer glow around the cushion
+    drawRoundedHullPath(ctx, memberProjs, pillR * 1.44)
+    const glowGrad = ctx.createLinearGradient(gradA.pt.x, gradA.pt.y, gradB.pt.x, gradB.pt.y)
+    glowGrad.addColorStop(0, rgbStr(gradA.rgb[0], gradA.rgb[1], gradA.rgb[2], dark ? 0.16 : 0.10))
+    glowGrad.addColorStop(0.5, rgbStr(cr, cg, cb, dark ? 0.22 : 0.13))
+    glowGrad.addColorStop(1, rgbStr(gradB.rgb[0], gradB.rgb[1], gradB.rgb[2], dark ? 0.16 : 0.10))
+    ctx.fillStyle = glowGrad
+    ctx.fill()
+
+    // Solid blended body transitioning from sub-cluster A -> mixed center -> sub-cluster B
+    drawRoundedHullPath(ctx, memberProjs, pillR)
+    const bodyGrad = ctx.createLinearGradient(gradA.pt.x, gradA.pt.y, gradB.pt.x, gradB.pt.y)
+    bodyGrad.addColorStop(0, rgbStr(gradA.rgb[0], gradA.rgb[1], gradA.rgb[2], 0.96))
+    bodyGrad.addColorStop(0.5, rgbStr(cr, cg, cb, 0.98))
+    bodyGrad.addColorStop(1, rgbStr(gradB.rgb[0], gradB.rgb[1], gradB.rgb[2], 0.96))
+    ctx.fillStyle = bodyGrad
+    ctx.fill()
+
+    // 3D glossy top-left sheen across the cushion
+    let maxExtent = pillR
+    for (const pt of memberProjs) {
+      maxExtent = Math.max(maxExtent, Math.hypot(pt.x - centerProj.x, pt.y - centerProj.y) + pillR)
+    }
+    const sheenGrad = ctx.createLinearGradient(
+      centerProj.x - maxExtent * 0.65,
+      centerProj.y - maxExtent * 0.75,
+      centerProj.x + maxExtent * 0.65,
+      centerProj.y + maxExtent * 0.75,
+    )
+    sheenGrad.addColorStop(0, 'rgba(255,255,255,0.36)')
+    sheenGrad.addColorStop(0.45, 'rgba(255,255,255,0.04)')
+    sheenGrad.addColorStop(1, 'rgba(0,0,0,0.40)')
+    ctx.fillStyle = sheenGrad
+    ctx.fill()
+
+    // Crisp rim outline
+    ctx.strokeStyle = selected
+      ? (dark ? 'rgba(255,255,255,0.88)' : 'rgba(15,23,42,0.78)')
+      : (dark ? 'rgba(255,255,255,0.24)' : 'rgba(15,23,42,0.18)')
+    ctx.lineWidth = (selected ? 2.2 : 1.2) * dpr
+    ctx.stroke()
   }
 
-  // Singular composite symbol centered cleanly inside the pill
+  // Singular composite symbol centered cleanly inside the pill/cushion
   if (cluster.symbol) {
     const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb
-    const fontSize = Math.max(11 * dpr, pillR * 0.92)
+    const symLen = cluster.symbol.length
+    const scaleFactor =
+      cluster.members.length >= 6
+        ? (symLen >= 3 ? 0.84 : symLen === 2 ? 1.05 : 1.28)
+        : cluster.members.length >= 3
+          ? (symLen >= 3 ? 0.72 : symLen === 2 ? 0.88 : 1.08)
+          : (symLen >= 2 ? 0.82 : 0.92)
+    const fontSize = Math.max(9.5 * dpr, pillR * scaleFactor)
     ctx.font = `700 ${fontSize}px STIXGeneral, ui-sans-serif, -apple-system, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
@@ -1142,11 +1508,20 @@ export function PointSandbox({
       return { x: pt.x / dpr, y: pt.y / dpr, width: rect.width, height: rect.height }
     }
 
+    const findClusterById = (list: CompositeCluster[], id: string): CompositeCluster | null => {
+      for (const cl of list) {
+        if (cl.id === id) return cl
+        const nested = findClusterById(cl.subClusters, id)
+        if (nested) return nested
+      }
+      return null
+    }
+
     const syncSelectedAnchor = () => {
       const clId = selectedClusterRef.current
       if (clId) {
         const { clusters } = findCompositeClusters(particlesRef.current)
-        const cl = clusters.find(c => c.id === clId)
+        const cl = findClusterById(clusters, clId)
         if (cl) {
           onAnchorRef.current(projectAnchorAt(cl.cx, cl.cy, cl.cz))
           return
@@ -1172,24 +1547,65 @@ export function PointSandbox({
       const mx = (clientX - rect.left) * dpr
       const my = (clientY - rect.top) * dpr
       const cam = buildFrameCam(canvas.width, canvas.height)
-      // split = 0 -> unified pill (normal / zoomed out); split = 1 -> broken into individual particles (zoomed in close)
-      const split = Math.max(0, Math.min(1, (7.4 - camRef.current.zoom) / 2.2))
-      const { clusters, memberIds } = findCompositeClusters(particlesRef.current)
+      const zoom = camRef.current.zoom
+      const pairSplit = Math.max(0, Math.min(1, (7.4 - zoom) / 2.2))
+      const hadronSplit = Math.max(0, Math.min(1, (7.8 - zoom) / 1.4))
+      const subPairSplit = Math.max(0, Math.min(1, (5.4 - zoom) / 1.4))
+      const elemSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
+      const elemHadronSplit = Math.max(0, Math.min(1, (6.0 - zoom) / 1.0))
+      const elemFermionSplit = Math.max(0, Math.min(1, (4.2 - zoom) / 0.9))
+      const { clusters } = findCompositeClusters(particlesRef.current)
 
-      // 1. When viewing unified pills (split < 0.5), tapping anywhere on a pill selects that composite
-      if (split < 0.5) {
+      const activeComposites: CompositeCluster[] = []
+      const hiddenMemberIds = new Set<number>()
+      for (const cl of clusters) {
+        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        if (isElement) {
+          if (elemSplit < 0.5) {
+            activeComposites.push(cl)
+            for (const m of cl.members) hiddenMemberIds.add(m.id)
+          } else if (elemHadronSplit < 0.5) {
+            for (const h of cl.subClusters) {
+              activeComposites.push(h)
+              for (const m of h.members) hiddenMemberIds.add(m.id)
+            }
+          } else if (elemFermionSplit < 0.5) {
+            for (const h of cl.subClusters) {
+              for (const f of h.subClusters) {
+                activeComposites.push(f)
+                for (const m of f.members) hiddenMemberIds.add(m.id)
+              }
+            }
+          }
+        } else if (cl.subClusters.length >= 2) {
+          if (hadronSplit < 0.5) {
+            activeComposites.push(cl)
+            for (const m of cl.members) hiddenMemberIds.add(m.id)
+          } else if (subPairSplit < 0.5) {
+            for (const sub of cl.subClusters) {
+              activeComposites.push(sub)
+              for (const m of sub.members) hiddenMemberIds.add(m.id)
+            }
+          }
+        } else if (pairSplit < 0.5) {
+          activeComposites.push(cl)
+          for (const m of cl.members) hiddenMemberIds.add(m.id)
+        }
+      }
+
+      // 1. Check active composite pills/cushions at the current zoom LOD
+      if (activeComposites.length > 0) {
         let bestC: { cl: CompositeCluster; score: number } | null = null
-        for (const cl of clusters) {
+        for (const cl of activeComposites) {
           const pts = cl.members
             .map(m => project3D(cam, m.ix * LATTICE_SPACING, m.iy * LATTICE_SPACING, m.iz * LATTICE_SPACING))
             .filter((p): p is NonNullable<typeof p> => p !== null)
           if (pts.length === 0) continue
           const centerPt = project3D(cam, cl.cx, cl.cy, cl.cz)
           if (!centerPt) continue
-          const hitR = Math.max(24 * dpr, POINT_RADIUS * centerPt.scale * 1.4)
+          const hitR = Math.max(24 * dpr, POINT_RADIUS * centerPt.scale * (cl.members.length >= 3 ? 1.55 : 1.4))
           let minD = Math.hypot(mx - centerPt.x, my - centerPt.y)
           if (pts.length === 2) {
-            // Distance to line segment connecting pa..pb (the full pill body!)
             const [pa, pb] = pts
             const abx = pb.x - pa.x
             const aby = pb.y - pa.y
@@ -1197,6 +1613,10 @@ export function PointSandbox({
             const t = Math.max(0, Math.min(1, ((mx - pa.x) * abx + (my - pa.y) * aby) / abLen2))
             const segD = Math.hypot(mx - (pa.x + abx * t), my - (pa.y + aby * t))
             minD = Math.min(minD, segD)
+          } else {
+            for (const pt of pts) {
+              minD = Math.min(minD, Math.hypot(mx - pt.x, my - pt.y))
+            }
           }
           if (minD <= hitR) {
             const score = minD + centerPt.depth * 2 * dpr
@@ -1206,10 +1626,10 @@ export function PointSandbox({
         if (bestC) return { kind: 'composite', cluster: bestC.cl }
       }
 
-      // 2. Check individual particles (all free particles always; cluster members when split >= 0.5)
+      // 2. Check individual particles (all free particles always; cluster members when zoomed in past their pill)
       let bestP: { p: LatticeParticle; score: number } | null = null
       for (const p of particlesRef.current) {
-        if (split < 0.5 && memberIds.has(p.id)) continue
+        if (hiddenMemberIds.has(p.id)) continue
         const pt = project3D(cam, p.ix * LATTICE_SPACING, p.iy * LATTICE_SPACING, p.iz * LATTICE_SPACING)
         if (!pt) continue
         const hitR = Math.max(24 * dpr, POINT_RADIUS * pt.scale * 1.45)
@@ -1299,7 +1719,7 @@ export function PointSandbox({
         const midX = (pts[0].x + pts[1].x) * 0.5
         const midY = (pts[0].y + pts[1].y) * 0.5
         if (lastPinchDist > 0) {
-          camRef.current.zoom = Math.max(3.0, Math.min(22.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
+          camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
         }
         panByScreenDelta(midX - lastPinchMidX, midY - lastPinchMidY)
         lastPinchDist = dist
@@ -1363,11 +1783,11 @@ export function PointSandbox({
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       if (e.ctrlKey || e.metaKey) {
-        camRef.current.zoom = Math.max(3.0, Math.min(22.0, camRef.current.zoom + e.deltaY * 0.015))
+        camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.015))
       } else if (Math.abs(e.deltaX) > 2 || e.shiftKey) {
         panByScreenDelta(-e.deltaX, -e.deltaY)
       } else {
-        camRef.current.zoom = Math.max(3.0, Math.min(22.0, camRef.current.zoom + e.deltaY * 0.005))
+        camRef.current.zoom = Math.max(2.2, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.005))
       }
       syncSelectedAnchor()
     }
@@ -1427,17 +1847,31 @@ export function PointSandbox({
 
       drawFlashes(ctx, cam, flashesRef.current, dark, dpr)
 
-      // Zoom LOD:
-      // - Normal / zoomed-out (zoom >= 7.4): split = 0 -> sleek unified pill with ONE singular symbol (u, e, d, ν...).
-      // - Zoomed in close (zoom 7.4 -> 5.2): split ramps 0 -> 1 -> pill breaks into its proper individual particles (g, γ...).
-      const split = Math.max(0, Math.min(1, (7.4 - camRef.current.zoom) / 2.2))
-      const { clusters, memberIds } = findCompositeClusters(pList)
+      // Hierarchical Zoom LOD:
+      // - 2-member Fermions: unified pill (zoom >= 7.4) -> individual Bosons (zoom <= 5.2).
+      // - 4-member Hadrons: unified Hadron (zoom >= 7.8) -> 2 Fermions (zoom 6.4..5.4) -> 4 Bosons (zoom <= 4.0).
+      // - 8-member Elements: unified Element (zoom >= 8.2) -> 2 Hadrons (7.0..6.0) -> 4 Fermions (5.0..4.2) -> 8 Bosons (<= 3.3).
+      const zoom = camRef.current.zoom
+      const pairSplit = Math.max(0, Math.min(1, (7.4 - zoom) / 2.2))
+      const hadronSplit = Math.max(0, Math.min(1, (7.8 - zoom) / 1.4))
+      const subPairSplit = Math.max(0, Math.min(1, (5.4 - zoom) / 1.4))
+      const elemSplit = Math.max(0, Math.min(1, (8.2 - zoom) / 1.2))
+      const elemHadronSplit = Math.max(0, Math.min(1, (6.0 - zoom) / 1.0))
+      const elemFermionSplit = Math.max(0, Math.min(1, (4.2 - zoom) / 0.9))
+      const { clusters } = findCompositeClusters(pList)
+
+      const memberAlphaById = new Map<number, number>()
+      for (const cl of clusters) {
+        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        const alpha = isElement ? elemFermionSplit : cl.subClusters.length >= 2 ? subPairSplit : pairSplit
+        for (const m of cl.members) memberAlphaById.set(m.id, alpha)
+      }
 
       const sites = buildVisibleSites(cx, cy, cz)
       type RenderItem =
         | { kind: 'site'; key: string; depth: number; x: number; y: number; dist: number }
-        | { kind: 'particle'; p: LatticeParticle; depth: number; x: number; y: number; scale: number }
-        | { kind: 'cluster'; cl: CompositeCluster; depth: number }
+        | { kind: 'particle'; p: LatticeParticle; depth: number; x: number; y: number; scale: number; alpha: number }
+        | { kind: 'cluster'; cl: CompositeCluster; split: number; opacityMul: number; depth: number }
 
       const items: RenderItem[] = []
       for (const s of sites) {
@@ -1453,15 +1887,64 @@ export function PointSandbox({
         })
       }
       for (const p of pList) {
-        if (memberIds.has(p.id) && split <= 0.03) continue
+        const alpha = memberAlphaById.has(p.id) ? memberAlphaById.get(p.id)! : 1
+        if (alpha <= 0.03) continue
         const pt = project3D(cam, p.ix * LATTICE_SPACING, p.iy * LATTICE_SPACING, p.iz * LATTICE_SPACING)
         if (!pt) continue
-        items.push({ kind: 'particle', p, depth: pt.depth, x: pt.x, y: pt.y, scale: pt.scale })
+        items.push({ kind: 'particle', p, depth: pt.depth, x: pt.x, y: pt.y, scale: pt.scale, alpha })
       }
       for (const cl of clusters) {
-        const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
-        if (!pt) continue
-        items.push({ kind: 'cluster', cl, depth: pt.depth })
+        const isElement = cl.subClusters.length >= 2 && cl.subClusters[0].subClusters.length >= 2
+        if (isElement) {
+          const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
+          if (pt) {
+            items.push({ kind: 'cluster', cl, split: elemSplit, opacityMul: 1 - elemHadronSplit, depth: pt.depth })
+          }
+          if (elemSplit > 0.03) {
+            for (const h of cl.subClusters) {
+              const hpt = project3D(cam, h.cx, h.cy, h.cz)
+              if (hpt) {
+                items.push({
+                  kind: 'cluster',
+                  cl: h,
+                  split: elemHadronSplit,
+                  opacityMul: elemSplit * (1 - elemFermionSplit),
+                  depth: hpt.depth,
+                })
+              }
+              if (elemHadronSplit > 0.03) {
+                for (const f of h.subClusters) {
+                  const fpt = project3D(cam, f.cx, f.cy, f.cz)
+                  if (fpt) {
+                    items.push({
+                      kind: 'cluster',
+                      cl: f,
+                      split: elemFermionSplit,
+                      opacityMul: elemHadronSplit,
+                      depth: fpt.depth,
+                    })
+                  }
+                }
+              }
+            }
+          }
+        } else if (cl.subClusters.length >= 2) {
+          const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
+          if (pt) {
+            items.push({ kind: 'cluster', cl, split: hadronSplit, opacityMul: 1 - subPairSplit, depth: pt.depth })
+          }
+          if (hadronSplit > 0.03) {
+            for (const sub of cl.subClusters) {
+              const spt = project3D(cam, sub.cx, sub.cy, sub.cz)
+              if (spt) {
+                items.push({ kind: 'cluster', cl: sub, split: subPairSplit, opacityMul: hadronSplit, depth: spt.depth })
+              }
+            }
+          }
+        } else {
+          const pt = project3D(cam, cl.cx, cl.cy, cl.cz)
+          if (pt) items.push({ kind: 'cluster', cl, split: pairSplit, opacityMul: 1, depth: pt.depth })
+        }
       }
       items.sort((a, b) => b.depth - a.depth)
 
@@ -1471,12 +1954,20 @@ export function PointSandbox({
           continue
         }
         if (item.kind === 'cluster') {
-          drawCompositePill(ctx, cam, item.cl, split, item.cl.id === selectedClusterRef.current, dark, dpr)
+          drawCompositePill(
+            ctx,
+            cam,
+            item.cl,
+            item.split,
+            item.cl.id === selectedClusterRef.current,
+            dark,
+            dpr,
+            item.opacityMul,
+          )
           continue
         }
         const p = item.p
-        const inCluster = memberIds.has(p.id)
-        const innerAlpha = inCluster ? split : 1
+        const innerAlpha = item.alpha
         if (innerAlpha <= 0.03) continue
 
         const rgb = polToRgb(p.pol)

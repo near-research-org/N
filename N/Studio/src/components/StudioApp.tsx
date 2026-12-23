@@ -5,6 +5,8 @@ import { FastForward, Pause, Play, Rewind, RotateCcw, SkipBack, SkipForward, Tra
 import { Button } from '@/components/ui/button'
 import { createBosonsUniverse } from '@/lib/bosons'
 import { COMPOSITE_NAMES, createFermionsUniverse } from '@/lib/fermion'
+import { createElementsUniverse, ELEMENT_NAMES } from '@/lib/elements'
+import { createHadronsUniverse, HADRON_NAMES } from '@/lib/hadrons'
 import {
   COLORS_FOR_EVOLUTION,
   colorToPol,
@@ -58,21 +60,33 @@ interface SimTimeline {
   index: number
 }
 
+const ALL_COMPOSITE_NAMES: Record<string, string> = {
+  ...COMPOSITE_NAMES,
+  ...HADRON_NAMES,
+  ...ELEMENT_NAMES,
+}
+
 const UNIVERSE_STORAGE_KEY = 'n-studio-universe'
-type UniverseId = 'bosons' | 'fermions' | 'empty'
+type UniverseId = 'bosons' | 'fermions' | 'hadrons' | 'elements' | 'empty'
 
 function timelineForUniverse(u: UniverseId): SimTimeline {
   const particles =
     u === 'fermions'
       ? createFermionsUniverse()
-      : u === 'empty'
-        ? []
-        : createBosonsUniverse()
+      : u === 'hadrons'
+        ? createHadronsUniverse()
+        : u === 'elements'
+          ? createElementsUniverse()
+          : u === 'empty'
+            ? []
+            : createBosonsUniverse()
   return { frames: [{ particles, flashes: [] }], index: 0 }
 }
 
 function zoomForUniverse(u: UniverseId): number {
   if (u === 'fermions') return 11.2
+  if (u === 'hadrons') return 17.2
+  if (u === 'elements') return 9.6
   if (u === 'bosons') return 7.4
   return 6.8
 }
@@ -80,23 +94,27 @@ function zoomForUniverse(u: UniverseId): number {
 export function StudioApp() {
   const [universe, setUniverse] = useState<UniverseId>('bosons')
   const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForUniverse('bosons'))
-  const nextIdRef = useRef<number>(100)
+  const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedCluster, setSelectedCluster] = useState<CompositeClusterInfo | null>(null)
   const [anchor, setAnchor] = useState<AnchorPos | null>(null)
   const [dragging, setDragging] = useState(false)
   const [playbackRate, setPlaybackRate] = useState<number>(0)
 
-  // Restore last selected tab across refreshes (migrating old 'fermion' key cleanly)
+  // Restore last selected tab across refreshes (migrating old keys cleanly)
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(UNIVERSE_STORAGE_KEY)
       const saved: UniverseId | null =
         raw === 'fermion' || raw === 'fermions'
           ? 'fermions'
-          : raw === 'bosons' || raw === 'empty'
-            ? raw
-            : null
+          : raw === 'proton' || raw === 'hadrons'
+            ? 'hadrons'
+            : raw === 'elements'
+              ? 'elements'
+              : raw === 'bosons' || raw === 'empty'
+                ? raw
+                : null
       if (saved && saved !== 'bosons') {
         setUniverse(saved)
         setTimeline(timelineForUniverse(saved))
@@ -389,6 +407,24 @@ export function StudioApp() {
           >
             Fermions
           </Button>
+          <Button
+            type="button"
+            variant={universe === 'hadrons' ? 'secondary' : 'ghost'}
+            size="xs"
+            onClick={() => selectUniverse('hadrons')}
+            className="h-6 rounded-full px-2.5 text-xs font-medium"
+          >
+            Hadrons
+          </Button>
+          <Button
+            type="button"
+            variant={universe === 'elements' ? 'secondary' : 'ghost'}
+            size="xs"
+            onClick={() => selectUniverse('elements')}
+            className="h-6 rounded-full px-2.5 text-xs font-medium"
+          >
+            Elements
+          </Button>
           {particles.length > 0 && (
             <Button
               type="button"
@@ -415,7 +451,7 @@ export function StudioApp() {
             <div className="flex items-baseline justify-between gap-2 px-0.5 text-xs">
               <div className="flex items-baseline gap-1.5">
                 <span className="font-semibold text-foreground">
-                  {(selectedCluster.symbol && COMPOSITE_NAMES[selectedCluster.symbol]) || `Rank ${selectedCluster.rank}`}
+                  {(selectedCluster.symbol && ALL_COMPOSITE_NAMES[selectedCluster.symbol]) || `Rank ${selectedCluster.rank}`}
                 </span>
                 {selectedCluster.symbol && (
                   <span className="font-mono text-muted-foreground">{selectedCluster.symbol}</span>
