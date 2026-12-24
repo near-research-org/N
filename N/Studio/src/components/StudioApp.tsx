@@ -5,9 +5,12 @@ import {
   ArrowLeftRight,
   ChevronUp,
   FastForward,
+  Grid3X3,
+  Minus,
   PanelRight,
   Pause,
   Play,
+  Plus,
   Rewind,
   RotateCcw,
   SkipBack,
@@ -15,10 +18,18 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { PeriodicTableModal } from '@/components/PeriodicTableModal'
 import { Button } from '@/components/ui/button'
 import { CONSTRUCT_BY_ID, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
 import { translateName, translateSymbol, type DomainLens } from '@/lib/domain-lens'
+import { createNuclideUniverse, ELEMENT_NAMES, zoomForNuclide } from '@/lib/elements'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
+import {
+  nuclideSymbol,
+  PERIODIC_ELEMENT_BY_Z,
+  toSuperscript,
+  type PeriodicElement,
+} from '@/lib/periodic-table'
 import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 import { getNWasmRuntime } from '@/lib/wasm-runtime'
 import {
@@ -250,20 +261,81 @@ function ParticleOrb({
 
 const PATTERN_LABELS: Record<
   DomainLens,
-  { bound: { name: string; sym: string; italic?: boolean }; free: { name: string; sym: string; italic?: boolean } }
+  {
+    bound: { name: string; sym: string; italic?: boolean }
+    free: { name: string; sym: string; italic?: boolean }
+    hadron: { name: string; sym: string; italic?: boolean }
+    nucleus: { name: string; sym: string; italic?: boolean }
+  }
 > = {
   physics: {
     bound: { name: 'Matter', sym: 'm', italic: true },
     free: { name: 'Radiation', sym: 'r', italic: true },
+    hadron: { name: 'Hadron', sym: 'ℋ', italic: false },
+    nucleus: { name: 'Nucleus', sym: '²H', italic: false },
   },
   math: {
     bound: { name: 'Zeta', sym: 'ζ', italic: true },
     free: { name: 'Reals', sym: 'ℝ', italic: false },
+    hadron: { name: 'Holonomy', sym: 'F', italic: true },
+    nucleus: { name: '3-Form', sym: 'Ω', italic: false },
   },
   compute: {
     bound: { name: 'Memory', sym: 'μ', italic: true },
     free: { name: 'Compute', sym: 'λ', italic: true },
+    hadron: { name: 'Pipeline', sym: '𝒫', italic: false },
+    nucleus: { name: 'QByte', sym: 'ℬ', italic: false },
   },
+}
+
+const PROTON_CYCLE: ReadonlyArray<{
+  sym: string
+  name: string
+  pairA: string
+  pairB: string
+  phaseOffset: number
+}> = [
+  { sym: 'p', name: 'Proton', pairA: 'u', pairB: 'd', phaseOffset: 0 },
+  { sym: 'β', name: 'Beta', pairA: 'e', pairB: 'ν', phaseOffset: 1 },
+  { sym: 'n', name: 'Neutron', pairA: 'd', pairB: 'u', phaseOffset: 2 },
+  { sym: 'β⁺', name: 'Positron', pairA: 'ν', pairB: 'e', phaseOffset: 3 },
+]
+
+type NucleusConstructId = 'deuteron' | 'helium4' | 'oxygen16'
+
+const NUCLEUS_CONSTRUCT_IDS: ReadonlySet<string> = new Set<NucleusConstructId>([
+  'deuteron',
+  'helium4',
+  'oxygen16',
+])
+
+const NUCLEUS_CYCLES: Record<
+  NucleusConstructId,
+  ReadonlyArray<{
+    sym: string
+    name: string
+    composition: Record<DomainLens, string>
+    phaseOffset: number
+  }>
+> = {
+  deuteron: [
+    { sym: '²H', name: 'Deuteron', composition: { physics: 'p + n · 8', math: 'F⁰ + F² · 2³', compute: 'wf + wx · 1B' }, phaseOffset: 0 },
+    { sym: 'ββ⁺', name: 'Beta · Positron', composition: { physics: 'β + β⁺ · 8', math: 'F¹ + F³ · 2³', compute: 'wd + wc · 1B' }, phaseOffset: 1 },
+    { sym: '²H′', name: 'Deuteron (Swap)', composition: { physics: 'n + p · 8', math: 'F² + F⁰ · 2³', compute: 'wx + wf · 1B' }, phaseOffset: 2 },
+    { sym: 'β⁺β', name: 'Positron · Beta', composition: { physics: 'β⁺ + β · 8', math: 'F³ + F¹ · 2³', compute: 'wc + wd · 1B' }, phaseOffset: 3 },
+  ],
+  helium4: [
+    { sym: '⁴He', name: 'Helium-4 (Alpha)', composition: { physics: '2p + 2n · 16', math: '2(F⁰+F²) · 2⁴', compute: '16 qutrits · 2B' }, phaseOffset: 0 },
+    { sym: '⁴β', name: 'Alpha · β-Phase', composition: { physics: '2β + 2β⁺ · 16', math: '2(F¹+F³) · 2⁴', compute: '16 qutrits · 2B' }, phaseOffset: 1 },
+    { sym: '⁴He′', name: 'Helium-4 (Swap)', composition: { physics: '2n + 2p · 16', math: '2(F²+F⁰) · 2⁴', compute: '16 qutrits · 2B' }, phaseOffset: 2 },
+    { sym: '⁴β⁺', name: 'Alpha · β⁺-Phase', composition: { physics: '2β⁺ + 2β · 16', math: '2(F³+F¹) · 2⁴', compute: '16 qutrits · 2B' }, phaseOffset: 3 },
+  ],
+  oxygen16: [
+    { sym: '¹⁶O', name: 'Oxygen-16 Core', composition: { physics: '8p + 8n · 64', math: '4×4×4 · 2⁶', compute: '64 qutrits · 8B' }, phaseOffset: 0 },
+    { sym: '¹⁶β', name: 'Oxygen-16 · β-Phase', composition: { physics: '8β + 8β⁺ · 64', math: '4×4×4 · 2⁶', compute: '64 qutrits · 8B' }, phaseOffset: 1 },
+    { sym: '¹⁶O′', name: 'Oxygen-16 (Swap)', composition: { physics: '8n + 8p · 64', math: '4×4×4 · 2⁶', compute: '64 qutrits · 8B' }, phaseOffset: 2 },
+    { sym: '¹⁶β⁺', name: 'Oxygen-16 · β⁺-Phase', composition: { physics: '8β⁺ + 8β · 64', math: '4×4×4 · 2⁶', compute: '64 qutrits · 8B' }, phaseOffset: 3 },
+  ],
 }
 
 const EVOLUTION_TABS: ReadonlyArray<{ id: Evolution; glyph: string; label: string }> = [
@@ -1049,8 +1121,12 @@ function zoomForConstruct(id: string): number {
 }
 
 export function StudioApp() {
-  const [constructId, setConstructId] = useState<string>('mem-swap')
-  const [domainLens, setDomainLens] = useState<DomainLens>('compute')
+  const [constructId, setConstructId] = useState<string>('periodic-nuclide')
+  const [domainLens, setDomainLens] = useState<DomainLens>('physics')
+  const [activeZ, setActiveZ] = useState<number>(1)
+  const [activeNeutrons, setActiveNeutrons] = useState<number>(1)
+  const [includeShells, setIncludeShells] = useState<boolean>(false)
+  const [periodicOpen, setPeriodicOpen] = useState<boolean>(true)
   const [swapWriteColor, setSwapWriteColor] = useState<WriteTritColor>('red')
   const [brushColor, setBrushColor] = useState<PointColor>('red')
   const [sidebarOpen, setSidebarOpen] = useState(true)
@@ -1064,7 +1140,10 @@ export function StudioApp() {
   const handleCameraAngles = useCallback((yaw: number, pitch: number) => {
     setCamAngles({ yaw, pitch })
   }, [])
-  const [timeline, setTimeline] = useState<SimTimeline>(() => timelineForConstruct('mem-swap', 'red'))
+  const [timeline, setTimeline] = useState<SimTimeline>(() => ({
+    frames: [{ particles: createNuclideUniverse(1, 1, false), flashes: [] }],
+    index: 0,
+  }))
   const timelineRef = useRef<SimTimeline>(timeline)
   const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
@@ -1396,12 +1475,69 @@ export function StudioApp() {
     setTimeline(tl)
   }
 
+  function loadNuclide(z: number, neutrons: number, shells: boolean) {
+    const el = PERIODIC_ELEMENT_BY_Z.get(z) ?? PERIODIC_ELEMENT_BY_Z.get(1)!
+    const safeN = Math.max(0, Math.min(200, neutrons))
+    setPlaybackRate(0)
+    setSelectedId(null)
+    setSelectedCluster(null)
+    setSelectedPairIds(null)
+    setActiveZ(el.z)
+    setActiveNeutrons(safeN)
+    setIncludeShells(shells)
+    setConstructId('periodic-nuclide')
+    const tl: SimTimeline = {
+      frames: [{ particles: createNuclideUniverse(el.z, safeN, shells), flashes: [] }],
+      index: 0,
+    }
+    timelineRef.current = tl
+    setTimeline(tl)
+  }
+
+  function jumpNuclidePhase(targetIdx: number) {
+    setPlaybackRate(0)
+    setConstructId('periodic-nuclide')
+    setSelectedId(null)
+    setSelectedCluster(null)
+    setSelectedPairIds(null)
+    let cur = createNuclideUniverse(activeZ, activeNeutrons, includeShells)
+    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
+    for (let t = 0; t < targetIdx; t++) {
+      const res = stepLatticeDiscrete(cur)
+      cur = res.next
+      frames.push({ particles: cur, flashes: res.flashes })
+    }
+    const tl: SimTimeline = { frames, index: targetIdx }
+    timelineRef.current = tl
+    setTimeline(tl)
+  }
+
+  function handleSelectPeriodicElement(el: PeriodicElement) {
+    loadNuclide(el.z, Math.max(0, el.massNumber - el.z), includeShells)
+  }
+
+  function handleToggleShells(next: boolean) {
+    loadNuclide(activeZ, activeNeutrons, next)
+  }
+
   function selectConstruct(next: string) {
     setSelectedCluster(null)
     setPlaybackRate(0)
     setConstructId(next)
+    if (next === 'periodic-nuclide') {
+      loadNuclide(activeZ, activeNeutrons, includeShells)
+      return
+    }
     if (next === 'mem-swap') {
       const tl = timelineForConstruct('mem-swap', swapWriteColor)
+      timelineRef.current = tl
+      setTimeline(tl)
+      setSelectedId(null)
+      setSelectedPairIds(null)
+      return
+    }
+    if (next === 'proton' || NUCLEUS_CONSTRUCT_IDS.has(next)) {
+      const tl = timelineForConstruct(next, swapWriteColor)
       timelineRef.current = tl
       setTimeline(tl)
       setSelectedId(null)
@@ -1413,7 +1549,7 @@ export function StudioApp() {
     timelineRef.current = tl
     setTimeline(tl)
     const ps = tl.frames[0]?.particles ?? []
-    if (ps.length >= 2) {
+    if (ps.length === 2) {
       setSelectedId(null)
       setSelectedPairIds([ps[0].id, ps[1].id])
       setActiveSlot(0)
@@ -1421,6 +1557,42 @@ export function StudioApp() {
       setSelectedPairIds(null)
       setSelectedId(ps[0]?.id ?? null)
     }
+  }
+
+  function jumpProtonPhase(targetIdx: number) {
+    setPlaybackRate(0)
+    setConstructId('proton')
+    setSelectedId(null)
+    setSelectedCluster(null)
+    setSelectedPairIds(null)
+    let cur = timelineForConstruct('proton', swapWriteColor).frames[0].particles
+    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
+    for (let t = 0; t < targetIdx; t++) {
+      const res = stepLatticeDiscrete(cur)
+      cur = res.next
+      frames.push({ particles: cur, flashes: res.flashes })
+    }
+    const tl: SimTimeline = { frames, index: targetIdx }
+    timelineRef.current = tl
+    setTimeline(tl)
+  }
+
+  function jumpNucleusPhase(targetId: NucleusConstructId, targetIdx: number) {
+    setPlaybackRate(0)
+    setConstructId(targetId)
+    setSelectedId(null)
+    setSelectedCluster(null)
+    setSelectedPairIds(null)
+    let cur = timelineForConstruct(targetId, swapWriteColor).frames[0].particles
+    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
+    for (let t = 0; t < targetIdx; t++) {
+      const res = stepLatticeDiscrete(cur)
+      cur = res.next
+      frames.push({ particles: cur, flashes: res.flashes })
+    }
+    const tl: SimTimeline = { frames, index: targetIdx }
+    timelineRef.current = tl
+    setTimeline(tl)
   }
 
   const noopAnchor = useCallback((_a: AnchorPos | null) => {}, [])
@@ -1495,7 +1667,55 @@ export function StudioApp() {
   }
 
   const isMemSwapMode = constructId === 'mem-swap'
+  const isProtonMode = constructId === 'proton'
+  const isPeriodicMode = constructId === 'periodic-nuclide'
+  const isNucleusMode = isPeriodicMode || NUCLEUS_CONSTRUCT_IDS.has(constructId)
+  const activePeriodicEl = PERIODIC_ELEMENT_BY_Z.get(activeZ) ?? PERIODIC_ELEMENT_BY_Z.get(1)!
+  const activeMassNumber = activePeriodicEl.z + activeNeutrons
+  const activeNuclideSym = nuclideSymbol(activeMassNumber, activePeriodicEl.symbol)
+  const activeNuclideName =
+    activePeriodicEl.z === 1 && activeNeutrons === 0
+      ? 'Protium'
+      : activePeriodicEl.z === 1 && activeNeutrons === 1
+        ? 'Deuterium'
+        : activePeriodicEl.z === 1 && activeNeutrons === 2
+          ? 'Tritium'
+          : `${activePeriodicEl.name}-${activeMassNumber}`
   const tickNow = timeline.index
+  const protonPhaseIdx = (() => {
+    if (!isProtonMode) return 0
+    const owner = particles.find(p => p.hadronLabel)
+    return owner ? ((owner.phase % 4) + 4) % 4 : ((tickNow % 4) + 4) % 4
+  })()
+  const activeProtonStop = PROTON_CYCLE[protonPhaseIdx] ?? PROTON_CYCLE[0]
+  const nucleusPhaseIdx = (() => {
+    if (!isNucleusMode) return 0
+    const owner = particles.find(p => p.elementLabel) ?? particles.find(p => p.hadronLabel)
+    return owner ? ((owner.phase % 4) + 4) % 4 : ((tickNow % 4) + 4) % 4
+  })()
+  const activeNuclideStops = (() => {
+    const supA = toSuperscript(activeMassNumber)
+    if (activePeriodicEl.z === 1 && activeNeutrons === 0 && !includeShells) {
+      return [
+        { sym: 'p', label: 'Proton (¹H core)' },
+        { sym: 'β', label: 'Beta' },
+        { sym: 'n', label: 'Neutron' },
+        { sym: 'β⁺', label: 'Positron' },
+      ]
+    }
+    return [
+      { sym: activeNuclideSym, label: activeNuclideName },
+      { sym: `${supA}β`, label: `${activeNuclideName} · β` },
+      { sym: `${activeNuclideSym}′`, label: `${activeNuclideName} · Swap` },
+      { sym: `${supA}β⁺`, label: `${activeNuclideName} · β⁺` },
+    ]
+  })()
+  const activeCameraZoom = isPeriodicMode
+    ? zoomForNuclide(activeZ, activeNeutrons, includeShells)
+    : zoomForConstruct(constructId)
+  const activeCameraKey = isPeriodicMode
+    ? `nuclide-${activeZ}-${activeNeutrons}-${includeShells ? 'atom' : 'core'}`
+    : constructId
   // Derive live stored trit & emitted readout trit directly from the actual simulated particles
   const swapReadout = (() => {
     if (!isMemSwapMode || particles.length === 0) return null
@@ -1565,7 +1785,7 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Pattern switcher (symbols only): m | r <-> ζ | ℝ <-> μ | λ | ⇄ */}
+      {/* Pattern switcher (symbols only): m | r | ℋ <-> ζ | ℝ | ℱ <-> μ | λ | ⇄ | 𝒫 */}
       <div role="group" aria-label="Pattern" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <Button
           type="button"
@@ -1611,7 +1831,181 @@ export function StudioApp() {
             ⇄
           </Button>
         )}
+        <Button
+          type="button"
+          variant={constructId === 'proton' ? 'secondary' : 'ghost'}
+          size="xs"
+          aria-label={patternLabels.hadron.name}
+          aria-pressed={constructId === 'proton'}
+          title={patternLabels.hadron.name}
+          onClick={() => selectConstruct('proton')}
+          className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+            constructId === 'proton' ? 'shadow-xs' : 'text-muted-foreground'
+          } ${patternLabels.hadron.italic ? 'italic' : ''}`}
+        >
+          {patternLabels.hadron.sym}
+        </Button>
+        <Button
+          type="button"
+          variant={isNucleusMode ? 'secondary' : 'ghost'}
+          size="xs"
+          aria-label={patternLabels.nucleus.name}
+          aria-pressed={isNucleusMode}
+          title={patternLabels.nucleus.name}
+          onClick={() => loadNuclide(activeZ, activeNeutrons, includeShells)}
+          className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
+            isNucleusMode ? 'shadow-xs' : 'text-muted-foreground'
+          } ${patternLabels.nucleus.italic ? 'italic' : ''}`}
+        >
+          {domainLens === 'physics' ? activeNuclideSym : patternLabels.nucleus.sym}
+        </Button>
       </div>
+
+      {/* Periodic Table + Core/Atom + Isotope stepper */}
+      {isNucleusMode && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border/60 bg-muted/35 p-2.5">
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex min-w-0 items-baseline gap-1.5 text-xs">
+              <span className="truncate font-semibold text-foreground">{activeNuclideName}</span>
+              <span className="shrink-0 font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {activeNuclideSym}
+              </span>
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="xs"
+              onClick={() => setPeriodicOpen(true)}
+              className="h-6 shrink-0 gap-1 rounded-full px-2 text-[11px] font-medium shadow-xs"
+            >
+              <Grid3X3 className="size-3" />
+              Table
+            </Button>
+          </div>
+
+          <div className="flex items-center justify-between gap-1.5 text-[11px] text-muted-foreground">
+            <span className="font-mono">
+              {activePeriodicEl.z}p · {activeNeutrons}n
+              {includeShells ? ` · ${activePeriodicEl.z}β` : ''}
+            </span>
+            <div className="flex items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Remove neutron"
+                title="Remove neutron (-n)"
+                disabled={activeNeutrons <= 0}
+                onClick={() => loadNuclide(activeZ, activeNeutrons - 1, includeShells)}
+                className="size-5 rounded-full"
+              >
+                <Minus className="size-3" />
+              </Button>
+              <span className="px-1 font-mono text-[10px]">n</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Add neutron"
+                title="Add neutron (+n)"
+                onClick={() => loadNuclide(activeZ, activeNeutrons + 1, includeShells)}
+                className="size-5 rounded-full"
+              >
+                <Plus className="size-3" />
+              </Button>
+            </div>
+          </div>
+
+          <div role="group" aria-label="Core or Atom view" className="flex items-center gap-0.5 rounded-full bg-background/60 p-0.5">
+            <Button
+              type="button"
+              variant={!includeShells ? 'secondary' : 'ghost'}
+              size="xs"
+              onClick={() => handleToggleShells(false)}
+              className={`h-6 flex-1 rounded-full text-[11px] font-medium ${!includeShells ? 'shadow-xs text-foreground' : 'text-muted-foreground'}`}
+            >
+              Core ({activeMassNumber * 4})
+            </Button>
+            <Button
+              type="button"
+              variant={includeShells ? 'secondary' : 'ghost'}
+              size="xs"
+              onClick={() => handleToggleShells(true)}
+              className={`h-6 flex-1 rounded-full text-[11px] font-medium ${includeShells ? 'shadow-xs text-foreground' : 'text-muted-foreground'}`}
+            >
+              Atom (+β)
+            </Button>
+          </div>
+
+          <div role="group" aria-label="Nucleus cycle" className="flex items-center gap-0.5 rounded-full bg-background/60 p-0.5">
+            {activeNuclideStops.map((stop, idx) => {
+              const active = idx === nucleusPhaseIdx
+              const stopSym = translateSymbol(stop.sym, domainLens)
+              return (
+                <Button
+                  key={idx}
+                  type="button"
+                  variant={active ? 'secondary' : 'ghost'}
+                  size="xs"
+                  aria-label={stop.label}
+                  aria-pressed={active}
+                  title={stop.label}
+                  onClick={() => jumpNuclidePhase(idx)}
+                  className={`h-6 flex-1 rounded-full px-1 text-[10px] font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
+                    active ? 'shadow-xs text-foreground' : 'text-muted-foreground'
+                  }`}
+                >
+                  {stopSym}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Live Hadron / Proton 4-tick cycle panel: p -> β -> n -> β⁺ (translated across σ, ℙ, 𝒰) */}
+      {isProtonMode && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-border/60 bg-muted/35 p-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-semibold text-foreground">
+                {translateName(activeProtonStop.sym, activeProtonStop.name, domainLens)}
+              </span>
+              <span className="font-semibold text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+                {translateSymbol(activeProtonStop.sym, domainLens)}
+              </span>
+            </div>
+            <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
+              {translateSymbol(activeProtonStop.pairA, domainLens)} + {translateSymbol(activeProtonStop.pairB, domainLens)}
+            </span>
+          </div>
+
+          <div role="group" aria-label="Hadron cycle" className="flex items-center gap-0.5 rounded-full bg-background/60 p-0.5">
+            {PROTON_CYCLE.map(stop => {
+              const active = stop.phaseOffset === protonPhaseIdx
+              const stopSym = translateSymbol(stop.sym, domainLens)
+              const stopName = translateName(stop.sym, stop.name, domainLens)
+              return (
+                <Button
+                  key={stop.sym}
+                  type="button"
+                  variant={active ? 'secondary' : 'ghost'}
+                  size="xs"
+                  aria-label={stopName}
+                  aria-pressed={active}
+                  title={stopName}
+                  onClick={() => jumpProtonPhase(stop.phaseOffset)}
+                  className={`h-6 flex-1 rounded-full text-xs font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
+                    active ? 'shadow-xs text-foreground' : 'text-muted-foreground'
+                  }`}
+                >
+                  {stopSym}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Live Atomic Memory Read / Write / Swap Panel */}
       {isMemSwapMode && (
@@ -1698,7 +2092,7 @@ export function StudioApp() {
                 {selectedCluster.displayName ||
                   translateName(
                     selectedCluster.symbol,
-                    (selectedCluster.symbol && COMPOSITE_NAMES[selectedCluster.symbol]) || 'Composite',
+                    (selectedCluster.symbol && (ELEMENT_NAMES[selectedCluster.symbol] || COMPOSITE_NAMES[selectedCluster.symbol])) || 'Composite',
                     domainLens,
                   )}
               </span>
@@ -1840,8 +2234,8 @@ export function StudioApp() {
           selectedId={selectedId}
           selectedClusterId={activePairClusterId ?? selectedCluster?.id ?? null}
           domainLens={domainLens}
-          initialZoom={zoomForConstruct(constructId)}
-          cameraKey={constructId}
+          initialZoom={activeCameraZoom}
+          cameraKey={activeCameraKey}
           playbackRate={playbackRate}
           onAdvanceTick={advanceTick}
           onClickParticle={handleClickParticle}
@@ -2004,6 +2398,15 @@ export function StudioApp() {
           </div>
         </div>
       )}
+
+      <PeriodicTableModal
+        open={periodicOpen}
+        activeZ={activeZ}
+        includeShells={includeShells}
+        onToggleShells={handleToggleShells}
+        onSelectElement={handleSelectPeriodicElement}
+        onClose={() => setPeriodicOpen(false)}
+      />
     </div>
   )
 }

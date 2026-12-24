@@ -636,7 +636,7 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     plaquetteNextVel.set(i3, p0.src.vel)
   }
 
-  // Detect head-on edge crossings (A: u -> v and B: v -> u on the same tick).
+  // Detect head-on edge crossings (A: u -> v and B: v -> u on the same tick) in O(N) via byFrom.
   // There is no lattice site halfway between u and v, so combine symmetrically at BOTH sites (zero priority bias).
   const crossedPairs: Array<[number, number]> = []
   const crossedSet = new Set<number>()
@@ -644,15 +644,11 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
     if (crossedSet.has(i)) continue
     const a = proposals[i]
     if (a.fromKey === a.toKey) continue
-    for (let j = i + 1; j < proposals.length; j++) {
-      if (crossedSet.has(j)) continue
-      const b = proposals[j]
-      if (b.fromKey === a.toKey && b.toKey === a.fromKey) {
-        crossedPairs.push([i, j])
-        crossedSet.add(i)
-        crossedSet.add(j)
-        break
-      }
+    const j = byFrom.get(a.toKey)
+    if (j !== undefined && j > i && !crossedSet.has(j) && proposals[j].toKey === a.fromKey) {
+      crossedPairs.push([i, j])
+      crossedSet.add(i)
+      crossedSet.add(j)
     }
   }
 
@@ -728,6 +724,9 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
       const polNamed = polToNamedColor(nextPol)
       const nextLastChromatic: Exclude<PointColor, 'gray'> =
         polNamed && polNamed !== 'gray' ? polNamed : only.src.lastChromatic
+      const nextSym = only.src.spinSymbols
+        ? only.src.spinSymbols[((only.nextPhase % only.src.spinSymbols.length) + only.src.spinSymbols.length) % only.src.spinSymbols.length]
+        : only.src.symbol
       next.push({
         ...only.src,
         ix: only.toIx,
@@ -740,6 +739,8 @@ export function stepLatticeDiscrete(particles: LatticeParticle[]): {
         axis: nextAxis,
         evolution: nextEvolution,
         lastChromatic: nextLastChromatic,
+        symbol: nextSym,
+        name: nextSym && BOSON_NAMES[nextSym] ? BOSON_NAMES[nextSym] : only.src.name,
         trail: only.nextTrail,
       })
       return
@@ -1380,10 +1381,36 @@ function makePairCluster(a: LatticeParticle, b: LatticeParticle): CompositeClust
 }
 
 /** Find all connected groups of nearest-neighbor particles (|Δx|+|Δy|+|Δz| == 1) forming emergent composites. */
+const CLUSTER_CACHE = new WeakMap<
+  LatticeParticle[],
+  { clusters: CompositeCluster[]; memberIds: Set<number> }
+>()
+
+const ORTHO_DIRS: ReadonlyArray<[number, number, number]> = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+]
+
 function findCompositeClusters(particles: LatticeParticle[]): {
   clusters: CompositeCluster[]
   memberIds: Set<number>
 } {
+  const cached = CLUSTER_CACHE.get(particles)
+  if (cached) return cached
+
+  const siteMap = new Map<string, LatticeParticle[]>()
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i]
+    const key = `${p.ix},${p.iy},${p.iz}`
+    const bucket = siteMap.get(key)
+    if (bucket) bucket.push(p)
+    else siteMap.set(key, [p])
+  }
+
   const visited = new Set<number>()
   const clusters: CompositeCluster[] = []
   const memberIds = new Set<number>()
@@ -1397,12 +1424,16 @@ function findCompositeClusters(particles: LatticeParticle[]): {
     while (queue.length > 0) {
       const cur = queue.shift()!
       comp.push(cur)
-      for (const other of particles) {
-        if (visited.has(other.id)) continue
-        const d = Math.abs(other.ix - cur.ix) + Math.abs(other.iy - cur.iy) + Math.abs(other.iz - cur.iz)
-        if (d === 1) {
-          visited.add(other.id)
-          queue.push(other)
+      for (let dIdx = 0; dIdx < ORTHO_DIRS.length; dIdx++) {
+        const [dx, dy, dz] = ORTHO_DIRS[dIdx]
+        const nbs = siteMap.get(`${cur.ix + dx},${cur.iy + dy},${cur.iz + dz}`)
+        if (!nbs) continue
+        for (let k = 0; k < nbs.length; k++) {
+          const other = nbs[k]
+          if (!visited.has(other.id)) {
+            visited.add(other.id)
+            queue.push(other)
+          }
         }
       }
     }
@@ -1639,7 +1670,9 @@ function findCompositeClusters(particles: LatticeParticle[]): {
     })
   }
 
-  return { clusters, memberIds }
+  const result = { clusters, memberIds }
+  CLUSTER_CACHE.set(particles, result)
+  return result
 }
 
 /** 2D convex hull in screen space (+y down) ordered clockwise so outward normals sweep with anticlockwise=false. */
@@ -1774,7 +1807,7 @@ function drawCompositePill(
 
   const [cr, cg, cb] = cluster.rgb
   const avgScale = memberProjs.reduce((acc, p) => acc + p.scale, 0) / memberProjs.length
-  const baseR = Math.max(9 * dpr, POINT_RADIUS * avgScale)
+  const baseR = Math.max(3.6 * dpr, POINT_RADIUS * avgScale)
   const pillR = baseR * (cluster.members.length >= 6 ? 1.28 : cluster.members.length >= 3 ? 1.24 : 1.18)
 
   // When zoomed past this LOD level, draw only a subtle hairline bond linking the direct constituents
@@ -1939,7 +1972,7 @@ function drawCompositePill(
   }
 
   // Singular composite symbol centered cleanly inside the pill/cushion/bar
-  if (cluster.symbol) {
+  if (cluster.symbol && (cluster.members.length >= 6 || pillR >= 8 * dpr)) {
     const shownSym = translateSymbol(cluster.symbol, domainLens)
     const lum = 0.299 * cr + 0.587 * cg + 0.114 * cb
     const symLen = shownSym.length
@@ -1952,8 +1985,14 @@ function drawCompositePill(
         if (pt.x > maxX) maxX = pt.x
       }
       const barSpan = Math.max(pillR * 2, maxX - minX + pillR * 1.4)
-      fontSize = Math.max(9.5 * dpr, Math.min(pillR * 0.96, (barSpan * 0.82) / Math.max(symLen * 0.56, 1)))
-      ctx.font = `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`
+      const isComputeCluster = cluster.members.every(m => m.computeKind === 'qubit')
+      fontSize = Math.max(
+        10.5 * dpr,
+        Math.min(isComputeCluster ? pillR * 0.96 : 24 * dpr, (barSpan * 0.78) / Math.max(symLen * 0.56, 1)),
+      )
+      ctx.font = isComputeCluster
+        ? `700 ${fontSize}px ui-monospace, SFMono-Regular, Menlo, monospace`
+        : `700 ${fontSize}px STIXGeneral, ui-sans-serif, -apple-system, sans-serif`
     } else {
       const scaleFactor =
         cluster.members.length >= 6
@@ -2468,7 +2507,7 @@ export function PointSandbox({
         const midX = (pts[0].x + pts[1].x) * 0.5
         const midY = (pts[0].y + pts[1].y) * 0.5
         if (lastPinchDist > 0) {
-          camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
+          camRef.current.zoom = Math.max(1.8, Math.min(180.0, camRef.current.zoom * (lastPinchDist / Math.max(dist, 1))))
         }
         panByScreenDelta(midX - lastPinchMidX, midY - lastPinchMidY)
         lastPinchDist = dist
@@ -2532,12 +2571,13 @@ export function PointSandbox({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
+      const zoomScale = Math.max(1, camRef.current.zoom / 18)
       if (e.ctrlKey || e.metaKey) {
-        camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.015))
+        camRef.current.zoom = Math.max(1.8, Math.min(180.0, camRef.current.zoom + e.deltaY * 0.015 * zoomScale))
       } else if (Math.abs(e.deltaX) > 2 || e.shiftKey) {
         panByScreenDelta(-e.deltaX, -e.deltaY)
       } else {
-        camRef.current.zoom = Math.max(1.8, Math.min(34.0, camRef.current.zoom + e.deltaY * 0.005))
+        camRef.current.zoom = Math.max(1.8, Math.min(180.0, camRef.current.zoom + e.deltaY * 0.005 * zoomScale))
       }
       syncSelectedAnchor()
     }

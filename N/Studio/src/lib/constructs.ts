@@ -1,6 +1,15 @@
 import { createBinaryUniverse, createInstructionUniverse, createSyscallUniverse } from '@/lib/assembly'
 import { makeCirculatingQByte } from '@/lib/compute'
-import { createElementsUniverse } from '@/lib/elements'
+import {
+  createDeuteronUniverse,
+  createElementsLineupUniverse,
+  createElementsUniverse,
+  createGoldUniverse,
+  createHelium4Universe,
+  createOxygen16Universe,
+  createPlatinumUniverse,
+  createSodiumUniverse,
+} from '@/lib/elements'
 import {
   colorToPol,
   combineVec3,
@@ -410,8 +419,17 @@ export const CONSTRUCTS: ReadonlyArray<ConstructEntry> = [
   { id: 'upsilon', folder: 'physics', group: 'Hadrons', label: 'Upsilon', symbol: 'Υ', zoom: 8.8, create: () => singleHadron(3, 3, 2, 0, ['?', '?', 'Υ', '?'], 'red', 'green', 'Upsilon') },
   { id: 'condensate', folder: 'physics', group: 'Hadrons', label: 'Condensate', symbol: 'Ω', zoom: 8.8, create: () => singleCondensate() },
 
+  // Physics — Nuclei (pure core-only power-of-2 ladder: 8 -> 16 -> 64 bosons)
+  { id: 'deuteron', folder: 'physics', group: 'Nuclei', label: 'Deuteron', symbol: '²H', zoom: 9.6, create: () => createDeuteronUniverse() },
+  { id: 'helium4', folder: 'physics', group: 'Nuclei', label: 'Helium-4', symbol: '⁴He', zoom: 12.2, create: () => createHelium4Universe() },
+  { id: 'oxygen16', folder: 'physics', group: 'Nuclei', label: 'Oxygen-16', symbol: '¹⁶O', zoom: 15.8, create: () => createOxygen16Universe() },
+
   // Physics — Elements
-  { id: 'hydrogen', folder: 'physics', group: 'Elements', label: 'Hydrogen', symbol: 'H', zoom: 9.6, create: () => createElementsUniverse() },
+  { id: 'elements-lineup', folder: 'physics', group: 'Elements', label: 'Elements Lineup', symbol: '¹H·Au', zoom: 112, create: () => createElementsLineupUniverse() },
+  { id: 'hydrogen', folder: 'physics', group: 'Elements', label: 'Hydrogen', symbol: '¹H', zoom: 9.6, create: () => createElementsUniverse() },
+  { id: 'sodium', folder: 'physics', group: 'Elements', label: 'Sodium', symbol: '²³Na', zoom: 25.5, create: () => createSodiumUniverse() },
+  { id: 'platinum', folder: 'physics', group: 'Elements', label: 'Platinum', symbol: '¹⁹⁵Pt', zoom: 56, create: () => createPlatinumUniverse() },
+  { id: 'gold', folder: 'physics', group: 'Elements', label: 'Gold', symbol: '¹⁹⁷Au', zoom: 56, create: () => createGoldUniverse() },
 
   // Compute — Qubits -> QPairs -> QNibbles -> QBytes
   { id: 'qubit-idle', folder: 'compute', group: 'Qubits', label: 'Qubit Neutral', symbol: '-', zoom: 5.6, create: () => singleQubit(1, 'static', 'gray', 'Qubit · Neutral') },
