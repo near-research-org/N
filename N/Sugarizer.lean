@@ -1,6 +1,7 @@
 module
 
 import Verifier
+import World
 public meta import Lean.Elab.Term
 public meta import Lean.Elab.Command
 
@@ -2779,6 +2780,70 @@ optional common equilibrium have been checked. -/
   if ((← getEnv).getModuleIdxFor? ``tensorRanks).isNone then return
   let tensors := localTensors.getState (← getEnv)
   for (owner, data) in tensors do exportTensor owner data
+
+/-- World coordinates are signed integer literals, never arbitrary Lean terms. -/
+declare_syntax_cat sugarWorldCoord
+/-- A nonnegative lattice coordinate. -/
+syntax num : sugarWorldCoord
+/-- A lattice coordinate written with a minus sign. -/
+syntax "-" num : sugarWorldCoord
+
+/-- The symbol is the visible phase. The color after `on` identifies the base orbit. -/
+declare_syntax_cat sugarWorldRay
+/-- Initial placement of one moving or turning ray. -/
+syntax sugarDynAtom &"on" ident "at" "(" sugarWorldCoord "," sugarWorldCoord "," sugarWorldCoord ")" : sugarWorldRay
+
+/-- Declare only the initial state. Subsequent ticks are determined by the world law. -/
+syntax (name := dynamizeUniverse)
+  withPosition(declModifiers "dynamize " "universe " ident
+    colGt "with" sugarWorldRay (colGt "and" sugarWorldRay)?) : command
+
+open Lean Elab Command in
+private def worldCoord (x : TSyntax `sugarWorldCoord) : CommandElabM Term := do
+  match x with
+  | `(sugarWorldCoord| $n:num) => `($n:num)
+  | `(sugarWorldCoord| -$n:num) => `(-$n:num)
+  | _ => throwUnsupportedSyntax
+
+open Lean Elab Command in
+private def worldRay (row : TSyntax `sugarWorldRay) : CommandElabM Term := do
+  let `(sugarWorldRay| $sym:sugarDynAtom on $base:ident at ($x:sugarWorldCoord, $y:sugarWorldCoord, $z:sugarWorldCoord)) := row
+    | throwUnsupportedSyntax
+  let (id, _) ← liftMacroM (dynAtomToIdentAndKey sym)
+  let phase ← match id.getId.toString false with
+    | "τ" | "g" => `(N.World.Phase.tau)
+    | "ι" | "γ" => `(N.World.Phase.iota)
+    | "π" | "W" => `(N.World.Phase.pi)
+    | "ι′" | "Z" => `(N.World.Phase.iotaPrime)
+    | _ => throwErrorAt sym "expected one of τ, ι, π, ι′ or g, γ, W, Z"
+  let color ← match base.getId with
+    | `Red => `(N.World.Color.red)
+    | `Green => `(N.World.Color.green)
+    | `Blue => `(N.World.Color.blue)
+    | `Cyan => `(N.World.Color.cyan)
+    | `Magenta => `(N.World.Color.magenta)
+    | `Yellow => `(N.World.Color.yellow)
+    | _ => throwErrorAt base "expected a base orbit Red, Green, Blue, Cyan, Magenta or Yellow"
+  `(N.World.Ray.mk $color $phase ($(← worldCoord x), $(← worldCoord y), $(← worldCoord z)))
+
+open Lean Elab Command in
+elab_rules : command
+  | `($mods:declModifiers dynamize universe $name:ident
+        with $first:sugarWorldRay $[and $second:sugarWorldRay]?) => inDomain do
+    let a ← worldRay first
+    let scene ← match second with
+      | none => `(N.World.Scene.single $a)
+      | some row => `(N.World.Scene.pair $a $(← worldRay row))
+    -- Use the same predicate as the generated proof for the source-level diagnostic.
+    if let some row := second then
+      let valid ← liftTermElabM do
+        let check ← Term.elabTerm (← `(N.World.Scene.valid $scene)) none
+        Term.synthesizeSyntheticMVarsNoPostponing
+        Meta.isDefEq check (mkConst ``Bool.true)
+      unless valid do
+        throwErrorAt row "a pair requires distinct sites and opposite phase parity (one τ or π and one ι or ι′)"
+    let cmd ← `(command| $mods:declModifiers def $name:ident : N.World.Seed := N.World.Seed.mk $scene rfl)
+    withMacroExpansion (← getRef) cmd (elabCommand cmd)
 
 end
 

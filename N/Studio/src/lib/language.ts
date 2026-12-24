@@ -12,7 +12,7 @@ export function getPhaseKernel(): NPhaseKernel | null {
 }
 
 export const KEYWORDS: readonly string[] = [
-  'enumerate', 'structure', 'dynamize', 'with', 'then', 'loop', 'or', 'and', 'as', 'prelude', 'import',
+  'enumerate', 'structure', 'dynamize', 'universe', 'on', 'at', 'with', 'then', 'loop', 'or', 'and', 'as', 'prelude', 'import',
 ]
 
 const RESERVED = new Set<string>([
@@ -289,7 +289,10 @@ function scan(code: string) {
     const row = !axisRow && !tupleRow
       ? clean.match(/^(with|then|loop|and|or) (.+?) (and|as) (\S+)(?: as (\S+))?(?: (?:as|and) (\S+))?$/)
       : null
-    if (header) {
+    // A universe is a fixed setup, never a carrier whose rows can be rotated.
+    if (header?.[1] === 'dynamize' && header[3] === 'universe') {
+      block = null
+    } else if (header) {
       const kind = header[1] as ParsedBlock['kind']
       block = { kind, name: header[3], symbol: header[4], rows: [], line: index + 1 }
       if (header[2]) block.operands = header[2].split(' and ')

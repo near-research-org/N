@@ -22,7 +22,7 @@ import {
   type LatticeParticle,
   type PointColor,
   type Vec3T,
-} from '@/components/PointSandbox'
+} from '@/lib/lattice'
 
 export type ConstructFolder = 'physics' | 'compute' | 'assembly'
 

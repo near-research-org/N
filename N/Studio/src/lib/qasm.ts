@@ -4,7 +4,7 @@ import {
   polToNamedColor,
   stepLatticeDiscrete,
   type LatticeParticle,
-} from '@/components/PointSandbox'
+} from '@/lib/lattice'
 
 export interface QasmProgramResult {
   source: string

@@ -208,7 +208,7 @@ private def checkCommand (isKernel : Bool) (ictx : InputContext) (stx : Syntax) 
   let k := stx.getKind
   if k == ``Command.namespace || k == ``Command.end || k == ``Command.moduleDoc then
     return errs
-  else if #[``Sugarizer.dynamizeDecl, ``Sugarizer.dynamizeRiver,
+  else if #[``Sugarizer.dynamizeDecl, ``Sugarizer.dynamizeRiver, ``Sugarizer.dynamizeUniverse,
       ``Sugarizer.dynamizeWithAxis, ``Sugarizer.dynamizeWithTrace].contains k then
     errs := checkDeclModifiers ictx stx[0] errs (requireVisibility := false)
     if k == ``Sugarizer.dynamizeWithAxis then
@@ -325,6 +325,9 @@ private def discoverAuditedModules (root : System.FilePath) :
   let mut result : Array (System.FilePath × Name) := #[]
   for raw in names do
     let mod := raw.toName
+    -- The proof suite imports the domain examples. It is audited by Lake,
+    -- but must never be available as a dependency of a domain declaration.
+    if mod == `EncounterTest || mod == `WorldInvariant then continue
     let path ← moduleToFile root mod
     let real ← if ← path.pathExists then IO.FS.realPath path else pure path
     result := result.push (real, mod)
@@ -574,7 +577,9 @@ unsafe def main (args : List String) : IO UInt32 := do
   let byMod ← loadEquilibria audited
   let targets : List System.FilePath ←
     if args.isEmpty then
-      pure (audited.toList.map Prod.fst)
+      -- World is a Lean implementation module checked by the axiom auditor.
+      -- The syntax allowlist applies to its clients, like Physics.Encounter.
+      pure ((audited.toList.filter (·.2 != `World)).map Prod.fst)
     else
       args.mapM (resolvePath root)
   let mut totalErrors : Nat := 0

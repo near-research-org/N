@@ -1,4 +1,4 @@
-import type { LatticeParticle } from '@/components/PointSandbox'
+import type { LatticeParticle } from '@/lib/lattice'
 import { makeCirculatingQByte } from '@/lib/compute'
 
 type Palette4 = [

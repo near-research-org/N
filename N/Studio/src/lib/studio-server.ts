@@ -29,6 +29,7 @@ const SYSTEM_DIRS = new Set(['Flake'])
 const EXCLUDED_PATHS = new Set([
   'N/Studio',
   'N/Verifier.lean',
+  'N/World.lean',
   'N/Sugarizer.lean',
   'N/Linter.lean',
   'N/Compiler.lean',

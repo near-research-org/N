@@ -1,4 +1,4 @@
-import { colorToPol, velFromAxisEvolution, type LatticeParticle } from '@/components/PointSandbox'
+import { colorToPol, velFromAxisEvolution, type LatticeParticle } from '@/lib/lattice'
 
 /**
  * Default "Bosons" universe: all five spin bosons laid out along the z axis at x = 0

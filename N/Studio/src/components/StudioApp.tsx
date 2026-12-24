@@ -6,6 +6,8 @@ import {
   ChevronUp,
   FastForward,
   Grid3X3,
+  LockKeyhole,
+  LockKeyholeOpen,
   Minus,
   PanelRight,
   Pause,
@@ -18,11 +20,22 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
+import { UniverseDialog } from '@/components/UniverseDialog'
 import { PeriodicTableModal } from '@/components/PeriodicTableModal'
 import { Button } from '@/components/ui/button'
 import { CONSTRUCT_BY_ID, DEFAULT_CONSTRUCT_ID } from '@/lib/constructs'
 import { translateName, translateSymbol, type DomainLens } from '@/lib/domain-lens'
 import { createNuclideUniverse, ELEMENT_NAMES, zoomForNuclide } from '@/lib/elements'
+import { MIXED_PRIME_SOURCE, parseUniverse } from '@/lib/universe'
+import {
+  advanceRun,
+  createSetup,
+  currentFrame,
+  newSetup,
+  resetRun,
+  sealRun,
+  type SimTimeline,
+} from '@/lib/simulation-run'
 import { COMPOSITE_NAMES } from '@/lib/fermion'
 import {
   nuclideSymbol,
@@ -34,21 +47,19 @@ import { buildCameraBasis, project3D } from '@/lib/viewport-model'
 import { getNWasmRuntime } from '@/lib/wasm-runtime'
 import {
   attachWasmExports,
+  FWD_SPIN_SYMBOLS as PHYSICS_FWD_SYMBOLS,
+  BWD_SPIN_SYMBOLS as PHYSICS_BWD_SYMBOLS,
   colorToPol,
   combineVec3,
   computePairStep,
   createParticle,
-  DEFAULT_CAM,
   PAIR_COMPOSITE_SYMBOL,
   POINT_COLORS,
-  PointSandbox,
   polAtPhase,
   polToNamedColor,
   polToRgb,
   stepLatticeDiscrete,
   velFromPol,
-  type AnchorPos,
-  type CompositeClusterInfo,
   type Evolution,
   type LatticeAxis,
   type LatticeCoord,
@@ -56,10 +67,9 @@ import {
   type PairStepOutcome,
   type PointColor,
   type Vec3T,
-} from './PointSandbox'
+} from '@/lib/lattice'
+import { DEFAULT_CAM, PointSandbox, type AnchorPos, type CompositeClusterInfo } from './PointSandbox'
 
-const PHYSICS_FWD_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
-const PHYSICS_BWD_SYMBOLS = ['W', 'Z', 'g', 'γ'] as const
 const QUBIT_SPIN_SYMBOLS = ['1', '↓', '0', '↑'] as const
 
 const SYMBOL_DISPLAY_NAME: Record<string, string> = {
@@ -223,6 +233,7 @@ function ParticleOrb({
   glyph,
   active,
   size = 'md',
+  disabled = false,
   ariaLabel,
   title,
   onClick,
@@ -231,6 +242,7 @@ function ParticleOrb({
   glyph: string
   active: boolean
   size?: 'md' | 'lg'
+  disabled?: boolean
   ariaLabel: string
   title: string
   onClick: () => void
@@ -242,6 +254,7 @@ function ParticleOrb({
     <button
       type="button"
       aria-label={ariaLabel}
+      disabled={disabled}
       aria-pressed={active}
       title={title}
       onClick={onClick}
@@ -250,7 +263,7 @@ function ParticleOrb({
         color: textColor,
         textShadow: isLight ? undefined : '0 1px 2px rgba(0,0,0,0.45)',
       }}
-      className={`${dim} relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/20 font-semibold transition-transform hover:scale-105 active:scale-95 [font-family:STIXGeneral,ui-serif,serif] ${
+      className={`${dim} relative inline-flex shrink-0 cursor-pointer items-center justify-center rounded-full border border-foreground/20 font-semibold transition-transform hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-50 [font-family:STIXGeneral,ui-serif,serif] ${
         active ? 'ring-2 ring-foreground ring-offset-2 ring-offset-popover shadow-sm' : 'opacity-90 hover:opacity-100'
       }`}
     >
@@ -258,6 +271,11 @@ function ParticleOrb({
     </button>
   )
 }
+
+const DOMAIN_VIEWS = [
+  { id: 'physics', glyph: 'σ', title: 'Physics' },
+  { id: 'math', glyph: 'ℙ', title: 'Math' },
+] as const
 
 const PATTERN_LABELS: Record<
   DomainLens,
@@ -945,12 +963,14 @@ function CadFermionPreview({
 }
 
 function EvolutionAndColorControls({
+  disabled,
   activeColor,
   activeSymbol,
   domainLens,
   onSelectEvolution,
   onSelectColor,
 }: {
+  disabled: boolean
   activeColor: PointColor
   activeSymbol?: string
   domainLens: DomainLens
@@ -974,6 +994,7 @@ function EvolutionAndColorControls({
               size="xs"
               aria-label={tab.label}
               aria-pressed={active}
+              disabled={disabled}
               onClick={() => onSelectEvolution(tab.id)}
               className={`h-7 flex-1 rounded-full text-sm font-medium [font-family:STIXGeneral,serif] ${
                 active ? 'shadow-xs' : 'text-muted-foreground'
@@ -1001,6 +1022,7 @@ function EvolutionAndColorControls({
               active={activeColor === color}
               ariaLabel={`${colorLabel} ${shownName}`}
               title={`${colorLabel} ${shownName}`}
+              disabled={disabled}
               onClick={() => onSelectColor(color)}
             />
           )
@@ -1008,16 +1030,6 @@ function EvolutionAndColorControls({
       </div>
     </div>
   )
-}
-
-interface SimSnapshot {
-  particles: LatticeParticle[]
-  flashes: Array<{ ix: number; iy: number; iz: number; rgb: [number, number, number] }>
-}
-
-interface SimTimeline {
-  frames: SimSnapshot[]
-  index: number
 }
 
 const DOMAIN_LENS_STORAGE_KEY = 'n-studio-domain-lens'
@@ -1105,17 +1117,18 @@ function createMemorySwap(writeColor: WriteTritColor): LatticeParticle[] {
   ]
 }
 
-function timelineForConstruct(id: string, writeColor: WriteTritColor = 'red'): SimTimeline {
-  if (id === 'empty') return { frames: [{ particles: [], flashes: [] }], index: 0 }
-  if (id === 'static-pair') return { frames: [{ particles: createStaticOscillator(), flashes: [] }], index: 0 }
-  if (id === 'mem-swap') return { frames: [{ particles: createMemorySwap(writeColor), flashes: [] }], index: 0 }
+function particlesForConstruct(id: string, writeColor: WriteTritColor = 'red'): LatticeParticle[] {
+  if (id === 'empty') return []
+  if (id === 'static-pair') return createStaticOscillator()
+  if (id === 'mem-swap') return createMemorySwap(writeColor)
   const entry = CONSTRUCT_BY_ID.get(id) ?? CONSTRUCT_BY_ID.get(DEFAULT_CONSTRUCT_ID)!
-  return { frames: [{ particles: entry.create(), flashes: [] }], index: 0 }
+  return entry.create()
 }
 
 function zoomForConstruct(id: string): number {
   if (id === 'empty') return 5.8
   if (id === 'static-pair') return 8.2
+  if (id.startsWith('universe-')) return 10
   if (id === 'mem-swap') return 8.4
   return CONSTRUCT_BY_ID.get(id)?.zoom ?? 7.8
 }
@@ -1140,23 +1153,33 @@ export function StudioApp() {
   const handleCameraAngles = useCallback((yaw: number, pitch: number) => {
     setCamAngles({ yaw, pitch })
   }, [])
-  const [timeline, setTimeline] = useState<SimTimeline>(() => ({
-    frames: [{ particles: createNuclideUniverse(1, 1, false), flashes: [] }],
-    index: 0,
-  }))
-  const timelineRef = useRef<SimTimeline>(timeline)
+  const [timeline, renderTimeline] = useState<SimTimeline>(() => createSetup(createNuclideUniverse(1, 1, false)))
+  const timelineRef = useRef(timeline)
+  const locked = timeline.initial !== null
+  const setTimeline = useCallback((next: SimTimeline) => {
+    // Commit synchronously for canvas events and timers between React renders.
+    timelineRef.current = next
+    renderTimeline(next)
+  }, [])
+  const canEdit = useCallback(() => !locked && timelineRef.current === timeline, [locked, timeline])
   const nextIdRef = useRef<number>(1000)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [selectedCluster, setSelectedCluster] = useState<CompositeClusterInfo | null>(null)
   const [selectedPairIds, setSelectedPairIds] = useState<[number, number] | null>(null)
   const [activeSlot, setActiveSlot] = useState<0 | 1>(0)
-  const [playbackRate, setPlaybackRate] = useState<number>(0)
+  const [playbackRate, renderPlaybackRate] = useState(0)
+  const rateRef = useRef(0)
+  const setPlaybackRate = useCallback((rate: number) => {
+    rateRef.current = rate
+    renderPlaybackRate(rate)
+  }, [])
 
   // Instantiate the tiny browser WebAssembly runtime shim once on mount
   useEffect(() => {
     let alive = true
     void getNWasmRuntime().then(rt => {
-      if (!alive) return
+      // A run started before the accelerator is ready keeps its original backend.
+      if (!alive || timelineRef.current.initial) return
       attachWasmExports(rt.exports)
     })
     return () => {
@@ -1164,14 +1187,7 @@ export function StudioApp() {
     }
   }, [])
 
-  // Boot directly into 𝒰 Memory Swap on fresh load so Read/Write/Swap is immediately visible
-
-  const currentFrame = timeline.frames[timeline.index] ?? timeline.frames[0]
-  const particles = currentFrame.particles
-  const flashes = currentFrame.flashes
-
-  const particlesRef = useRef(particles)
-  particlesRef.current = particles
+  const { particles, flashes } = currentFrame(timeline)
 
   const selected = selectedId !== null ? particles.find(p => p.id === selectedId) ?? null : null
   const selectedPair: [LatticeParticle, LatticeParticle] | null = (() => {
@@ -1207,42 +1223,19 @@ export function StudioApp() {
     : undefined
 
   const mutateCurrent = useCallback((fn: (prev: LatticeParticle[]) => LatticeParticle[]) => {
-    const tl = timelineRef.current
-    const base = tl.frames.slice(0, tl.index + 1)
-    const cur = base[base.length - 1]
-    base[base.length - 1] = { particles: fn(cur.particles), flashes: [] }
-    const nextTl: SimTimeline = { frames: base, index: base.length - 1 }
-    timelineRef.current = nextTl
-    setTimeline(nextTl)
-  }, [])
+    if (!canEdit()) return
+    setConstructId(id => id.startsWith('universe-') ? 'universe-setup' : id)
+    setTimeline(createSetup(fn(particles)))
+  }, [canEdit, particles, setTimeline])
 
   const advanceTick = useCallback((delta: 1 | -1) => {
-    const tl = timelineRef.current
-    if (delta < 0) {
-      if (tl.index <= 0) {
-        setPlaybackRate(0)
-        return
-      }
-      const prevTl: SimTimeline = { ...tl, index: tl.index - 1 }
-      timelineRef.current = prevTl
-      setTimeline(prevTl)
-      return
-    }
-    if (tl.index + 1 < tl.frames.length) {
-      const nextIdx = tl.index + 1
-      const nextTl: SimTimeline = { ...tl, index: nextIdx }
-      timelineRef.current = nextTl
-      setTimeline(nextTl)
-      return
-    }
-    const cur = tl.frames[tl.index]
-    const { next, flashes: nextFlashes } = stepLatticeDiscrete(cur.particles)
-    const nextFrames = [...tl.frames, { particles: next, flashes: nextFlashes }]
-    if (nextFrames.length > 500) nextFrames.shift()
-    const nextTl: SimTimeline = { frames: nextFrames, index: nextFrames.length - 1 }
-    timelineRef.current = nextTl
-    setTimeline(nextTl)
-  }, [])
+    // A queued animation callback must not start a new setup or undo a pause.
+    const current = timelineRef.current
+    if (!current.initial || Math.sign(rateRef.current) !== delta) return
+    const next = advanceRun(current, delta)
+    if (next !== current) setTimeline(next)
+    if (delta < 0 && next.index === 0) setPlaybackRate(0)
+  }, [setTimeline, setPlaybackRate])
 
   const handleClickParticle = useCallback((id: number) => {
     setPlaybackRate(0)
@@ -1255,7 +1248,7 @@ export function StudioApp() {
       }
       return next
     })
-  }, [])
+  }, [setPlaybackRate])
 
   const handleClickComposite = useCallback((info: CompositeClusterInfo) => {
     setPlaybackRate(0)
@@ -1281,16 +1274,19 @@ export function StudioApp() {
     }
     setSelectedPairIds(null)
     setSelectedCluster(cur => (cur?.id === info.id ? null : info))
-  }, [])
+  }, [setPlaybackRate])
 
   const handleClickEmptySite = useCallback(
     (coord: LatticeCoord) => {
+      if (!canEdit()) return
       setPlaybackRate(0)
       setSelectedCluster(null)
-      const id = nextIdRef.current++
+      // Large atom presets can already contain IDs above 1000.
+      const id = particles.reduce((next, p) => Math.max(next, p.id + 1), nextIdRef.current)
+      nextIdRef.current = id + 1
       const base = createParticle(id, coord.ix, coord.iy, coord.iz, brushColor)
       const fresh = applyColorDirection(base, brushColor)
-      const existingNeighbors = particlesRef.current.filter(
+      const existingNeighbors = particles.filter(
         p => Math.abs(p.ix - coord.ix) + Math.abs(p.iy - coord.iy) + Math.abs(p.iz - coord.iz) === 1,
       )
       mutateCurrent(prev => {
@@ -1306,8 +1302,8 @@ export function StudioApp() {
         setSelectedId(null)
         setSelectedPairIds([ordered[0].id, ordered[1].id])
         setActiveSlot(ordered[0].id === fresh.id ? 0 : 1)
-      } else if (particlesRef.current.length === 1) {
-        const ordered = orderPairMembers(particlesRef.current[0], fresh)
+      } else if (particles.length === 1) {
+        const ordered = orderPairMembers(particles[0], fresh)
         setSelectedId(null)
         setSelectedPairIds([ordered[0].id, ordered[1].id])
         setActiveSlot(ordered[0].id === fresh.id ? 0 : 1)
@@ -1316,7 +1312,7 @@ export function StudioApp() {
         setSelectedId(id)
       }
     },
-    [mutateCurrent, brushColor],
+    [canEdit, mutateCurrent, brushColor, particles, setPlaybackRate],
   )
 
   const handleClearSelection = useCallback(() => {
@@ -1326,6 +1322,7 @@ export function StudioApp() {
   }, [])
 
   function removeSelected() {
+    if (!canEdit()) return
     if (selectedPair) {
       const ids = new Set([selectedPair[0].id, selectedPair[1].id])
       mutateCurrent(prev => prev.filter(p => !ids.has(p.id)))
@@ -1345,6 +1342,7 @@ export function StudioApp() {
   }
 
   function swapPairOrder() {
+    if (!canEdit()) return
     if (!selectedPair) return
     const [m0, m1] = selectedPair
     mutateCurrent(prev =>
@@ -1397,6 +1395,7 @@ export function StudioApp() {
   }
 
   function selectColorDirection(color: PointColor) {
+    if (!canEdit()) return
     setBrushColor(color)
     if (selectedPair && activePairBoson) {
       const targetId = activePairBoson.id
@@ -1424,92 +1423,84 @@ export function StudioApp() {
     mutateCurrent(prev => prev.map(p => (p.id === targetId ? applyColorDirection(p, color) : p)))
   }
 
-  function togglePlay() {
-    setSelectedId(null)
+  function startRun() {
+    setPeriodicOpen(false)
     setSelectedCluster(null)
-    setPlaybackRate(r => (r === 0 ? 1 : 0))
+    setTimeline(sealRun(timelineRef.current))
+  }
+
+  function togglePlay() {
+    if (rateRef.current !== 0) {
+      setPlaybackRate(0)
+      return
+    }
+    startRun()
+    setPlaybackRate(1)
   }
 
   function rewind() {
-    setSelectedId(null)
+    if (timelineRef.current.index === 0) return
     setSelectedCluster(null)
-    setPlaybackRate(r => (r >= 0 ? -1 : r === -1 ? -2 : r === -2 ? -4 : -1))
+    const rate = rateRef.current
+    setPlaybackRate(rate === -1 ? -2 : rate === -2 ? -4 : -1)
   }
 
   function fastForward() {
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setPlaybackRate(r => (r <= 0 ? 2 : r === 1 ? 2 : r === 2 ? 4 : 1))
+    startRun()
+    const rate = rateRef.current
+    setPlaybackRate(rate === 2 ? 4 : rate === 4 ? 1 : 2)
   }
 
   function step(delta: 1 | -1) {
-    setSelectedId(null)
     setSelectedCluster(null)
     setPlaybackRate(0)
-    advanceTick(delta)
+    setPeriodicOpen(false)
+    setTimeline(advanceRun(timelineRef.current, delta))
   }
 
-  function resetTime() {
-    setSelectedId(null)
-    setSelectedCluster(null)
+  function restoreInitial(editable: boolean) {
+    const current = timelineRef.current
+    if (!current.initial || current.initial !== timeline.initial) return
     setPlaybackRate(0)
-    const tl = timelineRef.current
-    const nextTl: SimTimeline = { ...tl, index: 0 }
-    timelineRef.current = nextTl
-    setTimeline(nextTl)
-    const ps = nextTl.frames[0]?.particles ?? []
-    if (ps.length >= 2) {
-      setSelectedPairIds([ps[0].id, ps[1].id])
-    }
+    setSelectedCluster(null)
+    const next = editable ? newSetup(current) : resetRun(current)
+    setTimeline(next)
+    selectInitialParticles(currentFrame(next).particles)
+  }
+
+  function selectInitialParticles(ps: LatticeParticle[]) {
+    setSelectedPairIds(ps.length === 2 ? [ps[0].id, ps[1].id] : null)
+    setSelectedId(ps.length === 1 ? ps[0].id : null)
+    setActiveSlot(0)
   }
 
   function selectSwapWriteColor(nextColor: WriteTritColor) {
+    if (!canEdit()) return
     setSwapWriteColor(nextColor)
-    setConstructId('mem-swap')
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setSelectedPairIds(null)
-    setPlaybackRate(0)
-    const tl = timelineForConstruct('mem-swap', nextColor)
-    timelineRef.current = tl
-    setTimeline(tl)
+    selectConstruct('mem-swap', nextColor)
   }
 
   function loadNuclide(z: number, neutrons: number, shells: boolean) {
+    if (!canEdit()) return
     const el = PERIODIC_ELEMENT_BY_Z.get(z) ?? PERIODIC_ELEMENT_BY_Z.get(1)!
     const safeN = Math.max(0, Math.min(200, neutrons))
-    setPlaybackRate(0)
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setSelectedPairIds(null)
+    handleClearSelection()
     setActiveZ(el.z)
     setActiveNeutrons(safeN)
     setIncludeShells(shells)
     setConstructId('periodic-nuclide')
-    const tl: SimTimeline = {
-      frames: [{ particles: createNuclideUniverse(el.z, safeN, shells), flashes: [] }],
-      index: 0,
-    }
-    timelineRef.current = tl
-    setTimeline(tl)
+    setTimeline(createSetup(createNuclideUniverse(el.z, safeN, shells)))
   }
 
-  function jumpNuclidePhase(targetIdx: number) {
-    setPlaybackRate(0)
-    setConstructId('periodic-nuclide')
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setSelectedPairIds(null)
-    let cur = createNuclideUniverse(activeZ, activeNeutrons, includeShells)
-    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
-    for (let t = 0; t < targetIdx; t++) {
-      const res = stepLatticeDiscrete(cur)
-      cur = res.next
-      frames.push({ particles: cur, flashes: res.flashes })
-    }
-    const tl: SimTimeline = { frames, index: targetIdx }
-    timelineRef.current = tl
-    setTimeline(tl)
+  // Phase pickers prepare the initial conditions. They never seek inside a run.
+  function chooseInitialPhase(targetIdx: number) {
+    if (!canEdit()) return
+    handleClearSelection()
+    let ps = isPeriodicMode
+      ? createNuclideUniverse(activeZ, activeNeutrons, includeShells)
+      : particlesForConstruct(constructId, swapWriteColor)
+    for (let i = 0; i < targetIdx; i++) ps = stepLatticeDiscrete(ps).next
+    setTimeline(createSetup(ps.map(p => ({ ...p, trail: [] }))))
   }
 
   function handleSelectPeriodicElement(el: PeriodicElement) {
@@ -1520,79 +1511,22 @@ export function StudioApp() {
     loadNuclide(activeZ, activeNeutrons, next)
   }
 
-  function selectConstruct(next: string) {
+  function loadUniverse(name: string, rays: LatticeParticle[]) {
+    if (!canEdit()) return
+    setConstructId('universe-' + name)
     setSelectedCluster(null)
-    setPlaybackRate(0)
+    setTimeline(createSetup(rays))
+    selectInitialParticles(rays)
+  }
+
+  function selectConstruct(next: string, writeColor = swapWriteColor) {
+    if (!canEdit()) return
+    setSelectedCluster(null)
     setConstructId(next)
-    if (next === 'periodic-nuclide') {
-      loadNuclide(activeZ, activeNeutrons, includeShells)
-      return
-    }
-    if (next === 'mem-swap') {
-      const tl = timelineForConstruct('mem-swap', swapWriteColor)
-      timelineRef.current = tl
-      setTimeline(tl)
-      setSelectedId(null)
-      setSelectedPairIds(null)
-      return
-    }
-    if (next === 'proton' || NUCLEUS_CONSTRUCT_IDS.has(next)) {
-      const tl = timelineForConstruct(next, swapWriteColor)
-      timelineRef.current = tl
-      setTimeline(tl)
-      setSelectedId(null)
-      setSelectedPairIds(null)
-      return
-    }
     if (next !== 'empty') setBrushColor(PARTICLE_DEFAULT_COLOR[next] ?? 'red')
-    const tl = timelineForConstruct(next, swapWriteColor)
-    timelineRef.current = tl
-    setTimeline(tl)
-    const ps = tl.frames[0]?.particles ?? []
-    if (ps.length === 2) {
-      setSelectedId(null)
-      setSelectedPairIds([ps[0].id, ps[1].id])
-      setActiveSlot(0)
-    } else {
-      setSelectedPairIds(null)
-      setSelectedId(ps[0]?.id ?? null)
-    }
-  }
-
-  function jumpProtonPhase(targetIdx: number) {
-    setPlaybackRate(0)
-    setConstructId('proton')
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setSelectedPairIds(null)
-    let cur = timelineForConstruct('proton', swapWriteColor).frames[0].particles
-    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
-    for (let t = 0; t < targetIdx; t++) {
-      const res = stepLatticeDiscrete(cur)
-      cur = res.next
-      frames.push({ particles: cur, flashes: res.flashes })
-    }
-    const tl: SimTimeline = { frames, index: targetIdx }
-    timelineRef.current = tl
-    setTimeline(tl)
-  }
-
-  function jumpNucleusPhase(targetId: NucleusConstructId, targetIdx: number) {
-    setPlaybackRate(0)
-    setConstructId(targetId)
-    setSelectedId(null)
-    setSelectedCluster(null)
-    setSelectedPairIds(null)
-    let cur = timelineForConstruct(targetId, swapWriteColor).frames[0].particles
-    const frames: SimSnapshot[] = [{ particles: cur, flashes: [] }]
-    for (let t = 0; t < targetIdx; t++) {
-      const res = stepLatticeDiscrete(cur)
-      cur = res.next
-      frames.push({ particles: cur, flashes: res.flashes })
-    }
-    const tl: SimTimeline = { frames, index: targetIdx }
-    timelineRef.current = tl
-    setTimeline(tl)
+    const ps = particlesForConstruct(next, writeColor)
+    setTimeline(createSetup(ps))
+    selectInitialParticles(ps)
   }
 
   const noopAnchor = useCallback((_a: AnchorPos | null) => {}, [])
@@ -1612,9 +1546,10 @@ export function StudioApp() {
   const pairSlotA = selectedPair ? getParticlePreview(selectedPair[0]) : null
   const pairSlotB = selectedPair ? getParticlePreview(selectedPair[1]) : null
 
-  const rateLabel = playbackRate === 0 ? null : `${playbackRate}×`
+  const playLabel = !locked ? 'Start' : playbackRate !== 0 ? 'Pause' : 'Play'
+  const rateLabel = playbackRate === 0 || playbackRate === 1 ? null : `${playbackRate}×`
 
-  function selectDomainLens(next: DomainLens) {
+  function selectDomainLens(next: (typeof DOMAIN_VIEWS)[number]['id']) {
     setDomainLens(next)
     try {
       window.localStorage.setItem(DOMAIN_LENS_STORAGE_KEY, next)
@@ -1681,7 +1616,7 @@ export function StudioApp() {
         : activePeriodicEl.z === 1 && activeNeutrons === 2
           ? 'Tritium'
           : `${activePeriodicEl.name}-${activeMassNumber}`
-  const tickNow = timeline.index
+  const tickNow = timeline.tick
   const protonPhaseIdx = (() => {
     if (!isProtonMode) return 0
     const owner = particles.find(p => p.hadronLabel)
@@ -1746,16 +1681,9 @@ export function StudioApp() {
 
   const inspectorControls = (onClose: () => void, isMobile: boolean) => (
     <>
-      {/* Domain Lens switcher (σ Physics | ℙ Math | λ Compute) + close */}
       <div className="flex items-center gap-1.5">
         <div role="group" aria-label="Domain view" className="flex flex-1 items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
-          {(
-            [
-              { id: 'physics', glyph: 'σ', title: 'Physics' },
-              { id: 'math', glyph: 'ℙ', title: 'Math' },
-              { id: 'compute', glyph: '𝒰', title: 'Universal Compute' },
-            ] as const
-          ).map(tab => (
+          {DOMAIN_VIEWS.map(tab => (
             <Button
               key={tab.id}
               type="button"
@@ -1785,7 +1713,7 @@ export function StudioApp() {
         </Button>
       </div>
 
-      {/* Pattern switcher (symbols only): m | r | ℋ <-> ζ | ℝ | ℱ <-> μ | λ | ⇄ | 𝒫 */}
+      {/* Pattern switcher */}
       <div role="group" aria-label="Pattern" className="flex w-full items-center gap-0.5 rounded-full bg-muted/60 p-0.5">
         <Button
           type="button"
@@ -1794,6 +1722,7 @@ export function StudioApp() {
           aria-label={patternLabels.bound.name}
           aria-pressed={constructId === 'static-pair'}
           title={patternLabels.bound.name}
+          disabled={locked}
           onClick={() => selectConstruct('static-pair')}
           className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
             constructId === 'static-pair' ? 'shadow-xs' : 'text-muted-foreground'
@@ -1808,6 +1737,7 @@ export function StudioApp() {
           aria-label={patternLabels.free.name}
           aria-pressed={constructId === 'gluon'}
           title={patternLabels.free.name}
+          disabled={locked}
           onClick={() => selectConstruct('gluon')}
           className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
             constructId === 'gluon' ? 'shadow-xs' : 'text-muted-foreground'
@@ -1823,6 +1753,7 @@ export function StudioApp() {
             aria-label="Memory Read / Write / Swap"
             aria-pressed={constructId === 'mem-swap'}
             title="Memory Read / Write / Swap (XCHG)"
+            disabled={locked}
             onClick={() => selectConstruct('mem-swap')}
             className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
               constructId === 'mem-swap' ? 'shadow-xs' : 'text-muted-foreground'
@@ -1838,6 +1769,7 @@ export function StudioApp() {
           aria-label={patternLabels.hadron.name}
           aria-pressed={constructId === 'proton'}
           title={patternLabels.hadron.name}
+          disabled={locked}
           onClick={() => selectConstruct('proton')}
           className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
             constructId === 'proton' ? 'shadow-xs' : 'text-muted-foreground'
@@ -1852,6 +1784,7 @@ export function StudioApp() {
           aria-label={patternLabels.nucleus.name}
           aria-pressed={isNucleusMode}
           title={patternLabels.nucleus.name}
+          disabled={locked}
           onClick={() => loadNuclide(activeZ, activeNeutrons, includeShells)}
           className={`h-7 flex-1 rounded-full text-sm font-semibold [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:text-xs ${
             isNucleusMode ? 'shadow-xs' : 'text-muted-foreground'
@@ -1859,6 +1792,27 @@ export function StudioApp() {
         >
           {domainLens === 'physics' ? activeNuclideSym : patternLabels.nucleus.sym}
         </Button>
+      </div>
+
+      <div className="flex items-center gap-1.5">
+        <Button
+          type="button"
+          aria-label="Mixed Prime"
+          variant="outline"
+          size="sm"
+          disabled={locked}
+          onClick={() => loadUniverse('approach', parseUniverse(MIXED_PRIME_SOURCE))}
+          className="flex-1 gap-1.5 rounded-full text-xs"
+        >
+          <span className="font-semibold [font-family:STIXGeneral,ui-serif,serif]">ℙ₁¹</span>
+          Mixed Prime
+        </Button>
+        <UniverseDialog
+          locked={locked}
+          name={constructId.startsWith('universe-') ? constructId.slice(9) : 'setup'}
+          initial={timeline.initial?.particles ?? particles}
+          onLoad={loadUniverse}
+        />
       </div>
 
       {/* Periodic Table + Core/Atom + Isotope stepper */}
@@ -1875,6 +1829,7 @@ export function StudioApp() {
               type="button"
               variant="secondary"
               size="xs"
+              disabled={locked}
               onClick={() => setPeriodicOpen(true)}
               className="h-6 shrink-0 gap-1 rounded-full px-2 text-[11px] font-medium shadow-xs"
             >
@@ -1895,7 +1850,7 @@ export function StudioApp() {
                 size="icon-xs"
                 aria-label="Remove neutron"
                 title="Remove neutron (-n)"
-                disabled={activeNeutrons <= 0}
+                disabled={locked || activeNeutrons <= 0}
                 onClick={() => loadNuclide(activeZ, activeNeutrons - 1, includeShells)}
                 className="size-5 rounded-full"
               >
@@ -1908,6 +1863,7 @@ export function StudioApp() {
                 size="icon-xs"
                 aria-label="Add neutron"
                 title="Add neutron (+n)"
+                disabled={locked}
                 onClick={() => loadNuclide(activeZ, activeNeutrons + 1, includeShells)}
                 className="size-5 rounded-full"
               >
@@ -1921,6 +1877,7 @@ export function StudioApp() {
               type="button"
               variant={!includeShells ? 'secondary' : 'ghost'}
               size="xs"
+              disabled={locked}
               onClick={() => handleToggleShells(false)}
               className={`h-6 flex-1 rounded-full text-[11px] font-medium ${!includeShells ? 'shadow-xs text-foreground' : 'text-muted-foreground'}`}
             >
@@ -1930,6 +1887,7 @@ export function StudioApp() {
               type="button"
               variant={includeShells ? 'secondary' : 'ghost'}
               size="xs"
+              disabled={locked}
               onClick={() => handleToggleShells(true)}
               className={`h-6 flex-1 rounded-full text-[11px] font-medium ${includeShells ? 'shadow-xs text-foreground' : 'text-muted-foreground'}`}
             >
@@ -1950,7 +1908,8 @@ export function StudioApp() {
                   aria-label={stop.label}
                   aria-pressed={active}
                   title={stop.label}
-                  onClick={() => jumpNuclidePhase(idx)}
+                  disabled={locked}
+                  onClick={() => chooseInitialPhase(idx)}
                   className={`h-6 flex-1 rounded-full px-1 text-[10px] font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
                     active ? 'shadow-xs text-foreground' : 'text-muted-foreground'
                   }`}
@@ -1963,7 +1922,7 @@ export function StudioApp() {
         </div>
       )}
 
-      {/* Live Hadron / Proton 4-tick cycle panel: p -> β -> n -> β⁺ (translated across σ, ℙ, 𝒰) */}
+      {/* Live Hadron / Proton 4-tick cycle panel: p -> β -> n -> β⁺ */}
       {isProtonMode && (
         <div className="flex flex-col gap-2 rounded-2xl border border-border/60 bg-muted/35 p-2.5">
           <div className="flex items-center justify-between text-xs">
@@ -1994,7 +1953,8 @@ export function StudioApp() {
                   aria-label={stopName}
                   aria-pressed={active}
                   title={stopName}
-                  onClick={() => jumpProtonPhase(stop.phaseOffset)}
+                  disabled={locked}
+                  onClick={() => chooseInitialPhase(stop.phaseOffset)}
                   className={`h-6 flex-1 rounded-full text-xs font-semibold [font-family:STIXGeneral,ui-serif,serif] ${
                     active ? 'shadow-xs text-foreground' : 'text-muted-foreground'
                   }`}
@@ -2027,6 +1987,7 @@ export function StudioApp() {
                 active={swapWriteColor === col}
                 ariaLabel={`Write ${col}`}
                 title={col === 'blue' ? 'Read (Blue -> Blue)' : `Write ${col} (swap with Blue)`}
+                disabled={locked}
                 onClick={() => selectSwapWriteColor(col)}
               />
             ))}
@@ -2069,9 +2030,12 @@ export function StudioApp() {
                 </span>
               )}
             </div>
-            <span className="text-[11px] text-muted-foreground [font-family:STIXGeneral,ui-serif,serif]">
-              {translateSymbol(fermionPreview.a.curSymbol, domainLens)} + {translateSymbol(fermionPreview.b.curSymbol, domainLens)}
-            </span>
+            <div className="flex items-baseline gap-2 text-muted-foreground">
+              <span className="text-[11px] [font-family:STIXGeneral,ui-serif,serif]">
+                {translateSymbol(fermionPreview.a.curSymbol, domainLens)} + {translateSymbol(fermionPreview.b.curSymbol, domainLens)}
+              </span>
+              <span className="font-mono text-[10px]">d = {selectedPairDist}</span>
+            </div>
           </div>
         ) : selectedPair && pairSlotA && pairSlotB ? (
           <div className="flex min-w-0 flex-col">
@@ -2125,9 +2089,11 @@ export function StudioApp() {
         ) : (
           <div className="flex min-w-0 flex-col">
             <span className="font-semibold text-foreground">
-              {translateName(previewState.curSymbol, previewState.curName, domainLens)}
+              {locked ? 'Inspect' : translateName(previewState.curSymbol, previewState.curName, domainLens)}
             </span>
-            <span className="text-[10px] text-muted-foreground">Tap any lattice dot</span>
+            <span className="text-[10px] text-muted-foreground">
+              {locked ? 'Select a particle' : 'Tap any lattice dot'}
+            </span>
           </div>
         )}
 
@@ -2138,6 +2104,7 @@ export function StudioApp() {
               variant="ghost"
               size="icon-xs"
               aria-label="Remove selected"
+              disabled={locked}
               onClick={removeSelected}
               className="size-7 rounded-full text-muted-foreground hover:text-destructive md:size-6"
             >
@@ -2149,6 +2116,7 @@ export function StudioApp() {
               type="button"
               variant="ghost"
               size="xs"
+              disabled={locked}
               onClick={() => selectConstruct('empty')}
               className="h-7 rounded-full px-2 text-xs text-muted-foreground hover:text-foreground md:h-6 md:px-1.5 md:text-[11px]"
             >
@@ -2161,6 +2129,7 @@ export function StudioApp() {
               size="xs"
               aria-label={patternLabels.bound.name}
               title={patternLabels.bound.name}
+              disabled={locked}
               onClick={() => selectConstruct('static-pair')}
               className={`h-7 rounded-full px-2 text-sm font-semibold text-muted-foreground hover:text-foreground [font-family:STIXGeneral,ui-serif,serif] md:h-6 md:px-1.5 md:text-xs ${patternLabels.bound.italic ? 'italic' : ''}`}
             >
@@ -2169,6 +2138,12 @@ export function StudioApp() {
           )}
         </div>
       </div>
+
+      {selectedPair && (
+        <div aria-label="Particle positions" className="flex justify-evenly gap-2 font-mono text-[11px] text-muted-foreground">
+          {selectedPair.map(p => <span key={p.id}>({p.ix}, {p.iy}, {p.iz})</span>)}
+        </div>
+      )}
 
       {/* When inspecting an interaction pair: pick which boson to tune or swap order */}
       {selectedPair && pairSlotA && pairSlotB && (
@@ -2188,6 +2163,7 @@ export function StudioApp() {
             size="icon-xs"
             aria-label="Swap order"
             title="Swap order"
+            disabled={locked}
             onClick={swapPairOrder}
             className="size-7 rounded-full text-muted-foreground hover:text-foreground"
           >
@@ -2205,28 +2181,36 @@ export function StudioApp() {
         </div>
       )}
 
-      {/* 1. Evolution Picker + 2. Allowed Color Picker (with domain symbols) */}
-      <EvolutionAndColorControls
-        activeColor={activePadColor}
-        activeSymbol={previewState.curSymbol}
-        domainLens={domainLens}
-        onSelectEvolution={selectEvolutionGroup}
-        onSelectColor={selectColorDirection}
-      />
+      {(!locked || selected || selectedPair) && (
+        <>
+          <EvolutionAndColorControls
+            disabled={locked}
+            activeColor={activePadColor}
+            activeSymbol={previewState.curSymbol}
+            domainLens={domainLens}
+            onSelectEvolution={selectEvolutionGroup}
+            onSelectColor={selectColorDirection}
+          />
 
-      <div className="h-px bg-border/70" />
+          <div className="h-px bg-border/70" />
 
-      {/* 3. CAD 3D Preview: Single or Pair Interaction */}
-      {fermionPreview ? (
-        <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} domainLens={domainLens} />
-      ) : (
-        <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} domainLens={domainLens} />
+          {particles.length > (fermionPreview ? 2 : 1) && (
+            <span className="text-center text-[11px] text-muted-foreground">
+              {fermionPreview ? 'Pair in isolation' : 'Particle in isolation'}
+            </span>
+          )}
+          {fermionPreview ? (
+            <CadFermionPreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={fermionPreview} activeSlot={activeSlot} domainLens={domainLens} />
+          ) : (
+            <CadParticlePreview yaw={camAngles.yaw} pitch={camAngles.pitch} preview={previewState} domainLens={domainLens} />
+          )}
+        </>
       )}
     </>
   )
 
   return (
-    <div id="studio" data-view="sandbox" className="relative flex min-h-0 flex-1 overflow-hidden">
+    <div id="studio" data-view="sandbox" data-locked={locked} data-tick={tickNow} className="relative flex min-h-0 flex-1 overflow-hidden">
       <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden select-none">
         <PointSandbox
           particles={particles}
@@ -2240,7 +2224,7 @@ export function StudioApp() {
           onAdvanceTick={advanceTick}
           onClickParticle={handleClickParticle}
           onClickComposite={handleClickComposite}
-          onClickEmptySite={handleClickEmptySite}
+          onClickEmptySite={locked ? undefined : handleClickEmptySite}
           onClearSelection={handleClearSelection}
           onUpdateAnchor={noopAnchor}
           onCameraAngles={handleCameraAngles}
@@ -2277,7 +2261,9 @@ export function StudioApp() {
               >
                 {mobileTriggerGlyph}
               </span>
-              <span className="max-w-28 truncate">{mobileTriggerLabel}</span>
+              <span className="max-w-32 truncate">
+                {selectedPair && !fermionPreview ? `d = ${selectedPairDist}` : locked && !selected && !selectedPair ? 'Inspect' : mobileTriggerLabel}
+              </span>
               <ChevronUp className="size-3.5 text-muted-foreground" />
             </button>
           </div>
@@ -2288,76 +2274,100 @@ export function StudioApp() {
           aria-label="Playback controls"
           onPointerDown={e => e.stopPropagation()}
           onMouseDown={e => e.preventDefault()}
-          className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border bg-popover/90 px-2 py-1 text-popover-foreground shadow-sm backdrop-blur-md"
+          className="pointer-events-auto absolute bottom-[max(1rem,env(safe-area-inset-bottom))] left-1/2 z-40 flex min-w-64 -translate-x-1/2 flex-col items-center gap-1 rounded-3xl border bg-popover/95 p-2 text-popover-foreground shadow-sm backdrop-blur-md"
         >
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Reset time"
-            onClick={resetTime}
-            className="size-8 rounded-full text-muted-foreground hover:text-foreground"
-          >
-            <RotateCcw className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant={playbackRate < 0 ? 'secondary' : 'ghost'}
-            size="icon-xs"
-            aria-label="Rewind"
-            aria-pressed={playbackRate < 0}
-            onClick={rewind}
-            className="size-8 rounded-full"
-          >
-            <Rewind className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Step back"
-            onClick={() => step(-1)}
-            className="size-8 rounded-full"
-          >
-            <SkipBack className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant={playbackRate !== 0 ? 'default' : 'secondary'}
-            size="icon"
-            aria-label={playbackRate !== 0 ? 'Pause' : 'Play'}
-            aria-pressed={playbackRate !== 0}
-            onClick={togglePlay}
-            className="size-9 rounded-full"
-          >
-            {playbackRate !== 0 ? <Pause className="size-4" /> : <Play className="size-4 translate-x-[0.5px]" />}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Step forward"
-            onClick={() => step(1)}
-            className="size-8 rounded-full"
-          >
-            <SkipForward className="size-3.5" />
-          </Button>
-          <Button
-            type="button"
-            variant={playbackRate > 1 ? 'secondary' : 'ghost'}
-            size="icon-xs"
-            aria-label="Fast forward"
-            aria-pressed={playbackRate > 1}
-            onClick={fastForward}
-            className="size-8 rounded-full"
-          >
-            <FastForward className="size-3.5" />
-          </Button>
-          {rateLabel && (
-            <span className="px-1.5 font-mono text-[11px] font-medium text-muted-foreground tabular-nums">
-              {rateLabel}
+          <div className="flex h-6 w-full items-center gap-2 px-2 text-[11px] font-medium">
+            <span className="flex items-center gap-1">
+              {locked ? <LockKeyhole className="size-3" /> : <LockKeyholeOpen className="size-3" />}
+              {locked ? 'Locked' : 'Setup'}
             </span>
-          )}
+            <span className="font-mono text-muted-foreground tabular-nums">Tick {tickNow}</span>
+            {!locked && <span className="ml-auto text-muted-foreground">Start locks edits</span>}
+            {rateLabel && <span className="font-mono text-muted-foreground">{rateLabel}</span>}
+            {locked && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="xs"
+                title="Return to your initial particles and edit them"
+                onClick={() => restoreInitial(true)}
+                className="ml-auto rounded-full text-[11px]"
+              >
+                New setup
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Reset time"
+              title="Return to tick zero"
+              disabled={!locked}
+              onClick={() => restoreInitial(false)}
+              className="size-8 rounded-full text-muted-foreground hover:text-foreground"
+            >
+              <RotateCcw className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant={playbackRate < 0 ? 'secondary' : 'ghost'}
+              size="icon-xs"
+              aria-label="Rewind"
+              aria-pressed={playbackRate < 0}
+              disabled={timeline.index === 0}
+              onClick={rewind}
+              className="size-8 rounded-full"
+            >
+              <Rewind className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Step back"
+              disabled={timeline.index === 0}
+              onClick={() => step(-1)}
+              className="size-8 rounded-full"
+            >
+              <SkipBack className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant="default"
+              size="icon"
+              aria-label={playLabel}
+              title={locked ? playLabel : 'Lock the initial setup and run'}
+              aria-pressed={playbackRate !== 0}
+              onClick={togglePlay}
+              className="h-9 w-20 gap-1.5 rounded-full text-xs"
+            >
+              {playbackRate !== 0 ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+              {playLabel}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Step forward"
+              onClick={() => step(1)}
+              className="size-8 rounded-full"
+            >
+              <SkipForward className="size-3.5" />
+            </Button>
+            <Button
+              type="button"
+              variant={playbackRate > 1 ? 'secondary' : 'ghost'}
+              size="icon-xs"
+              aria-label="Fast forward"
+              aria-pressed={playbackRate > 1}
+              onClick={fastForward}
+              className="size-8 rounded-full"
+            >
+              <FastForward className="size-3.5" />
+            </Button>
+          </div>
         </div>
       </div>
 
@@ -2370,19 +2380,19 @@ export function StudioApp() {
 
       {/* Mobile Bottom Drawer */}
       {mobileDrawerOpen && (
-        <div className="fixed inset-0 z-30 flex flex-col justify-end md:hidden">
+        <div className="fixed inset-0 z-30 flex flex-col justify-end pb-[calc(6rem+max(1rem,env(safe-area-inset-bottom)))] md:hidden">
           <button
             type="button"
             aria-label="Dismiss drawer"
             onClick={() => setMobileDrawerOpen(false)}
-            className="flex-1 bg-black/25 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-black/25 backdrop-blur-[1px]"
           />
           <div
             role="dialog"
             aria-label="Particle controls"
             onPointerDown={e => e.stopPropagation()}
             style={{ transform: drawerDragY > 0 ? `translateY(${drawerDragY}px)` : undefined }}
-            className="flex max-h-[82dvh] flex-col gap-3 overflow-y-auto rounded-t-3xl border-t bg-popover/98 px-4 pt-2 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-popover-foreground shadow-2xl backdrop-blur-xl transition-transform"
+            className="relative mx-2 flex max-h-[75dvh] flex-col gap-3 overflow-y-auto rounded-3xl border bg-popover/98 px-4 pt-2 pb-4 text-popover-foreground shadow-2xl backdrop-blur-xl transition-transform"
           >
             {/* Swipe-down drag handle */}
             <div
@@ -2400,7 +2410,7 @@ export function StudioApp() {
       )}
 
       <PeriodicTableModal
-        open={periodicOpen}
+        open={!locked && periodicOpen}
         activeZ={activeZ}
         includeShells={includeShells}
         onToggleShells={handleToggleShells}

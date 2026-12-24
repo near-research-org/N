@@ -8,7 +8,7 @@ import {
   type LatticeAxis,
   type LatticeParticle,
   type PointColor,
-} from '@/components/PointSandbox'
+} from '@/lib/lattice'
 
 const QUBIT_SYMBOLS = ['1', '↓', '0', '↑'] as const
 

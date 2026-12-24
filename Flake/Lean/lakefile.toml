@@ -6,13 +6,13 @@ lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
-  "Verifier", "N.Parser", "Math.FTN",
+  "Verifier", "World", "N.Parser", "Math.FTN",
   "ComputerScience.UTM", "ComputerScience.Compiler",
   "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
   "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
   "ComputerScience.DataStructures.Audio.PCM", "ComputerScience.DataStructures.Audio.WAV", "ComputerScience.DataStructures.Audio.FLAC",
   "ComputerScience.Hosts.MacMini", "ComputerScience.Hosts.Browser",
-  "Physics.ToE", "Physics.Fermions", "Physics.Hadrons",
+  "Physics.ToE", "Physics.Fermions", "Physics.Hadrons", "Physics.Encounter", "EncounterTest", "WorldInvariant",
   "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
   "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction",
   "Intelligence.RSI", "Intelligence.Audio"
@@ -48,6 +48,16 @@ roots = ["Verifier"]
 leanOptions = { linter.defProp = false }
 
 [[lean_lib]]
+name = "World"
+srcDir = "N"
+roots = ["World"]
+
+[[lean_lib]]
+name = "EncounterTest"
+srcDir = "Flake/Lean"
+roots = ["EncounterTest", "WorldInvariant"]
+
+[[lean_lib]]
 name = "Sugarizer"
 srcDir = "N"
 roots = ["Sugarizer"]
@@ -73,7 +83,7 @@ leanOptions = { linter.extra.dupNamespace = false }
 [[lean_lib]]
 name = "Physics"
 srcDir = "."
-roots = ["Physics.ToE", "Physics.Fermions", "Physics.Hadrons"]
+roots = ["Physics.ToE", "Physics.Fermions", "Physics.Hadrons", "Physics.Encounter"]
 
 [[lean_lib]]
 name = "Economics"
@@ -105,7 +115,7 @@ root = "Runtime"
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "axiomAudit/«axiom-audit»"]
+needs = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "EncounterTest", "axiomAudit/«axiom-audit»"]
 
 [[lean_exe]]
 name = "nLint"

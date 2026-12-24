@@ -8,7 +8,7 @@ import {
   type LatticeAxis,
   type LatticeParticle,
   type PointColor,
-} from '@/components/PointSandbox'
+} from '@/lib/lattice'
 
 const SPIN_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
 const GEN_SYMBOLS: Record<1 | 2 | 3, readonly string[]> = {

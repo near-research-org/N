@@ -1,4 +1,4 @@
-import { colorToPol, velFromAxisEvolution, type LatticeParticle, type PointColor } from '@/components/PointSandbox'
+import { colorToPol, velFromAxisEvolution, type LatticeParticle, type PointColor } from '@/lib/lattice'
 
 const SPIN_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const
 const GEN1_SYMBOLS = ['u', 'e', 'd', 'ν'] as const

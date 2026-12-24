@@ -6,7 +6,7 @@ import {
   type LatticeParticle,
   type PointColor,
   type Vec3T,
-} from '@/components/PointSandbox'
+} from '@/lib/lattice'
 import { nuclideSymbol, PERIODIC_ELEMENT_BY_Z, toSuperscript } from '@/lib/periodic-table'
 
 const SPIN_SYMBOLS = ['g', 'γ', 'W', 'Z'] as const

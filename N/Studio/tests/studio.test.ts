@@ -16,7 +16,7 @@ import type { FileDocument, FileEntry, FormatResponse, HealthResponse, VerifyRes
 const studio = resolve(import.meta.dirname, '..')
 const root = resolve(studio, '../..')
 const hello = 'Experimental/Hello.lean'
-const kernel = 'N/Primes.lean'
+const kernel = 'Math/FTN.lean'
 function domainFiles() {
   const paths = [kernel]
   for (const folder of ['ComputerScience', 'Experimental', 'Langlands', 'StandardModel']) {
@@ -389,17 +389,21 @@ test('gauge offsets reserve the full orbit and keep each visible separator conse
 test('nested companion triples retain the exact selected source order through rotation', () => {
   const compact = (text: string) => text.trim().replace(/\s+/g, ' ')
   for (const file of ['Fermions', 'Hadrons']) {
-    const { body } = splitPreamble(read('StandardModel/' + file + '.lean'))
+    const { body } = splitPreamble(read('Physics/' + file + '.lean'))
     const { blocks } = parseSource(body)
     for (const mode of ['forward', 'backward'] as const) {
       const selected = blocks.slice(0, -1).filter((_, i) => i % 2 === (mode === 'forward' ? 0 : 1))
       for (const delta of [0, 1, -1]) {
         const source = selected.reduce((code, b) => rotateLoop(code, b.line, delta), body)
         const lines = source.split('\n')
-        const { html, sourceLines } = parseSource(source, mode)
-        const groups = html.replace(/<[^>]+>/g, '').split('\u200b').filter(Boolean).map(compact)
-        assert.deepEqual(groups, selected.map(b => compact(lines.slice(b.line - 1, b.line + 3).join(' '))))
-        assert.deepEqual(selected.map((_, i) => sourceLines[i * 5]), selected.map(b => b.line))
+        // Each gauge displays one of the three generations in each group.
+        for (const gauge of [0, 1, 2] as const) {
+          const visible = selected.filter((_, i) => i % 3 === gauge)
+          const { html, sourceLines } = parseSource(source, mode, {}, gauge)
+          const groups = html.replace(/<[^>]+>/g, '').split('\u200b').filter(Boolean).map(compact)
+          assert.deepEqual(groups, visible.map(b => compact(lines.slice(b.line - 1, b.line + 3).join(' '))))
+          assert.deepEqual(visible.map((_, i) => sourceLines[i * 5]), visible.map(b => b.line))
+        }
       }
     }
   }
@@ -534,6 +538,21 @@ async function assertViewer(path: string) {
   assert.match(frozen, /─/)
   assert.match(frozen, /∅/)
 }
+
+test('sandbox opens in Physics and offers only Physics and Math', async () => {
+  const response = await fetch(url + '/')
+  assert.equal(response.status, 200)
+  const html = await response.text()
+  assert.match(html, /data-view="sandbox" data-locked="false" data-tick="0"/)
+  assert.match(html, /aria-label="Start"/)
+  assert.match(html, /aria-label="Mixed Prime"/)
+  assert.match(html, />\s*Syntax</)
+  const views = html.match(/aria-label="Domain view"[^>]*>(.*?)<\/div>/s)?.[1]
+  assert.ok(views)
+  assert.deepEqual(Array.from(views.matchAll(/aria-label="([^"]+)"/g), m => m[1]), ['Physics', 'Math'])
+  assert.match(views, /aria-label="Physics"[^>]*aria-pressed="true"[^>]*>σ</)
+  assert.match(views, /aria-label="Math"[^>]*aria-pressed="false"[^>]*>ℙ</)
+})
 
 test('read-only SSR keeps navigation, gauge, time and source without editing controls', async () => {
   await assertViewer(kernel)
