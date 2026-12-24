@@ -1,6 +1,9 @@
 { lib, fetchurl, jq, runCommand, dockerTools, writeText, writeShellScriptBin, linux, lean, prepareLake, revision }:
 
 let
+  architecture = linux.stdenv.hostPlatform.go.GOARCH;
+  loader = if architecture == "arm64" then "lib/ld-linux-aarch64.so.1"
+           else "lib64/ld-linux-x86-64.so.2";
   # Mathlib's cache client downloads and extracts release artifacts.
   tools = with linux; [ bashInteractive coreutils gitMinimal gnused gnugrep which bubblewrap curl gnutar gzip ];
 
@@ -47,7 +50,10 @@ let
       install -m 644 "$file" "$src/$file"
     done
     chmod 755 "$src"
-    docker image load --input ${image}
+    # Cloud runners can keep the built archive outside the builder's Nix store.
+    if ! docker image inspect "${imageRef}" >/dev/null 2>&1; then
+      docker image load --input "''${N_LEAN_ARCHIVE:-${image}}"
+    fi
   '';
   entrypoint = writeText "start-n.sh" ''
     set -euo pipefail
@@ -61,12 +67,15 @@ let
 
   image = dockerTools.buildLayeredImage {
     name = "n-lean";
-    architecture = "arm64";
-    # The upstream Lean binaries expect the standard ARM Linux loader.
+    inherit architecture;
+    # VFS copies the entire parent filesystem for each layer. Keep the
+    # Nix store in one layer and the loader symlinks in the other.
+    maxLayers = 2;
+    # The upstream Lean binaries expect the standard Linux loader.
     extraCommands = ''
-      mkdir -p bin lib tmp home root run/user var
+      mkdir -p bin lib lib64 tmp home root run/user var
       chmod 1777 tmp
-      ln -s ${linux.glibc}/lib/ld-linux-aarch64.so.1 lib/ld-linux-aarch64.so.1
+      ln -s ${linux.glibc}/lib/${baseNameOf loader} ${loader}
       ln -s ${linux.bashInteractive}/bin/bash bin/sh
     '';
     config = {
@@ -88,7 +97,7 @@ in
     ${loadImage}
     terminal=()
     if [[ -t 0 && -t 1 ]]; then terminal=(-it); fi
-    docker run --rm --platform linux/arm64 --network none "''${terminal[@]}" \
+    docker run --rm --platform linux/${architecture} --network none "''${terminal[@]}" \
       --mount "type=bind,src=$src,dst=/sources,readonly" \
       ${imageRef} "$@"
   '';
@@ -97,7 +106,7 @@ in
   # Only this offline verifier gets the exception. It has no workspace mounts.
   verify = writeShellScriptBin "n-verify" ''
     ${loadImage}
-    docker run --rm --platform linux/arm64 --network none \
+    docker run --rm --platform linux/${architecture} --network none \
       --mount "type=bind,src=$src,dst=/sources,readonly" \
       --read-only --tmpfs /tmp:rw,exec,nosuid,nodev --cap-drop ALL \
       --security-opt no-new-privileges --security-opt systempaths=unconfined \
