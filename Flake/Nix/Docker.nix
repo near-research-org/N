@@ -36,15 +36,15 @@ let
   imageRef = "${image.imageName}:${image.imageTag}";
   loadImage = ''
     set -euo pipefail
-    # The repository lives outside the flake's source tree. Stage only Lean
-    # sources at launch so pure image builds never depend on a parent path.
+    # Stage Lean sources at launch. The linter also reads the original
+    # Lake configuration at its repository-relative path.
     if [[ -f Lean/lakefile.toml ]]; then cd ..; fi
     test -f Flake/Lean/lakefile.toml
     umask 022
     src="$(mktemp -d)"
     trap 'rm -rf "$src"' EXIT
     find . -type d \( -name '.?*' -o -path ./N/Studio -o -path ./MillenniumProblems -o -path ./Flake/Git \) -prune -o \
-      -type f -name '*.lean' -print0 |
+      -type f \( -name '*.lean' -o -path ./Flake/Lean/lakefile.toml \) -print0 |
     while IFS= read -r -d "" file; do
       mkdir -p "$src/$(dirname "$file")"
       install -m 644 "$file" "$src/$file"
