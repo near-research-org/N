@@ -9,6 +9,16 @@ export interface Camera {
 
 export type Point = { x: number; y: number }
 
+export function symbolStyle(hex: string) {
+  const rgb = Number.parseInt(hex.slice(1), 16)
+  const r = rgb >> 16, g = (rgb >> 8) & 255, b = rgb & 255
+  // Use the original viewer's luma weights, with a lower cutoff for cyan.
+  const luma = .299 * r + .587 * g + .114 * b
+  return luma > 150
+    ? { fill: 'rgba(15,23,42,.92)' }
+    : { fill: 'rgba(255,255,255,.96)', textShadow: '0 0 .065em rgba(0,0,0,.45)' }
+}
+
 export function projectedOrigin(size: { width: number; height: number }, focus: Point | null): Point {
   return { x: size.width / 2 - (focus?.x ?? 0), y: size.height / 2 - (focus?.y ?? 0) }
 }

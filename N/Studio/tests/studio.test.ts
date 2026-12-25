@@ -520,7 +520,12 @@ test('Studio opens a single solid ball on the lattice at the root and former vie
     assert.match(scene, /aria-label="Follow particle" aria-pressed="false"/)
     assert.deepEqual([...scene.matchAll(/data-cue="([^"]+)"[^>]+fill="([^"]+)"/g)].map(m => [m[1], m[2]]),
       [['+X', '#eb3d3d'], ['+Z', '#337af5'], ['−X', '#1fccdf'], ['−Z', '#f0c729']])
-    assert.match(scene, /<g data-spot="τ"><circle [^>]+><\/circle><text [^>]*text-anchor="middle"[^>]*>τ<\/text>/)
+    const symbol = scene.match(/<text [^>]*>τ<\/text>/)?.[0]
+    assert.ok(symbol)
+    assert.match(symbol, /text-anchor="middle"/)
+    assert.match(symbol, /text-shadow:/)
+    assert.doesNotMatch(symbol, /stroke[=:]|paint-order/)
+    assert.doesNotMatch(scene, /data-spot=|<circle r="\.465"/)
     assert.doesNotMatch(scene, /data-heading=|data-turn-to=|data-orbit=/)
     assert.deepEqual([...scene.matchAll(/data-site="([^"]+)"/g)].map(m => m[1]),
       ['0,0,0', '1,0,0', '1,0,1', '0,0,1'])

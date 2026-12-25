@@ -1,18 +1,15 @@
 import { useId } from 'react'
-import type { ballView } from '@/lib/ring-view'
+import { symbolStyle, type ballView } from '@/lib/ring-view'
 
 const ivory = '#fffaf0'
-const ink = '#131722'
 
-// The label faces the viewer. Only the four plane cues orbit with the axes.
-function NumberSpot({ symbol }: { symbol: string }) {
-  const size = Array.from(symbol).length === 1 ? 84 : 68
+// Paint the glyph above the shading in the ball's front-facing coordinates.
+function PhaseSymbol({ symbol, color }: { symbol: string; color: string }) {
+  const size = Array.from(symbol).length === 1 ? 92 : 72
   return (
-    <g data-spot={symbol}>
-      <circle r=".465" fill={ivory} stroke={ink} strokeWidth=".026" />
-      <text transform="scale(.01)" className="draft-symbol" fill={ink} textAnchor="middle"
-        y={size * .22} fontSize={size}>{symbol}</text>
-    </g>
+    <text transform="scale(.01)" textAnchor="middle" style={symbolStyle(color)}
+      fontFamily="STIXGeneral, 'Times New Roman', serif" fontWeight="600"
+      y={size * .23} fontSize={size}>{symbol}</text>
   )
 }
 
@@ -43,7 +40,6 @@ export function BilliardBall({ color, radius, symbol, view }: {
         </radialGradient>
       </defs>
       <circle r="1" fill={color} />
-      {symbol && <NumberSpot symbol={symbol} />}
       <circle r="1" fill={`url(#${id}-shade)`} stroke="#1a1825" strokeOpacity=".16" strokeWidth=".012" />
       <circle r="1" fill={`url(#${id}-rim)`} />
       <g transform="translate(-.44 -.56) rotate(-36)">
@@ -56,6 +52,7 @@ export function BilliardBall({ color, radius, symbol, view }: {
         <circle key={cue.label} data-cue={cue.label} cx={cue.x} cy={cue.y}
           r=".078" fill={cue.color} stroke={ivory} strokeOpacity=".85" strokeWidth=".022" />
       ))}
+      {symbol && <PhaseSymbol symbol={symbol} color={color} />}
     </g>
   )
 }

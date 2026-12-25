@@ -1,6 +1,6 @@
 # N Studio
 
-Studio displays the model’s particle on the lattice. The ball’s fill shows the direction of its next one-unit step. Its number spot shows the symbol for the current state in the draft.
+Studio displays the model’s particle on the lattice. The ball’s fill shows the direction of its next one-unit step. The symbol on its surface identifies the current phase in the draft.
 
 ## View the draft
 

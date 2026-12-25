@@ -1,11 +1,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { axisLabel, colorForDirection, frameAt, rimDirections, RINGS, type Vec3 } from '../src/lib/ring-clock.ts'
-import { ballView, faceOn, home, projection } from '../src/lib/ring-view.ts'
+import { ballView, faceOn, home, projection, symbolStyle } from '../src/lib/ring-view.ts'
 import { opposite, sphereCap, type Axis } from '../src/lib/sphere-cap.ts'
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} ≠ ${b}`)
 const dot = (a: Axis, b: Axis) => a.x * b.x + a.y * b.y + a.z * b.z
+
+test('the symbol uses shadowed white on red and blue, plain slate on cyan and yellow', () => {
+  const styles = [0, 1, 2, 3].map(tick => symbolStyle(frameAt(tick, 'clockwise').color.hex))
+  const white = { fill: 'rgba(255,255,255,.96)', textShadow: '0 0 .065em rgba(0,0,0,.45)' }
+  const slate = { fill: 'rgba(15,23,42,.92)' }
+  assert.deepEqual(styles, [white, white, slate, slate])
+})
 
 test('the belt stays in its plane and the larger cue dot follows the signed step', () => {
   for (const ring of RINGS) {
@@ -88,15 +95,15 @@ test('edge-on cues remain separate even when two axes share a bearing', () => {
   }
 })
 
-test('all projected cues stay clear of the centered front spot, even edge-on', () => {
+test('the plane cues leave the center clear for the phase symbol, even edge-on', () => {
   const ring = RINGS[0]
-  const spotEdge = .465 + .026 / 2
+  const symbolClearance = .48
   const cueEdge = .078 + .022 / 2
   for (const yaw of [-Math.PI, -Math.PI / 2, -.81, 0, 1.3, Math.PI]) {
     for (const elevation of [-Math.PI / 2, -1, -.5, -.1, 0, .1, .5, 1, Math.PI / 2]) {
       const camera = { ...home(ring), yaw, elevation }
       for (const { x, y } of ballView(camera, ring, ring.start).cues) {
-        assert.ok(Math.hypot(x, y) > spotEdge + cueEdge)
+        assert.ok(Math.hypot(x, y) > symbolClearance + cueEdge)
       }
     }
   }
