@@ -1,5 +1,3 @@
-import N
-
 define Zeta         as ζ
   with color        as Red
   with position     as Origin

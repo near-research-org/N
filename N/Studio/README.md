@@ -4,7 +4,7 @@ Studio runs a single particle on the lattice. Its color shows the direction of i
 
 ## Run the program
 
-Studio loads [Math/FTN.lean](../../Math/FTN.lean) on page load and when you open **Source**. The read-only panel highlights the executing row and shows its index within the period. Reopening unchanged source preserves playback. A changed program starts at tick zero.
+Studio loads [Math/FTN.n](../../Math/FTN.n) on page load and when you open **Source**. The read-only panel highlights the executing row and shows its index within the period. Reopening unchanged source preserves playback. A changed program starts at tick zero.
 
 The browser interprets one `define` block followed by a matching `dynamize` block. Each indented `with` row pairs a name and an alias with `as`. The definition supplies each field once. Studio supports `position as Origin`, a starting color in the existing XZ plane (Red, Blue, Cyan or Yellow), and `chirality` set to Clockwise, Staticwise or CounterClockwise. Unsupported programs show an error.
 
@@ -28,7 +28,23 @@ The default model starts clockwise in the +X / +Z plane. Its first step goes alo
 - Drag to orbit. Scroll or pinch to zoom. These gestures keep the selected focus.
 - The transport controls reset playback, rewind at double speed, step backward, play or pause, step forward, and fast-forward at double speed. Normal playback advances one tick per second. Reset pauses at tick zero and keeps camera focus.
 
-[program.ts](src/lib/program.ts) interprets the saved file in the browser. [ring-clock.ts](src/lib/ring-clock.ts) computes the spatial step. The Lean comparison test runs `lake build Math.FTN` from [Flake/Lean](../../Flake/Lean) with the project toolchain. It imports the compiled module and compares nine ticks with Studio.
+[program.ts](src/lib/program.ts) interprets the saved file in the browser. [ring-clock.ts](src/lib/ring-clock.ts) computes the spatial step. The comparison test reads the same file through the native N parser and the browser interpreter and compares nine ticks.
+
+## Check and format N files
+
+Run these commands from [Flake/Lean](../../Flake/Lean). The input is standalone N source without a Lean import.
+
+```sh
+lake exe n ../../Math/FTN.n
+lake exe n ../../Math/FTN.n --ticks 9
+lake exe n fmt ../../Math/FTN.n
+lake exe n fmt --check ../../Math/FTN.n
+lake exe n fmt --write ../../Math/FTN.n
+```
+
+The formatter prints to standard output by default. Use `n fmt -` for standard input, `--check` to fail if a file needs formatting, or `--write` to update a checked `.n` file in place. It aligns `as` within each block, leaving four spaces after the longest left side. Definition rows use two spaces and phase rows use four.
+
+Tools can call [N.format](../Formatter.lean) directly. It returns formatted text or an error without doing file I/O. [N.parse](../Parser.lean) reads the program and supplies concrete names and rows to the [verifier](../Verifier.lean). The verifier imports nothing. It checks agreement between headers, field uniqueness and phase alias consistency. Studio applies its own additional limits on drawable programs.
 
 ## Local checks
 

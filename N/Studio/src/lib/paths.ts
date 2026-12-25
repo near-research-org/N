@@ -1,5 +1,5 @@
 export function displayName(filePath: string): string {
-  return (filePath.split('/').at(-1) ?? filePath).replace(/\.lean$/, '')
+  return (filePath.split('/').at(-1) ?? filePath).replace(/\.(?:lean|n)$/, '')
 }
 
 export function domainLabel(name: string): string {
@@ -8,15 +8,16 @@ export function domainLabel(name: string): string {
 
 export function urlForPath(filePath: string): string {
   if (filePath.startsWith('N/Studio/scratch/')) {
-    return '/Scratch/' + filePath.slice('N/Studio/scratch/'.length).replace(/\.lean$/, '')
+    return '/Scratch/' + filePath.slice('N/Studio/scratch/'.length).replace(/\.(?:lean|n)$/, '')
   }
-  return '/' + filePath.replace(/\.lean$/, '')
+  return '/' + filePath.replace(/\.(?:lean|n)$/, '')
 }
 
 export function pathFromSlug(slug?: string[]): string {
   if (!slug || slug.length === 0) return 'Physics/ToE.lean'
   const clean = slug.map(s => decodeURIComponent(s)).join('/').replace(/^\/+|\/+$/g, '')
   if (!clean) return 'Physics/ToE.lean'
+  if (clean === 'Math/FTN' || clean === 'Math/FTN.n') return 'Math/FTN.n'
   const withExt = clean.endsWith('.lean') ? clean : `${clean}.lean`
   if (withExt.startsWith('Scratch/')) return `N/Studio/scratch/${withExt.slice(8)}`
   return withExt

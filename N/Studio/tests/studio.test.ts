@@ -16,7 +16,7 @@ import type { FileDocument, FileEntry, FormatResponse, HealthResponse, VerifyRes
 const studio = resolve(import.meta.dirname, '..')
 const root = resolve(studio, '../..')
 const hello = 'Experimental/Hello.lean'
-const kernel = 'Math/FTN.lean'
+const kernel = 'Math/FTN.n'
 function domainFiles() {
   const paths = [kernel]
   for (const folder of ['ComputerScience', 'Experimental', 'Langlands', 'StandardModel']) {
@@ -502,7 +502,7 @@ test('all three color gauges rotate forward and anti colors in lockstep', () => 
 })
 
 test('Studio opens a single solid ball on the lattice at the root and former viewer paths', async () => {
-  for (const path of ['/', '/Math/FTN', '/StandardModel/Bosons']) {
+  for (const path of ['/', '/Math/FTN', '/Math/FTN.n', '/StandardModel/Bosons']) {
     const response = await fetch(url + path)
     assert.equal(response.status, 200)
     const html = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')

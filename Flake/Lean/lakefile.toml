@@ -6,7 +6,7 @@ lintDriver = "nLint"
 
 testDriver = "nAudit"
 testDriverArgs = [
-  "Verifier", "World", "N.Parser", "Math.FTN",
+  "Verifier", "World", "Parser", "Formatter", "N",
   "ComputerScience.UTM", "ComputerScience.Compiler",
   "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
   "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
@@ -44,8 +44,6 @@ leanOptions = { linter.extra.dupNamespace = false }
 name = "Verifier"
 srcDir = "N"
 roots = ["Verifier"]
-# Verifier equality witnesses are transparent definitions.
-leanOptions = { linter.defProp = false }
 
 [[lean_lib]]
 name = "World"
@@ -58,14 +56,24 @@ srcDir = "Flake/Lean"
 roots = ["EncounterTest", "WorldInvariant"]
 
 [[lean_lib]]
-name = "Sugarizer"
+name = "Parser"
 srcDir = "N"
-roots = ["Sugarizer"]
+roots = ["Parser"]
+
+[[lean_lib]]
+name = "Formatter"
+srcDir = "N"
+roots = ["Formatter"]
+
+[[lean_exe]]
+name = "n"
+srcDir = "N"
+root = "Cli"
 
 [[lean_lib]]
 name = "Math"
 srcDir = "."
-roots = ["Math.FTN", "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information"]
+roots = ["Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information"]
 
 [[lean_lib]]
 name = "ComputerScience"

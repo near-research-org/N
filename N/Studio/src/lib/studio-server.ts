@@ -7,10 +7,12 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Diagnostic, FileEntry, HealthResponse, VerifyResult } from './types'
 
+export const KERNEL = 'Math/FTN.n'
+
 function resolveRoot(): string {
   let dir = process.cwd()
   for (let i = 0; i < 4; i++) {
-    if (fs.existsSync(path.join(dir, 'Math/FTN.lean'))) return dir
+    if (fs.existsSync(path.join(dir, KERNEL))) return dir
     const parent = path.resolve(dir, '..')
     if (parent === dir) break
     dir = parent
@@ -22,7 +24,6 @@ export const ROOT = resolveRoot()
 export const STUDIO = path.join(ROOT, 'N/Studio')
 export const TEMP = path.join(STUDIO, '.studio-scratch')
 export const SCRATCH = path.join(STUDIO, 'scratch')
-export const KERNEL = 'Math/FTN.lean'
 
 // Non-domain workspace directories and Stage-0 Lean meta-toolchain files under N/.
 const SYSTEM_DIRS = new Set(['Flake'])
@@ -30,7 +31,9 @@ const EXCLUDED_PATHS = new Set([
   'N/Studio',
   'N/Verifier.lean',
   'N/World.lean',
-  'N/Sugarizer.lean',
+  'N/Parser.lean',
+  'N/Formatter.lean',
+  'N/Cli.lean',
   'N/Linter.lean',
   'N/Compiler.lean',
   'N/Runtime.lean',
@@ -46,17 +49,7 @@ function discoverDomains(): string[] {
   return dirs.sort()
 }
 
-export const STARTER = `prelude
-import Math.FTN
-
-dynamize θ¹ and ε₁ as Wave and σ₁¹
-    with ↑ and ∅ as cos
-      or ─ and ↻ as sin
-     and ↓ and ∅ as cos'
-
-dynamize θ¹ and ε₁ as Wave and σ₁¹
-    with ─ and ∅ as Rest and ρ
-`
+export const STARTER = 'import N\n'
 
 const CONTAINER_ARGS = [
   'exec', '-w', '/workspace/N/Flake/Lean', 'n-dev',
@@ -159,7 +152,7 @@ function domainSources(): Set<string> {
         for (const name of fs.readdirSync(jailedPath(full)).sort()) {
           if (!name.startsWith('.') && !name.includes('\\')) visit(rel + '/' + name)
         }
-      } else if (stat.isFile() && stat.nlink === 1 && rel.endsWith('.lean') && fs.realpathSync(full) === full) {
+      } else if (stat.isFile() && stat.nlink === 1 && (rel === KERNEL || rel.endsWith('.lean')) && fs.realpathSync(full) === full) {
         sources.add(rel)
       }
     } catch (err) {
@@ -499,16 +492,14 @@ async function verifyCode(
 
   const start = headerStart(code)
   const source = code.slice(start)
-  // Standalone axis views import the verifier directly and must be linted as submitted.
-  const axisModule = /^module\s+prelude\s+public\s+import\s+Verifier\s+public\s+meta\s+import\s+Sugarizer\s+dynamize\b/.test(source)
-  const clientModule = /^module\b/.test(source) && !axisModule
+  const clientModule = /^module\b/.test(source)
   if (clientModule) {
     const rewritten = source.replace(
-      /^(module\s+prelude\s+)(?:public\s+)?import\s+Math\.FTN\b/,
-      (_, p1: string) => p1.replace('module', '      ') + 'import Math.FTN',
+      /^(module\s+prelude\s+)(?:public\s+)?import\s+N\b/,
+      (_, p1: string) => p1.replace('module', '      ') + 'import N',
     )
     if (rewritten === source) {
-      result.diagnostics = [makeDiagnostic('Expected import Math.FTN or the Verifier and Sugarizer axis prelude')]
+      result.diagnostics = [makeDiagnostic('Expected import N')]
       result.lintErrors = [result.diagnostics[0].message]
       return result
     }

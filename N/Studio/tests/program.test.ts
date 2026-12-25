@@ -3,10 +3,8 @@ import { test } from 'node:test'
 import { readFileSync } from 'node:fs'
 import { readProgram, runAt } from '../src/lib/program.ts'
 
-const source = readFileSync(new URL('../../../Math/FTN.lean', import.meta.url), 'utf8')
-const example = `import N
-
-define Zeta as ζ
+const source = readFileSync(new URL('../../../Math/FTN.n', import.meta.url), 'utf8')
+const example = `define Zeta as ζ
   with color as Red
   with position as Origin
   with chirality as Clockwise
@@ -28,7 +26,7 @@ test('the saved program identifies both Iota rows through playback and rewind', 
   assert.notEqual(program.phases[1], program.phases[3])
   for (const tick of [0, 1, 2, 3, 4, 5, 4, 3, 2, 1, 0, 4_000_000]) {
     const frame = runAt(program, tick)
-    assert.equal(frame.phase, lines[8 + tick % 4])
+    assert.equal(frame.phase, lines[6 + tick % 4])
     assert.equal(frame.color.name, ['Red', 'Blue', 'Cyan', 'Yellow'][tick % 4])
   }
 })
@@ -60,7 +58,7 @@ test('a straight path can have a changing phase or a singleton phase', () => {
 
 test('invalid and unsupported programs show errors without running a substitute', () => {
   for (const input of [
-    null, '', example.replace('import N', 'import Other'), example.replace('Red', 'Magenta'),
+    null, '', 'import Other\n' + example, example.replace('Red', 'Magenta'),
     example.replace('Origin', 'Elsewhere'), example.replace('Clockwise', 'Left'),
     example.replace('position', 'color'), example.replace('dynamize Zeta', 'dynamize Other'),
     example.replace('dynamize Zeta as ζ', 'dynamize Zeta as α'),

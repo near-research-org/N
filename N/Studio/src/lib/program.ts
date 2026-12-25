@@ -30,17 +30,12 @@ export function readProgram(source: string | null): Result {
   const fields = new Map<string, string>()
   const phases: Phase[] = []
   let subject: { name: string; symbol: string } | undefined
-  let block: 'import' | 'define' | 'fields' | 'phases' = 'import'
+  let block: 'define' | 'fields' | 'phases' = 'define'
   let indent = 0
   for (const [i, line] of lines.entries()) {
     const code = line.text.split('--', 1)[0].trim()
     if (!code) continue
     const fail = (message: string): Result => ({ lines, error: `Line ${i + 1} — ${message}` })
-    if (block === 'import') {
-      if (!/^import\s+N$/.test(code)) return fail('Expected “import N”.')
-      block = 'define'
-      continue
-    }
     const match = row.exec(code)
     if (!match) return fail('Expected a name and alias separated by “as”.')
     const [, keyword, name, symbol] = match
@@ -89,7 +84,7 @@ export function readProgram(source: string | null): Result {
 export function runAt(program: Program, tick: number) {
   const { ring, spin, phases } = program
   const frame = frameAt(tick, spin, ring)
-  // Like Orbit.atTick, index by time even if two rows have the same alias.
+  // Match Dynamics.atTick even when two rows have the same alias.
   const index = tick % phases.length
   return { ...frame, phase: phases[index], index }
 }

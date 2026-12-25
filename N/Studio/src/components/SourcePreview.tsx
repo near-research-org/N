@@ -8,7 +8,7 @@ function SourceLine({ text, symbol, field }: Line) {
   return text.split(/(\s+)/).map((part, i) => {
     if (part === symbol) return <span key={i} className="source-symbol">{part}</span>
     if (part === field) return <span key={i} className="source-field">{part}</span>
-    if (/^(import|define|with|as|dynamize)$/.test(part)) return <span key={i} className="source-keyword">{part}</span>
+    if (/^(define|with|as|dynamize)$/.test(part)) return <span key={i} className="source-keyword">{part}</span>
     return part
   })
 }
