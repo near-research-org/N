@@ -11,7 +11,7 @@ export default async function StudioPage() {
     assertTrustedRequest({ headers: await headers() })
     source = await readFile(resolveSourcePath(KERNEL), 'utf8')
   } catch {
-    // The viewer can still play when the workspace file is unavailable.
+    // Studio reports an unavailable program without exposing filesystem details.
   }
   return <StudioApp source={source} />
 }

@@ -1,14 +1,14 @@
 # N Studio
 
-Studio displays the model’s particle on the lattice. The ball’s fill shows the direction of its next one-unit step. The symbol on its surface identifies the current phase in the draft.
+Studio runs a single particle on the lattice. Its color shows the direction of its next one-unit step. The symbol on its surface identifies the current phase.
 
-## View the draft
+## Run the program
 
-Open **Source** to see the read-only preview beside the graphic or below it on a phone. The highlighted line and the symbol on the ball follow the same frame, even during rewind. The camera and playback continue when the panel opens or closes.
+Studio loads [Math/FTN.lean](../../Math/FTN.lean) on page load and when you open **Source**. The read-only panel highlights the executing row and shows its index within the period. Reopening unchanged source preserves playback. A changed program starts at tick zero.
 
-Studio uses [Math/FTN.lean](../../Math/FTN.lean) as the example file. Loading the page or opening **Source** reads the saved text. The preview shows the name and alias from the declaration. Studio neither compiles the scaffold nor uses its fields to configure the model.
+The browser interprets one `define` block followed by a matching `dynamize` block. Each indented `with` row pairs a name and an alias with `as`. The definition supplies each field once. Studio supports `position as Origin`, a starting color in the existing XZ plane (Red, Blue, Cyan or Yellow), and `chirality` set to Clockwise, Staticwise or CounterClockwise. Unsupported programs show an error.
 
-In the Zeta example, the four `with` rows under `dynamize Zeta as ζ` supply their short aliases in order. For the clockwise +X / +Z square, τ, ι, π and ι correspond to +X, +Z, −X and −Z. The two Iota rows occupy separate steps even though their symbols match.
+Each tick advances to the next declared phase, wrapping after the last row. Equal rows keep distinct indices. In Zeta, the sequence is τ, ι, π, ι. The two Iota rows have different successors. The phase table and the spatial path can have different periods.
 
 ## Read the ball
 
@@ -28,7 +28,7 @@ The default model starts clockwise in the +X / +Z plane. Its first step goes alo
 - Drag to orbit. Scroll or pinch to zoom. These gestures keep the selected focus.
 - The transport controls reset playback, rewind at double speed, step backward, play or pause, step forward, and fast-forward at double speed. Normal playback advances one tick per second. Reset pauses at tick zero and keeps camera focus.
 
-The viewer reads its frames from [ring-clock.ts](src/lib/ring-clock.ts). Its model and the older [Lean world model](../World.lean) have separate tests.
+[program.ts](src/lib/program.ts) interprets the saved file in the browser. [ring-clock.ts](src/lib/ring-clock.ts) computes the spatial step. The Lean comparison test runs `lake build Math.FTN` from [Flake/Lean](../../Flake/Lean) with the project toolchain. It imports the compiled module and compares nine ticks with Studio.
 
 ## Local checks
 
@@ -36,7 +36,7 @@ From `N/Studio`, install the locked dependencies with `npm ci` on a fresh checko
 
 ```sh
 npm run typecheck
-node --test tests/ring-clock.test.ts tests/ring-view.test.ts tests/billiards.test.ts tests/source-draft.test.ts
+node --test tests/ring-clock.test.ts tests/ring-view.test.ts tests/billiards.test.ts tests/program.test.ts tests/program-lean.test.ts
 npm run build
 npm start
 ```

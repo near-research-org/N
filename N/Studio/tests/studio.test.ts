@@ -531,7 +531,7 @@ test('Studio opens a single solid ball on the lattice at the root and former vie
       ['0,0,0', '1,0,0', '1,0,1', '0,0,1'])
     assert.doesNotMatch(scene, /data-rim=|data-edge=|<linearGradient/)
     assert.doesNotMatch(scene, /target-site|data-target|data-next/)
-    // The draft can contain words such as Clockwise that are absent from the controls.
+    // The program can contain words such as Clockwise that are absent from the controls.
     const viewer = html.replace(/<code>[^]*?<\/code>/g, '')
     assert.doesNotMatch(viewer, /<header|<select|<dialog|Choose ring|Particle styles|Face ring|Show axes|Reset view|Particle colors|Internal spin|>Tick |>(Now|Next|Clockwise|Play)<[\/]/)
     const dock = html.match(/<div class="ring-dock"[^]*?<\/div>/)?.[0]
@@ -543,15 +543,15 @@ test('Studio opens a single solid ball on the lattice at the root and former vie
       assert.equal(button[2].replace(/<[^>]*>/g, '').trim(), '')
     }
     assert.match(html, /aria-expanded="false" aria-controls="source-preview" aria-label="Show source"/)
-    const draft = html.match(/<aside id="source-preview" hidden=""[^]*?<\/aside>/)?.[0]
-    assert.ok(draft)
-    assert.match(draft, /class="draft-title".*Zeta.*ζ.*Draft/)
-    assert.doesNotMatch(draft, /FTN/)
-    const code = draft.match(/<code>([^]*?)<\/code>/)?.[1]
+    const panel = html.match(/<aside id="source-preview" hidden=""[^]*?<\/aside>/)?.[0]
+    assert.ok(panel)
+    assert.match(panel, /class="source-title".*Zeta.*ζ.*Phase/)
+    assert.doesNotMatch(panel, /FTN|Draft/)
+    const code = panel.match(/<code>([^]*?)<\/code>/)?.[1]
     assert.ok(code)
     assert.equal(code.replace(/<[^>]*>/g, ''), read(kernel).replace(/\r\n/g, '\n'))
     assert.equal(code.match(/aria-current="step"/g)?.length, 1)
-    assert.match(code, /aria-current="step"[^>]*>.*<span class="draft-symbol">τ<\/span>/)
+    assert.match(code, /aria-current="step"[^>]*>.*<span class="source-symbol">τ<\/span>/)
     assert.doesNotMatch(html, /<textarea|contenteditable="true"|periodic table|Particle spin preview/i)
     assert.doesNotMatch(html, /aria-label="(?:Math|Physics|Mixed Prime|Domain view|Color gauge|Allowed colors)"/)
   }
