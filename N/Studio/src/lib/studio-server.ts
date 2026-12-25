@@ -113,7 +113,7 @@ function extractHostname(hostHeader: string): string {
   }
 }
 
-export function assertTrustedRequest(req: Request): void {
+export function assertTrustedRequest(req: Pick<Request, 'headers'>): void {
   const trusted = allowedHosts()
   const host = req.headers.get('host') ?? ''
   const hostname = extractHostname(host)

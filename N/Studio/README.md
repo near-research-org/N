@@ -1,62 +1,44 @@
 # N Studio
 
-Studio shows the same lattice through Physics (σ) and Math (ℙ). Close the periodic table to work with the scene. On mobile, open the particle controls.
+Studio displays the model’s particle on the lattice. The ball’s fill shows the direction of its next one-unit step. Its number spot shows the symbol for the current state in the draft.
 
-## A closed run
+## View the draft
 
-Choose **Math**, then **Mixed Prime** to prepare both particles at tick zero. **Syntax** lets you inspect the setup or load the isolated example. **Start**, **Step forward** and **Fast forward** each lock the initial conditions before the first step. Pausing, rewinding, changing lenses, moving the camera and selecting particles are observational. **Reset time** returns to the locked seed, even beyond the 500-frame history. **New setup** ends the run and makes an editable copy of its initial state.
+Open **Source** to see the read-only preview beside the graphic or below it on a phone. The highlighted line and the symbol on the ball follow the same frame, even during rewind. The camera and playback continue when the panel opens or closes.
 
-Paste one declaration at a time into **Syntax**. The Lean examples live in [Physics/Encounter.lean](../../Physics/Encounter.lean).
+Studio uses [Math/FTN.lean](../../Math/FTN.lean) as the example file. Loading the page or opening **Source** reads the saved text. The preview shows the name and alias from the declaration. Studio neither compiles the scaffold nor uses its fields to configure the model.
 
-```lean
-dynamize universe isolated
-    with τ  on Red  at (-1, 0, -1)
-```
+In the Zeta example, the four `with` rows under `dynamize Zeta as ζ` supply their short aliases in order. For the clockwise +X / +Z square, τ, ι, π and ι correspond to +X, +Z, −X and −Z. The two Iota rows occupy separate steps even though their symbols match.
 
-```lean
-dynamize universe approach
-    with τ  on Red  at (-1, 0, -1)
-     and ι′ on Cyan at (2, 0, 3)
-```
+## Read the ball
 
-Each row records a phase, the **base orbit** and a site. The base distinguishes rays with identical turning symbols but different future directions. The six bases are Red, Green, Blue, Cyan, Magenta and Yellow. The phases τ, ι, π and ι′ also accept the spellings g, γ, W and Z. Use distinct sites and exactly one moving phase (τ or π) and one turning phase (ι or ι′) for a pair. The text box accepts a literal subset of the Lean syntax with indented rows and safe integer coordinates. It never evaluates arbitrary Lean.
+The symbol stays upright and centered on the front of the ball while the camera orbits.
 
-## What the symbols tell us
+Four small cues identify the signed axes of the selected plane. Their colors and positions on the ball stay fixed across ticks. Rotating the camera changes their projection along with the displayed axes. If two axes line up, one pair of cues sits slightly farther inward so both colors stay visible.
 
-The isolated ray returns to τ four ticks later at (0, 0, 0). In the second run, the Manhattan distance falls from 7 to 1. The order of the two rows fixes the order of the symbols. The plus sign displays both components together.
+| Axis | +X | −X | +Y | −Y | +Z | −Z |
+| --- | --- | --- | --- | --- | --- | --- |
+| Color | Red | Cyan | Green | Magenta | Blue | Yellow |
 
-| Tick | Math | First site | Second site |
-| --- | --- | --- | --- |
-| 6 | π + ι | (1, 0, 0) | (1, 0, 1) |
-| 7 | ι′ + π | (1, 0, 1) | (0, 0, 1) |
-| 8 | τ + ι′ | (0, 0, 1) | (−1, 0, 1) |
-| 9 | ι + τ | (1, 0, 1) | (0, 0, 1) |
-| 10 | π + ι | (0, 0, 1) | (0, 0, 0) |
+The default model starts clockwise in the +X / +Z plane. Its first step goes along red (+X). Then the ball turns blue (+Z), cyan (−X), and yellow (−Z). After four steps it is back at the origin. The lattice sites are discrete. The camera and playback controls never alter the model.
 
-At tick 6 both free steps would land at (1, 0, 1). The pair rule pushes the second ray along −x. The phases alone would look the same under free motion. The ordered symbols repeat after four ticks, but the sites at ticks 6 and 10 differ. The whole modeled scene repeats every four ticks from tick 8 onward.
+## Watch a run
 
-[The world model](../World.lean) defines a frame by iterating one deterministic step from a checked seed. [The invariant proofs](../../Flake/Lean/WorldInvariant.lean) establish continued validity and persistence of contact. [The encounter proofs](../../Flake/Lean/EncounterTest.lean) connect the spatial run to the existing Prime and Fermion cycles. The model covers one ordinary ray or a closed mixed pair, with no other particles or pending emissions. It omits rendering details such as trails and camera position.
+- The camera starts centered on the origin. Click or tap the ball to follow it. Click it again, click the background or press Escape to return to the origin. With the ball focused by keyboard, Enter or Space toggles following.
+- Drag to orbit. Scroll or pinch to zoom. These gestures keep the selected focus.
+- The transport controls reset playback, rewind at double speed, step backward, play or pause, step forward, and fast-forward at double speed. Normal playback advances one tick per second. Reset pauses at tick zero and keeps camera focus.
 
-Studio uses the full [lattice step](src/lib/lattice.ts). In a separate run with a gray particle at (1, 1, 0) from the beginning, the original two rays match the pair at tick 6 but give π + ι′ at tick 7. A connected component of three uses the global resolution rules. This is a [viewer test](tests/universe.test.ts) outside the pair theorem. The label ℙ₁¹ covers both orders.
+The viewer reads its frames from [ring-clock.ts](src/lib/ring-clock.ts). Its model and the older [Lean world model](../World.lean) have separate tests.
 
-[Correspondence tests](tests/correspondence.test.ts) elaborate the presets and snapshots in Lean, then compare ordered phases, bases, velocities and sites across both examples, 24 single rays and 2,016 pair steps. They exercise JavaScript and the WebAssembly primitives. These finite comparisons do not prove every browser execution equivalent to Lean. A general proof would need an encoding of the runtime state, matching initializations and a proof that every supported step preserves the encoding, including integer precision and particle order.
+## Local checks
 
-## Running locally
-
-Build the Lean modules and tools in the running `n-dev` container from the repository root.
-
-```sh
-docker exec -w /workspace/N/Flake/Lean n-dev env -u GIT_DIR -u GIT_WORK_TREE sh -c 'lake build && lake lint && lake test'
-```
-
-From `N/Studio/`, install locked dependencies with `npm ci` on a fresh checkout. Run the following checks and open [Studio](http://127.0.0.1:4173/).
+From `N/Studio`, install the locked dependencies with `npm ci` on a fresh checkout.
 
 ```sh
 npm run typecheck
-node --test tests/universe.test.ts tests/correspondence.test.ts
+node --test tests/ring-clock.test.ts tests/ring-view.test.ts tests/billiards.test.ts tests/source-draft.test.ts
 npm run build
-node --test --test-name-pattern='sandbox opens' tests/studio.test.ts
 npm start
 ```
 
-Keep the server on a trusted network. The separate API provides scratch creation, save, formatting and native execution for existing clients.
+Open [Studio](http://127.0.0.1:4173/). Keep the server on a trusted network. The separate API provides scratch creation, save, formatting and native execution for existing clients.

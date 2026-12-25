@@ -501,62 +501,55 @@ test('all three color gauges rotate forward and anti colors in lockstep', () => 
   }
 })
 
-async function assertViewer(path: string) {
-  const response = await fetch(url + '/' + path.replace(/\.lean$/, ''))
-  assert.equal(response.status, 200)
-  const html = await response.text()
-  assert.match(html, /N Studio/)
-  assert.match(html, /n\.svg/)
-  const visible = html.replace(/<script\b[^]*?<\/script>/gi, '')
-  assert.doesNotMatch(visible, /<textarea\b|contenteditable="true"|aria-autocomplete|symbol-completions/i)
-  assert.doesNotMatch(visible, /New Scratch|Unsaved changes|Insert symbols|Search symbols|All math symbols/)
-  assert.doesNotMatch(visible, /id="(?:new|newname|save|dock|symbol-search|symbol-grid)"|lucide-lock|>Save</i)
-  const ink = visible.match(/<code\b[^>]*id="ink"[^>]*>([^]*?)<\/code>/)?.[1]
-  assert.match(visible, /aria-label="Source viewer"/)
-  assert.ok(ink)
-  assert.equal(ink, parseSource(splitPreamble(read(path)).body).html)
-  const header = html.match(/<header\b[^]*?<\/header>/)?.[0]
-  assert.ok(header)
-  assert.match(header, /data-slot="breadcrumb"/)
-  assert.equal(header.match(/aria-haspopup="menu"/g)?.length, 2)
-  assert.match(header, /id="domain"/)
-  assert.match(header, /id="file"/)
-  assert.match(header, /aria-label="Color gauge"/)
-  for (const name of ['Red', 'Green', 'Blue']) assert.ok(header.includes(name + ' color gauge'))
-  assert.doesNotMatch(header, /id="(?:verify|run|dual)"|>Run<|>Verify</)
-  assert.match(html, /aria-label="Time dynamics"/)
-  assert.match(html, /id="time-forward"[^>]*aria-pressed="true"/)
-  assert.match(html, /id="time-static"[^>]*aria-pressed="false"/)
-  assert.match(html, /id="time-backward"[^>]*aria-pressed="false"/)
-  assert.doesNotMatch(html, /<footer|id="(?:dock|result|drawer)"|C11 · exit 0|✓ 0 ax/)
-  assert.equal(html.match(/data-loop-row="first"/g)?.length, 3)
-  assert.equal(html.match(/data-loop-row="last"/g)?.length, 3)
-  assert.match(html, /<section id="workspace" data-color-gauge="0" data-time="forward" data-anti="false"/)
-  assert.match(html, /data-prism/)
-  const frozen = parseSource(splitPreamble(read(path)).body, 'static').html.replace(/<[^>]+>/g, '')
-  assert.doesNotMatch(frozen, /[↑↓↻↺]/)
-  assert.match(frozen, /─/)
-  assert.match(frozen, /∅/)
-}
-
-test('sandbox opens in Physics and offers only Physics and Math', async () => {
-  const response = await fetch(url + '/')
-  assert.equal(response.status, 200)
-  const html = await response.text()
-  assert.match(html, /data-view="sandbox" data-locked="false" data-tick="0"/)
-  assert.match(html, /aria-label="Start"/)
-  assert.match(html, /aria-label="Mixed Prime"/)
-  assert.match(html, />\s*Syntax</)
-  const views = html.match(/aria-label="Domain view"[^>]*>(.*?)<\/div>/s)?.[1]
-  assert.ok(views)
-  assert.deepEqual(Array.from(views.matchAll(/aria-label="([^"]+)"/g), m => m[1]), ['Physics', 'Math'])
-  assert.match(views, /aria-label="Physics"[^>]*aria-pressed="true"[^>]*>σ</)
-  assert.match(views, /aria-label="Math"[^>]*aria-pressed="false"[^>]*>ℙ</)
-})
-
-test('read-only SSR keeps navigation, gauge, time and source without editing controls', async () => {
-  await assertViewer(kernel)
-  await assertViewer('StandardModel/Bosons.lean')
+test('Studio opens a single solid ball on the lattice at the root and former viewer paths', async () => {
+  for (const path of ['/', '/Math/FTN', '/StandardModel/Bosons']) {
+    const response = await fetch(url + path)
+    assert.equal(response.status, 200)
+    const html = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')
+    assert.match(html, /N Studio/)
+    assert.match(html, /data-view="single-ring" data-tick="0" data-spin="clockwise"/)
+    assert.match(html, /data-direction="\+X" data-position="0,0,0"/)
+    assert.equal(html.match(/data-particle="/g)?.length, 1)
+    const scene = html.match(/<svg class="ring-scene"[^]*?<\/svg>/)?.[0]
+    assert.ok(scene)
+    assert.match(scene, /class="lattice-sites"/)
+    assert.equal(scene.match(/data-axis="/g)?.length, 6)
+    assert.match(scene, /data-style="solid"/)
+    assert.match(scene, /data-ball="#eb3d3d"/)
+    assert.match(scene, /data-focus="origin"/)
+    assert.match(scene, /aria-label="Follow particle" aria-pressed="false"/)
+    assert.deepEqual([...scene.matchAll(/data-cue="([^"]+)"[^>]+fill="([^"]+)"/g)].map(m => [m[1], m[2]]),
+      [['+X', '#eb3d3d'], ['+Z', '#337af5'], ['−X', '#1fccdf'], ['−Z', '#f0c729']])
+    assert.match(scene, /<g data-spot="τ"><circle [^>]+><\/circle><text [^>]*text-anchor="middle"[^>]*>τ<\/text>/)
+    assert.doesNotMatch(scene, /data-heading=|data-turn-to=|data-orbit=/)
+    assert.deepEqual([...scene.matchAll(/data-site="([^"]+)"/g)].map(m => m[1]),
+      ['0,0,0', '1,0,0', '1,0,1', '0,0,1'])
+    assert.doesNotMatch(scene, /data-rim=|data-edge=|<linearGradient/)
+    assert.doesNotMatch(scene, /target-site|data-target|data-next/)
+    // The draft can contain words such as Clockwise that are absent from the controls.
+    const viewer = html.replace(/<code>[^]*?<\/code>/g, '')
+    assert.doesNotMatch(viewer, /<header|<select|<dialog|Choose ring|Particle styles|Face ring|Show axes|Reset view|Particle colors|Internal spin|>Tick |>(Now|Next|Clockwise|Play)<[\/]/)
+    const dock = html.match(/<div class="ring-dock"[^]*?<\/div>/)?.[0]
+    assert.ok(dock)
+    const buttons = [...dock.matchAll(/<button [^>]*aria-label="([^"]+)"[^>]*>(.*?)<\/button>/g)]
+    assert.deepEqual(buttons.map(m => m[1]), ['Reset time', 'Rewind', 'Step backward', 'Play', 'Step forward', 'Fast forward'])
+    for (const button of buttons) {
+      assert.match(button[2], /<svg/)
+      assert.equal(button[2].replace(/<[^>]*>/g, '').trim(), '')
+    }
+    assert.match(html, /aria-expanded="false" aria-controls="source-preview" aria-label="Show source"/)
+    const draft = html.match(/<aside id="source-preview" hidden=""[^]*?<\/aside>/)?.[0]
+    assert.ok(draft)
+    assert.match(draft, /class="draft-title".*Zeta.*ζ.*Draft/)
+    assert.doesNotMatch(draft, /FTN/)
+    const code = draft.match(/<code>([^]*?)<\/code>/)?.[1]
+    assert.ok(code)
+    assert.equal(code.replace(/<[^>]*>/g, ''), read(kernel).replace(/\r\n/g, '\n'))
+    assert.equal(code.match(/aria-current="step"/g)?.length, 1)
+    assert.match(code, /aria-current="step"[^>]*>.*<span class="draft-symbol">τ<\/span>/)
+    assert.doesNotMatch(html, /<textarea|contenteditable="true"|periodic table|Particle spin preview/i)
+    assert.doesNotMatch(html, /aria-label="(?:Math|Physics|Mixed Prime|Domain view|Color gauge|Allowed colors)"/)
+  }
 })
 
 test('host, origin and path jail reject untrusted reads and writes', async () => {

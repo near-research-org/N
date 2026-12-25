@@ -13,7 +13,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'N Studio',
-  description: 'Set up a lattice universe and explore its evolution through physics and mathematics.',
+  description: 'Follow a particle’s heading and turn on the lattice, one tick at a time.',
   icons: {
     icon: '/n.svg',
   },

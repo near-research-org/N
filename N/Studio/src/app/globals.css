@@ -437,7 +437,6 @@
 
 body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
 button:not(:disabled) { cursor: pointer; touch-action: manipulation; }
-#studio { height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
 #workspace { --paper: var(--background); background: var(--paper); }
 #editor {
   --pad: 16px;

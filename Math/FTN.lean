@@ -1,22 +1,12 @@
-module
-prelude
-public import Verifier
-public meta import Sugarizer
+import N
 
-dynamize Polarity   as θ¹
-    with Positivity as ↑
-      or Neutrality as ─
-     and Negativity as ↓
+define Zeta         as ζ
+  with color        as Red
+  with position     as Origin
+  with chirality    as Clockwise
 
-dynamize Evolution         as ε₁
-    with Clockwise         as ↻
-      or Staticwise        as ∅
-     and Counter-clockwise as ↺
-
-dynamize θ¹ and ε₁ as Prime and ℙ₁¹
-    with ↑  and ∅  as Tau   and τ
-      or ─  and ↻  as Iota  and ι
-     and ↓  and ∅  as Pi    and π
-
-dynamize θ¹ and ε₁ as Prime and ℙ₁¹
-    with ─  and ∅  as Zero  and 0
+dynamize Zeta    as ζ
+    with Tau     as τ
+    with Iota    as ι
+    with Pi      as π
+    with Iota    as ι
