@@ -2,157 +2,114 @@ module
 prelude
 public import Init
 
-/-! Oscillators, continuation products and closure in the bare Lean kernel.
-The channels are propositions. A state selects a channel without inspecting it.
-Sugar checks the closing `and` before emitting selectors. For a balanced axis,
-`Counter` exchanges the two endpoints and preserves the static middle.
-Both vertical and inline traces supply evidence to `closed` or `halted`. -/
+/-! Finite states and executable checks for N. A phase is a position in
+a cycle. Distinct positions may display the same symbol. -/
 
 namespace N
 
-/-- A two-state oscillator selects one of two channels. -/
-@[expose] public def Binary : Sort 1 :=
-  ∀ (_ : Sort 0), ∀ (_ : Sort 0), Sort 0
+/-- Two distinguishable states, represented by a bit. -/
+public abbrev Binary := Bool
 
-/-- Select the first channel. -/
-@[expose] public def start : Binary :=
-  fun (a : Sort 0) => fun (_ : Sort 0) => a
+/-- The initial binary state. -/
+@[expose] public def start : Binary := true
 
-/-- Invert a binary state by exchanging the channels. -/
-@[expose] public def flip : ∀ (_ : Binary), Binary :=
-  fun (s : Binary) => fun (a : Sort 0) => fun (b : Sort 0) => s b a
+/-- Exchange the two binary states. -/
+@[expose] public def flip (s : Binary) : Binary := !s
 
-/-- Balanced ternary selects the positive, neutral or negative channel. -/
-@[expose] public def Ternary : Sort 1 :=
-  ∀ (_ : Sort 0), Binary
+/-- The three values of a balanced axis. -/
+public inductive Ternary where
+  | positive | neutral | negative
+  deriving DecidableEq, Repr
 
-/-- The positive endpoint. -/
-@[expose] public def positive : Ternary :=
-  fun (p : Sort 0) => fun (_ : Sort 0) => fun (_ : Sort 0) => p
+export Ternary (positive neutral negative)
 
-/-- The middle channel is fixed under inversion. -/
-@[expose] public def neutral : Ternary :=
-  fun (_ : Sort 0) => fun (z : Sort 0) => fun (_ : Sort 0) => z
+/-- Exchange positive and negative while fixing the middle value. -/
+@[expose] public def Counter : Ternary → Ternary
+  | positive => negative
+  | neutral => neutral
+  | negative => positive
 
-/-- Reverse the endpoints. Applying this twice eta-reduces to the original selector. -/
-@[expose] public def Counter : ∀ (_ : Ternary), Ternary :=
-  fun (s : Ternary) => fun (p : Sort 0) => fun (z : Sort 0) => fun (n : Sort 0) => s n z p
+/-- Saturating addition, with opposite endpoints cancelling. -/
+@[expose] public def combine : Ternary → Ternary → Ternary
+  | neutral, b => b
+  | a, neutral => a
+  | positive, negative | negative, positive => neutral
+  | a, _ => a
 
-/-- Saturating addition on a balanced axis. Opposite endpoints select the middle. -/
-@[expose] public def combine : ∀ (_ : Ternary), ∀ (_ : Ternary), Ternary :=
-  fun (a : Ternary) => fun (b : Ternary) =>
-    fun (p : Sort 0) => fun (z : Sort 0) => fun (n : Sort 0) =>
-      a (b p p z) (b p z n) (b z n n)
+/-- Position in the four-tick oscillator, including both neutral crossings. -/
+public abbrev Phase := Fin 4
 
-/-- Four phases in cyclic order. -/
-@[expose] public def Phase : Sort 1 :=
-  ∀ (_ : Sort 0), ∀ (_ : Sort 0), Binary
+/-- The first phase of the oscillator. -/
+@[expose] public def origin : Phase := ⟨0, by decide⟩
 
-/-- The reference phase. -/
-@[expose] public def origin : Phase :=
-  fun (a : Sort 0) => fun (_ : Sort 0) => fun (_ : Sort 0) => fun (_ : Sort 0) => a
+/-- Advance one phase, wrapping from three to zero. -/
+@[expose] public def quarterTurn (s : Phase) : Phase := s + ⟨1, by decide⟩
 
-/-- Advance a selector by a quarter turn. -/
-@[expose] public def quarterTurn : ∀ (_ : Phase), Phase :=
-  fun (s : Phase) => fun (a : Sort 0) => fun (b : Sort 0) =>
-    fun (c : Sort 0) => fun (d : Sort 0) => s b c d a
+/-- Advance to the opposite phase. -/
+@[expose] public def halfTurn (s : Phase) : Phase := quarterTurn (quarterTurn s)
 
-/-- The opposite phase is two quarter turns away. -/
-@[expose] public def halfTurn : ∀ (_ : Phase), Phase :=
-  fun (s : Phase) => quarterTurn (quarterTurn s)
+/-- Test whether two positions differ, even if they display the same polarity. -/
+@[expose] public def phaseApart (x y : Phase) : Binary := x != y
 
-/-- Start a balanced selector at the first matching phase. -/
-@[expose] public def initialPhase : ∀ (_ : Ternary), Phase :=
-  fun (s : Ternary) => fun (a : Sort 0) => fun (b : Sort 0) =>
-    fun (c : Sort 0) => fun (_ : Sort 0) => s a b c
+/-- Select the first phase with the given polarity. -/
+@[expose] public def initialPhase : Ternary → Phase
+  | positive => origin
+  | neutral => quarterTurn origin
+  | negative => halfTurn origin
 
-/-- Two different phases select the first channel. Equal phases select the second. -/
-@[expose] public def phaseApart : ∀ (_ : Phase), ∀ (_ : Phase), Binary :=
-  fun (x : Phase) => fun (y : Phase) => fun (apart : Sort 0) => fun (same : Sort 0) =>
-    x (y same apart apart apart) (y apart same apart apart)
-      (y apart apart same apart) (y apart apart apart same)
+/-- Project a phase onto the balanced axis. Phases one and three are neutral. -/
+@[expose] public def polarity (s : Phase) : Ternary :=
+  match s.val with
+  | 0 => positive
+  | 2 => negative
+  | _ => neutral
 
-/-- The two neutral crossings have different successors. -/
-@[expose] public def polarity : ∀ (_ : Phase), Ternary :=
-  fun (s : Phase) => fun (p : Sort 0) => fun (z : Sort 0) => fun (n : Sort 0) => s p z n z
+/-- Read the polarity half a cycle later. -/
+@[expose] public def returnStroke (s : Phase) : Ternary := polarity (halfTurn s)
 
-/-- The other crossing is two ticks from the outward stroke. Project only
-after turning, since the two crossings can have the same visible value. -/
-@[expose] public def returnStroke : ∀ (_ : Phase), Ternary :=
-  fun (s : Phase) => polarity (halfTurn s)
+/-- Advance, hold or reverse the oscillator according to its evolution. -/
+@[expose] public def tick (e : Ternary) (s : Phase) : Phase :=
+  match e with
+  | positive => quarterTurn s
+  | neutral => s
+  | negative => s - ⟨1, by decide⟩
 
-/-- Evolution selects a forward, stationary or backward tick. -/
-@[expose] public def tick : ∀ (_ : Ternary), ∀ (_ : Phase), Phase :=
-  fun (e : Ternary) => fun (s : Phase) => fun (a : Sort 0) => fun (b : Sort 0) =>
-    fun (c : Sort 0) => fun (d : Sort 0) => e (s b c d a) (s a b c d) (s d a b c)
+/-- Check all four projections and the return to the starting projection. -/
+@[expose] public def checkCycle (s : Phase) (samples : List Ternary) : Bool :=
+  samples == [polarity s, polarity (quarterTurn s), returnStroke s,
+              returnStroke (quarterTurn s), polarity s]
 
-/-- A tuple supplies its fields to a continuation of type K. -/
-@[expose] public def Product : ∀ (_ : Sort 1), Sort 1 :=
-  fun (K : Sort 1) => ∀ (_ : K), Sort 0
+/-- Two half-turns restore the original phase. -/
+public theorem cycle : ∀ s : Phase, halfTurn (halfTurn s) = s := by decide
 
-/-- A binary continuation product. -/
-@[expose] public def Pair : ∀ (_ : Sort 1), ∀ (_ : Sort 1), Sort 1 :=
-  fun (A : Sort 1) => fun (B : Sort 1) => Product (∀ (_ : A), ∀ (_ : B), Sort 0)
+/-- A computable predicate on values of type `K`. -/
+public abbrev Product (K : Type) := K → Bool
 
-/-- Supply both fields in order. -/
-@[expose] public def pair :
-    ∀ (A : Sort 1), ∀ (B : Sort 1), ∀ (_ : A), ∀ (_ : B), Pair A B :=
-  fun (A : Sort 1) => fun (B : Sort 1) => fun (a : A) => fun (b : B) =>
-    fun (k : ∀ (_ : A), ∀ (_ : B), Sort 0) => k a b
+/-- Two carrier values in declaration order. -/
+public abbrev Pair (A B : Type) := A × B
 
-/-- Observe the first field through a predicate. -/
-@[expose] public def first :
-    ∀ (A : Sort 1), ∀ (B : Sort 1), ∀ (_ : Pair A B), Product (Product A) :=
-  fun (A : Sort 1) => fun (B : Sort 1) => fun (p : Pair A B) =>
-    fun (f : Product A) => p (fun (a : A) => fun (_ : B) => f a)
+/-- Pair the values of two carriers. -/
+@[expose] public def pair (A B : Type) (a : A) (b : B) : Pair A B := (a, b)
 
-/-- Observe the second field through a predicate. -/
-@[expose] public def second :
-    ∀ (A : Sort 1), ∀ (B : Sort 1), ∀ (_ : Pair A B), Product (Product B) :=
-  fun (A : Sort 1) => fun (B : Sort 1) => fun (p : Pair A B) =>
-    fun (f : Product B) => p (fun (_ : A) => fun (b : B) => f b)
+/-- Test the first component of a pair. -/
+@[expose] public def first (A B : Type) (p : Pair A B) (f : Product A) := f p.1
 
-/-- Leibniz equality transports any predicate from x to y. -/
-@[expose] public def Equal : ∀ (A : Sort 1), ∀ (_ : A), ∀ (_ : A), Sort 0 :=
-  fun (A : Sort 1) => fun (x : A) => fun (y : A) =>
-    ∀ (p : Product A), ∀ (_ : p x), p y
+/-- Test the second component of a pair. -/
+@[expose] public def second (A B : Type) (p : Pair A B) (f : Product B) := f p.2
 
-/-- The identity transport witnesses equal endpoints by reduction. -/
-@[expose] public def refl : ∀ (A : Sort 1), ∀ (x : A), Equal A x x :=
-  fun (A : Sort 1) => fun (x : A) => fun (p : Product A) => fun (h : p x) => h
+/-- Equality with the carrier given explicitly. -/
+public abbrev Equal (A : Type) (x y : A) := x = y
 
-/-- Supply both endpoints to a trace builder after checking their equality. -/
-@[expose] public def closed :
-    ∀ (A : Sort 1), ∀ (x : A), ∀ (y : A), ∀ (_ : Equal A x y),
-    ∀ (K : Sort 1), ∀ (_ : ∀ (_ : A), ∀ (_ : A), Product K), Product K :=
-  fun (A : Sort 1) => fun (x : A) => fun (y : A) => fun (_ : Equal A x y) =>
-    fun (K : Sort 1) => fun (build : ∀ (_ : A), ∀ (_ : A), Product K) => build x y
+/-- Witness equality of identical endpoints. -/
+public theorem refl (A : Type) (x : A) : Equal A x x := rfl
 
-/-- Accept a trace whose terminal evolution reduces to the static selector. -/
-@[expose] public def halted :
-    ∀ (e : Ternary), ∀ (_ : Equal Ternary e neutral),
-    ∀ (K : Sort 1), ∀ (_ : Product K), Product K :=
-  fun (e : Ternary) => fun (_ : Equal Ternary e neutral) =>
-    fun (K : Sort 1) => fun (trace : Product K) => trace
+/-- Build a trace predicate from endpoints proven equal. -/
+@[expose] public def closed (A : Type) (x y : A) (_ : Equal A x y)
+    (K : Type) (build : A → A → Product K) : Product K := build x y
 
-/-- Both pairs of opposite ticks are half-turns. After the two return
-strokes the full phase, and hence its projection, must close. -/
-@[expose] public def cycle :
-    ∀ (start : Phase),
-    ∀ (s0 : Ternary), ∀ (_ : Equal Ternary (polarity start) s0),
-    ∀ (s1 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn start)) s1),
-    ∀ (s2 : Ternary), ∀ (_ : Equal Ternary (returnStroke start) s2),
-    ∀ (s3 : Ternary), ∀ (_ : Equal Ternary (returnStroke (quarterTurn start)) s3),
-    ∀ (s4 : Ternary), ∀ (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4),
-    ∀ (_ : Equal Ternary s4 s0),
-    Equal Phase (quarterTurn (quarterTurn (quarterTurn (quarterTurn start)))) start :=
-  fun (start : Phase) =>
-  fun (s0 : Ternary) => fun (_ : Equal Ternary (polarity start) s0) =>
-  fun (s1 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn start)) s1) =>
-  fun (s2 : Ternary) => fun (_ : Equal Ternary (returnStroke start) s2) =>
-  fun (s3 : Ternary) => fun (_ : Equal Ternary (returnStroke (quarterTurn start)) s3) =>
-  fun (s4 : Ternary) => fun (_ : Equal Ternary (polarity (quarterTurn (quarterTurn (quarterTurn (quarterTurn start))))) s4) =>
-  fun (_ : Equal Ternary s4 s0) => refl Phase start
+/-- Accept a trace whose evolution has reached the neutral state. -/
+@[expose] public def halted (e : Ternary) (_ : Equal Ternary e neutral)
+    (K : Type) (trace : Product K) : Product K := trace
 
 -- The default generated injectivity equality depends on propositional extensionality.
 set_option genInjectivity false in
@@ -220,11 +177,17 @@ theorem Orbit.advance_lt (o : Orbit α) :
       Nat.lt_trans (Nat.lt_succ_self (k.val + m)) h
     change o.next (o.advance m k) = ⟨k.val + (m + 1), h⟩
     rw [Orbit.advance_lt o m k hm]
-    exact dif_pos h
+    unfold Orbit.next
+    split
+    · rfl
+    · contradiction
 
 theorem Orbit.next_last (o : Orbit α) :
-    o.next ⟨o.steps, Nat.lt_succ_self o.steps⟩ = ⟨0, Nat.succ_pos o.steps⟩ :=
-  dif_neg (Nat.lt_irrefl o.period)
+    o.next ⟨o.steps, Nat.lt_succ_self o.steps⟩ = ⟨0, Nat.succ_pos o.steps⟩ := by
+  unfold Orbit.next
+  split
+  · exact False.elim (Nat.lt_irrefl o.period (by assumption))
+  · rfl
 
 theorem addGap : ∀ (a b : Nat), a ≤ b → ∃ d : Nat, a + d = b
   | 0, b, _ => ⟨b, Nat.zero_add b⟩
@@ -263,12 +226,9 @@ public theorem Orbit.next_ne (o : Orbit α) (k : Fin o.period) (h : 1 < o.period
   intro heq
   have hv : (o.next k).val = k.val := congrArg Fin.val heq
   unfold Orbit.next at hv
-  cases Nat.decLt (k.val + 1) o.period with
-  | isTrue hlt =>
-    rw [dif_pos hlt] at hv
-    exact Nat.succ_ne_self k.val hv
-  | isFalse hnot =>
-    rw [dif_neg hnot] at hv
+  split at hv
+  · exact Nat.succ_ne_self k.val hv
+  · rename_i hnot
     have hle : o.period ≤ k.val + 1 := Nat.le_of_not_lt hnot
     have hk : 0 < k.val := Nat.lt_of_succ_lt_succ (Nat.lt_of_lt_of_le h hle)
     exact Nat.ne_of_gt hk hv.symm
@@ -390,5 +350,49 @@ public theorem counter_involutive (t : CyclicTensor α) (s : t.State)
       exact congrArg (fun ph => (some ⟨i, ph⟩ : t.State)) hphase
 
 end CyclicTensor
+
+/-- Field values and phase aliases are names supplied by the program. -/
+public abbrev Row := String × String
+
+/-- A named N declaration and the initial values of its fields. -/
+public structure Definition where
+  /-- Full name of the declaration. -/
+  name : String
+  /-- Short alias after `as`. -/
+  symbol : String
+  /-- Field names and values in source order. -/
+  fields : List Row
+  deriving Repr
+
+/-- Look up a declared field by name. -/
+@[expose] public def Definition.field (d : Definition) (name : String) : Option String :=
+  d.fields.lookup name
+
+/-- Each field has exactly one initial value. -/
+@[expose] public def validFields (fields : List Row) : Bool :=
+  let names := fields.map Prod.fst
+  !fields.isEmpty && names.eraseDups.length == names.length
+
+/-- Repeated phases are allowed, but their names and aliases must stay paired. -/
+@[expose] public def validPhases (phases : List Row) : Bool :=
+  !phases.isEmpty && phases.all fun a =>
+    phases.all fun b => (a.1 == b.1) == (a.2 == b.2)
+
+/-- Check that a dynamics header repeats the declaration's name and alias. -/
+@[expose] public def Definition.matches (d : Definition) (name symbol : String) : Bool :=
+  d.name == name && d.symbol == symbol
+
+/-- An ordered, nonempty phase table. Repeated rows retain distinct indices. -/
+public abbrev Dynamics := CyclicTensor.Orbit Row
+
+/-- Keep the declared subject and its alias together across both commands. -/
+@[expose] public def Definition.dynamize (d : Definition) (name symbol : String)
+    (_ : d.matches name symbol = true) (first : Row) (rest : List Row) : Dynamics :=
+  CyclicTensor.Orbit.fromList first rest
+
+/-- Read the phase at a zero-based tick, wrapping at the orbit's period. -/
+@[expose] public def CyclicTensor.Orbit.atTick {α : Type} (o : CyclicTensor.Orbit α)
+    (n : Nat) : α :=
+  o.table ⟨n % o.period, Nat.mod_lt _ (Nat.succ_pos o.steps)⟩
 
 end N

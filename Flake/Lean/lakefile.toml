@@ -36,8 +36,8 @@ path = ".lake/packages/axiomAudit"
 
 [[lean_lib]]
 name = "N"
-srcDir = "."
-roots = ["N.Parser"]
+srcDir = "N"
+roots = ["N"]
 leanOptions = { linter.extra.dupNamespace = false }
 
 [[lean_lib]]
