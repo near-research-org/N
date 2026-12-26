@@ -1,60 +1,72 @@
 # N Studio
 
-Studio runs a single particle on the lattice. Its color shows the direction of its next one-unit step. The symbol on its surface identifies the current phase.
+Studio opens [Math/Primitives.n](../../Math/Primitives.n). The six primitives occupy the nearest lattice points around the origin. Press **Play** or **Step forward** to move them outward. The panel icon in the upper right opens the source sidebar. Explorer stays pinned on the left of the tab row.
 
 ## Run the program
 
-Studio loads [Math/FTN.n](../../Math/FTN.n) on page load and when you open **Source**. The read-only panel highlights the executing row and shows its index within the period. Reopening unchanged source preserves playback. A changed program starts at tick zero.
+Open a mask file such as **Primitives.Math.n** to switch symbols on the balls and axes. The particles, colors and motion stay the same. Math uses a minus sign for the opposite of `i`, `j` or `k`. Physics uses an overbar for the anticolor of Red, Green or Blue.
 
-The browser interprets one `define` block followed by a matching `dynamize` block. Each indented `with` row pairs a name and an alias with `as`. The definition supplies each field once. Studio supports `position as Origin`, a starting color in the existing XZ plane (Red, Blue, Cyan or Yellow), and `chirality` set to Clockwise, Staticwise or CounterClockwise. Unsupported programs show an error.
-
-Each tick advances to the next declared phase, wrapping after the last row. Equal rows keep distinct indices. In Zeta, the sequence is τ, ι, π, ι. The two Iota rows have different successors. The phase table and the spatial path can have different periods.
-
-## Read the ball
-
-The symbol stays upright and centered on the front of the ball while the camera orbits.
-
-Four small cues identify the signed axes of the selected plane. Their colors and positions on the ball stay fixed across ticks. Rotating the camera changes their projection along with the displayed axes. If two axes line up, one pair of cues sits slightly farther inward so both colors stay visible.
-
-| Axis | +X | −X | +Y | −Y | +Z | −Z |
+| Notation | North | South | Up | Down | East | West |
 | --- | --- | --- | --- | --- | --- | --- |
-| Color | Red | Cyan | Green | Magenta | Blue | Yellow |
+| [Primitives](../../Math/Primitives.n) | N | S | U | D | E | W |
+| [Math](../../Math/Primitives.Math.n) | i | -i | j | -j | k | -k |
+| [Physics](../../Math/Primitives.Physics.n) | r | r̅ | g | g̅ | b | b̅ |
+| [Computation](../../Math/Primitives.Computation.n) | `100` (OneHot₀) | `011` (OneCold₀) | `010` (OneHot₁) | `101` (OneCold₁) | `001` (OneHot₂) | `110` (OneCold₂) |
 
-The default model starts clockwise in the +X / +Z plane. Its first step goes along red (+X). Then the ball turns blue (+Z), cyan (−X), and yellow (−Z). After four steps it is back at the origin. The lattice sites are discrete. The camera and playback controls never alter the model.
+In **Primitives.Computation.n**, the `dynamize` header supplies the three-bit symbol on each ball. The `Direction` field labels the positive axes `OneHot` and the negative axes `OneCold`. The subscript follows coordinate order, with X at index 0, Y at 1 and Z at 2. Opposite directions flip all three bits.
+
+In **Explorer**, expand **Primitives** to find the base file and its masks. This folder groups the existing files in the sidebar only. Opening a file creates a tab or selects its existing tab. Use × to close a file. Closing the last file returns to Explorer and leaves the scene visible.
+
+Type directly into the editor. Studio saves automatically after a short pause, including incomplete syntax. Switching files, closing a tab or hiding the sidebar keeps pending writes active. If the file changed on disk, Studio preserves your edits in the tab and reports the conflict.
+
+An unknown symbol displays as `?` in either the base file or a mask. The [N linter](../README.md#masks-and-unknown-symbols) warns about each unknown symbol. The program still compiles and runs.
+
+Editing the running file is available over loopback and the configured Tailscale hostname. Anyone with access to Studio over those addresses can save changes. The existing save endpoint checks the original file contents and replaces the file atomically. Saving never requires a successful parse.
+
+Studio starts the checkout's `n lsp` automatically. The `n.playback` command returns the checked primitive model from the same source snapshot used for highlighting. After a short pause in typing, the editor sends the current draft to `POST /api/highlight` on the same Studio server. This endpoint requires editor access. It sends the text to the language server in memory and closes that document after each request. Highlighting and autosave run independently.
+
+Studio reloads the saved file on page load, when opening the source preview and after saving. If a draft cannot run, Studio shows the error and keeps the source accessible for editing.
+
+Base and Physics use named headers such as `dynamize North as N` and `dynamize Red as r`. Math and Computation use the symbol alone, as in `dynamize i` and `dynamize 100`. Each header is followed by `with Direction as …` and then `and Position at …`. The direction sets the color. One tick moves the particle one lattice edge along that axis.
+
+| Direction | North | South | Up | Down | East | West |
+| --- | --- | --- | --- | --- | --- | --- |
+| Axis | +X | −X | +Y | −Y | +Z | −Z |
+
+The example intentionally repeats each compass letter in the declaration and its `Direction` field. The alias labels the ball. The direction controls its motion and color.
+
+Each primitive starts one step from the origin in its direction. At tick t its position is (t + 1) times that direction. The six paths stay disjoint, so each block can run independently.
 
 ## Watch a run
 
-- The camera starts centered on the origin. Click or tap the ball to follow it. Click it again, click the background or press Escape to return to the origin. With the ball focused by keyboard, Enter or Space toggles following.
-- Drag to orbit. Scroll or pinch to zoom. These gestures keep the selected focus.
+- The camera starts centered on the origin, with equal spacing between the six neighbors. Click or tap the ball to follow it. Click it again, click the background or press Escape to return to the origin. With the ball focused by keyboard, Enter or Space toggles following.
+- Drag to orbit. Scroll or swipe across the unit symbols above the scale bar. The centered symbol is the current unit. The bar always measures one of the displayed units. Scroll back to **ℓₚ** for the fitted particle view.
+- One lattice edge represents 1 ℓₚ. The **Gpc** view spans the approximate [observable diameter](https://www.nasa.gov/science-research/astrophysics/how-big-is-space-we-asked-a-nasa-expert-episode-61/) of 92 billion light-years. A marker locates particles smaller than a pixel. Scale changes only affect the camera.
+- The viewer uses React Three Fiber with Three.js and Drei. A single open grid follows the coordinate plane through the focus. At the horizon it switches to the more visible vertical plane. At wide scales the grid skips intermediate lines, keeping each line on an integer coordinate.
 - The transport controls reset playback, rewind at double speed, step backward, play or pause, step forward, and fast-forward at double speed. Normal playback advances one tick per second. Reset pauses at tick zero and keeps camera focus.
 
-[program.ts](src/lib/program.ts) interprets the saved file in the browser. [ring-clock.ts](src/lib/ring-clock.ts) computes the spatial step. The comparison test reads the same file through the native N parser and the browser interpreter and compares nine ticks.
+The [N runtime](../Runtime.lean) computes encounters and checks for a repeating pattern. [program.ts](src/lib/program.ts) uses those events to draw each tick. The default scene has no encounters. Programs with a `dynamize` phase table still play the original single-particle cycle.
 
-## Check and format N files
+## Check and run the same file
 
-Run these commands from [Flake/Lean](../../Flake/Lean). The input is standalone N source without a Lean import.
+From [Flake/Lean](../../Flake/Lean), use the [N CLI](../README.md) to verify the scene and compare its output with Studio.
 
 ```sh
-lake exe n ../../Math/FTN.n
-lake exe n ../../Math/FTN.n --ticks 9
-lake exe n fmt ../../Math/FTN.n
-lake exe n fmt --check ../../Math/FTN.n
-lake exe n fmt --write ../../Math/FTN.n
+lake exe n --verify ../../Math/Primitives.n
+lake exe n --run ../../Math/Primitives.n --ticks 9
 ```
 
-The formatter prints to standard output by default. Use `n fmt -` for standard input, `--check` to fail if a file needs formatting, or `--write` to update a checked `.n` file in place. It aligns `as` within each block, leaving four spaces after the longest left side. Definition rows use two spaces and phase rows use four.
-
-Tools can call [N.format](../Formatter.lean) directly. It returns formatted text or an error without doing file I/O. [N.parse](../Parser.lean) reads the program and supplies concrete names and rows to the [verifier](../Verifier.lean). The verifier imports nothing. It checks agreement between headers, field uniqueness and phase alias consistency. Studio applies its own additional limits on drawable programs.
+Studio additionally checks that the fields describe a particle it can draw.
 
 ## Local checks
 
-From `N/Studio`, install the locked dependencies with `npm ci` on a fresh checkout.
+From `N/Studio`, install the locked dependencies with `npm ci` on a fresh checkout. Both `npm run dev` and `npm run build` build the local CLI using Lake in `Flake/Lean`. Run `npm run build:cli` after changing Lean files during development. The production server needs the checkout and its built `Flake/Lean/.lake/build/bin/n` executable.
 
 ```sh
 npm run typecheck
-node --test tests/ring-clock.test.ts tests/ring-view.test.ts tests/billiards.test.ts tests/program.test.ts tests/program-lean.test.ts
+node --test tests/ring-clock.test.ts tests/ring-view.test.ts tests/billiards.test.ts tests/program.test.ts tests/program-lean.test.ts tests/cli.test.ts tests/lsp.test.ts tests/space.test.ts tests/turn-arrow.test.ts tests/zoom.test.ts tests/source-edit.test.ts
 npm run build
 npm start
 ```
 
-Open [Studio](http://127.0.0.1:4173/). Keep the server on a trusted network. The separate API provides scratch creation, save, formatting and native execution for existing clients.
+Open [Studio](http://127.0.0.1:4173/). Keep the server on a trusted network.

@@ -1,4 +1,6 @@
+import { formatN } from '@/lib/n-cli'
 import { formatNSource } from '@/lib/formatter'
+import { isProgramPath } from '@/lib/paths'
 import {
   assertTrustedRequest,
   errorResponse,
@@ -17,11 +19,13 @@ export async function POST(req: Request): Promise<Response> {
     const body = await parseJsonBody(req)
     const code = readStringField(body, 'code')
     if ('path' in body) {
-      resolveSourcePath(body.path, false)
+      resolveSourcePath(body.path)
     }
-    const formatted = await withJobSlot(async () => formatNSource(code))
+    const result = isProgramPath(body.path)
+      ? await formatN(code)
+      : { ok: true, code: await withJobSlot(async () => formatNSource(code)) }
     return Response.json(
-      { ok: true, code: formatted },
+      result,
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch (err) {

@@ -1,3 +1,5 @@
+import { checkN } from '@/lib/n-cli'
+import { isProgramPath } from '@/lib/paths'
 import {
   assertTrustedRequest,
   errorResponse,
@@ -17,9 +19,11 @@ export async function POST(req: Request): Promise<Response> {
     const body = await parseJsonBody(req)
     const code = readStringField(body, 'code')
     if ('path' in body) {
-      resolveSourcePath(body.path, false)
+      resolveSourcePath(body.path)
     }
-    const result = await withJobSlot(() => runPipeline(code, true))
+    const result = isProgramPath(body.path)
+      ? await checkN(code, true, body.path)
+      : await withJobSlot(() => runPipeline(code, true))
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {
     return errorResponse(err)

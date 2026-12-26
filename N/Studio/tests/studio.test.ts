@@ -16,7 +16,7 @@ import type { FileDocument, FileEntry, FormatResponse, HealthResponse, VerifyRes
 const studio = resolve(import.meta.dirname, '..')
 const root = resolve(studio, '../..')
 const hello = 'Experimental/Hello.lean'
-const kernel = 'Math/FTN.n'
+const kernel = 'Math/Primitives.n'
 function domainFiles() {
   const paths = [kernel]
   for (const folder of ['ComputerScience', 'Experimental', 'Langlands', 'StandardModel']) {
@@ -94,15 +94,15 @@ test('health reports live n-dev Lean', async () => {
   assert.match(health.leanToolchain, /Lean .*version 4\.32\.2\b/)
 })
 
-test('file list and file content match the domain folders and the read-only kernel', async () => {
+test('file list and file content match the domain folders and the editable program', async () => {
   const files = await api<FileEntry[]>('files')
   const expected = domainFiles()
   assert.deepEqual(files.filter(f => f.group !== 'Scratch').map(f => f.path).sort(), expected)
-  assert.deepEqual(files.filter(f => f.readonly).map(f => f.path), [kernel])
+  assert.deepEqual(files.filter(f => f.readonly).map(f => f.path), [])
   for (const path of expected) {
     const { content, readonly } = await file(path)
     assert.equal(content, read(path))
-    assert.equal(readonly, path === kernel)
+    assert.equal(readonly, false)
     const { preamble, body } = splitPreamble(content)
     assert.equal(joinSource(preamble, body), content)
     assert.doesNotMatch(body, /^(?:module|prelude|import)\b/)
@@ -501,39 +501,47 @@ test('all three color gauges rotate forward and anti colors in lockstep', () => 
   }
 })
 
-test('Studio opens a single solid ball on the lattice at the root and former viewer paths', async () => {
-  for (const path of ['/', '/Math/FTN', '/Math/FTN.n', '/StandardModel/Bosons']) {
+test('Studio opens the six primitives at the root and former viewer paths', async () => {
+  const primitives = [
+    ['N', '1,0,0', '#eb3d3d'], ['S', '-1,0,0', '#1fccdf'],
+    ['U', '0,1,0', '#29c75c'], ['D', '0,-1,0', '#e03dbd'],
+    ['E', '0,0,1', '#337af5'], ['W', '0,0,-1', '#f0c729'],
+  ]
+  for (const path of ['/', '/Math/Primitives', '/Math/Primitives.n', '/Math/FTN', '/Math/FTN.n', '/StandardModel/Bosons']) {
     const response = await fetch(url + path)
     assert.equal(response.status, 200)
     const html = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')
     assert.match(html, /N Studio/)
-    assert.match(html, /data-view="single-ring" data-tick="0" data-spin="clockwise"/)
-    assert.match(html, /data-direction="\+X" data-position="0,0,0"/)
-    assert.equal(html.match(/data-particle="/g)?.length, 1)
-    const scene = html.match(/<svg class="ring-scene"[^]*?<\/svg>/)?.[0]
+    assert.match(html, /data-view="particles" data-tick="0"/)
+    assert.equal(html.match(/data-particle="/g)?.length, primitives.length)
+    const scene = html.match(/<div class="ring-scene"[^]*?<\/div><\/div>(?=<div class="zoom-scale")/)?.[0]
     assert.ok(scene)
-    assert.match(scene, /class="lattice-sites"/)
+    assert.match(scene, /<canvas/)
+    assert.doesNotMatch(scene, /class="lattice-sites"/)
     assert.equal(scene.match(/data-axis="/g)?.length, 6)
-    assert.match(scene, /data-style="solid"/)
-    assert.match(scene, /data-ball="#eb3d3d"/)
+    for (const [alias, position, color] of primitives) {
+      const axis: string = scene.split(`data-axis="${alias}"`)[1]?.split('</span>')[0]
+      assert.ok(axis?.endsWith(`>${alias}`), alias)
+      const ball: string = scene.split(`data-particle="${alias}"`)[1]?.split('data-particle=')[0]
+      assert.ok(ball?.includes(`data-position="${position}" data-direction="${alias}"`), alias)
+      assert.ok(ball.includes(`aria-label="Follow particle ${alias}" aria-pressed="false"`), alias)
+      assert.ok(ball.includes(`data-ball="${color}"`), alias)
+      assert.ok(ball.includes(`>${alias}</button>`), alias)
+    }
     assert.match(scene, /data-focus="origin"/)
-    assert.match(scene, /aria-label="Follow particle" aria-pressed="false"/)
-    assert.deepEqual([...scene.matchAll(/data-cue="([^"]+)"[^>]+fill="([^"]+)"/g)].map(m => [m[1], m[2]]),
-      [['+X', '#eb3d3d'], ['+Z', '#337af5'], ['−X', '#1fccdf'], ['−Z', '#f0c729']])
-    const symbol = scene.match(/<text [^>]*>τ<\/text>/)?.[0]
-    assert.ok(symbol)
-    assert.match(symbol, /text-anchor="middle"/)
+    assert.doesNotMatch(scene, /data-cue=/)
+    const symbol = scene.split('data-particle="N"')[1]?.split('</button>')[0]
     assert.match(symbol, /text-shadow:/)
     assert.doesNotMatch(symbol, /stroke[=:]|paint-order/)
-    assert.doesNotMatch(scene, /data-spot=|<circle r="\.465"/)
-    assert.doesNotMatch(scene, /data-heading=|data-turn-to=|data-orbit=/)
-    assert.deepEqual([...scene.matchAll(/data-site="([^"]+)"/g)].map(m => m[1]),
-      ['0,0,0', '1,0,0', '1,0,1', '0,0,1'])
-    assert.doesNotMatch(scene, /data-rim=|data-edge=|<linearGradient/)
-    assert.doesNotMatch(scene, /target-site|data-target|data-next/)
+    assert.doesNotMatch(scene, /data-spot=|data-heading=|data-orbit=|data-site=|data-target=/)
     // The program can contain words such as Clockwise that are absent from the controls.
     const viewer = html.replace(/<code>[^]*?<\/code>/g, '')
-    assert.doesNotMatch(viewer, /<header|<select|<dialog|Choose ring|Particle styles|Face ring|Show axes|Reset view|Particle colors|Internal spin|>Tick |>(Now|Next|Clockwise|Play)<[\/]/)
+    assert.match(viewer, /class="zoom-scale" role="slider"[^>]+aria-valuetext="ℓₚ"/)
+    assert.match(viewer, /class="scale-track"><span data-active="true">ℓₚ<\/span>/)
+    assert.doesNotMatch(viewer, /class="zoom-menu|aria-haspopup="menu"/)
+    assert.match(scene, /data-unit="ℓₚ"/)
+    assert.doesNotMatch(viewer, /zoom-ruler|Planck length|View width|aria-label="Zoom (in|out)"/)
+    assert.doesNotMatch(viewer, /<header|<dialog|Choose ring|Particle styles|Face ring|Show axes|Reset view|Particle colors|Internal spin|>(Now|Next|Clockwise|Play)<[\/]/)
     const dock = html.match(/<div class="ring-dock"[^]*?<\/div>/)?.[0]
     assert.ok(dock)
     const buttons = [...dock.matchAll(/<button [^>]*aria-label="([^"]+)"[^>]*>(.*?)<\/button>/g)]
@@ -545,16 +553,124 @@ test('Studio opens a single solid ball on the lattice at the root and former vie
     assert.match(html, /aria-expanded="false" aria-controls="source-preview" aria-label="Show source"/)
     const panel = html.match(/<aside id="source-preview" hidden=""[^]*?<\/aside>/)?.[0]
     assert.ok(panel)
-    assert.match(panel, /class="source-title".*Zeta.*ζ.*Phase/)
-    assert.doesNotMatch(panel, /FTN|Draft/)
+    assert.match(panel, /data-slot="sidebar"/)
+    assert.doesNotMatch(panel, /<select|aria-label="Edit source"|>Edit<|>Save<|source-title|FTN|Draft/)
+    assert.match(panel, /role="tablist"[^>]*aria-label="N files"/)
+    assert.match(panel, /role="tabpanel"/)
+    const tabs = [...panel.matchAll(/<button [^>]*role="tab"[^>]*>(.*?)<\/button>/g)]
+    assert.match(tabs[0][1], /Explorer$/)
+    assert.doesNotMatch(panel, /Close Explorer/)
+    if (path === '/') {
+      assert.equal(tabs.length, 1)
+      assert.match(tabs[0][0], /aria-selected="true"/)
+      assert.ok(panel.includes('Primitives</button>'))
+      for (const suffix of ['', '.Math', '.Physics', '.Computation']) {
+        assert.ok(panel.includes(`title="Math/Primitives${suffix}.n"`))
+      }
+      continue
+    }
+    assert.equal(tabs.length, 2)
+    assert.doesNotMatch(panel, /class="source-tree"/)
+    assert.match(tabs[1][0], /aria-selected="true"/)
+    assert.match(tabs[1][0], /title="Math\/Primitives\.n"/)
+    assert.match(panel, /aria-label="Close Primitives\.n"/)
     const code = panel.match(/<code>([^]*?)<\/code>/)?.[1]
     assert.ok(code)
-    assert.equal(code.replace(/<[^>]*>/g, ''), read(kernel).replace(/\r\n/g, '\n'))
-    assert.equal(code.match(/aria-current="step"/g)?.length, 1)
-    assert.match(code, /aria-current="step"[^>]*>.*<span class="source-symbol">τ<\/span>/)
+    const text = code.replace(/<[^>]*>/g, '')
+    assert.equal(text, read(kernel).replace(/\r\n/g, '\n'))
+    assert.deepEqual([...text.matchAll(/^dynamize (\w+)/gm)].map(m => m[1]), ['North', 'South', 'Up', 'Down', 'East', 'West'])
+    assert.match(code, /class="source-keyword">dynamize</)
+    assert.match(code, /class="source-keyword">with</)
+    assert.match(code, /class="source-keyword">and</)
+    assert.match(code, /class="source-property">Direction</)
+    assert.match(code, /class="source-keyword">at</)
+    assert.match(code, /class="source-number">1</)
+    for (const [alias] of primitives) {
+      assert.equal(code.split(`class="source-symbol">${alias}<`).length - 1, 2)
+      assert.match(text, new RegExp(`^dynamize +\\w+ +as ${alias}\\n +with Direction +as ${alias}\\n +and Position +at `, 'm'))
+    }
+    assert.doesNotMatch(code, />define</)
+    assert.doesNotMatch(code, /aria-current="step"/)
     assert.doesNotMatch(html, /<textarea|contenteditable="true"|periodic table|Particle spin preview/i)
     assert.doesNotMatch(html, /aria-label="(?:Math|Physics|Mixed Prime|Domain view|Color gauge|Allowed colors)"/)
   }
+})
+
+test('Studio highlights distinct drafts without saving, verifying or running them', async () => {
+  const saved = read(kernel)
+  const highlight = (code: string) => api<{ start: number; end: number; kind: string }[][]>('highlight', { code })
+  const [draft, note] = await Promise.all([highlight('with name as'), highlight('-- define ζ')])
+  assert.deepEqual(draft, [[
+    { start: 0, end: 4, kind: 'keyword' }, { start: 5, end: 9, kind: 'property' },
+    { start: 10, end: 12, kind: 'keyword' },
+  ]])
+  assert.deepEqual(note, [[{ start: 0, end: 11, kind: 'comment' }]])
+  await api('highlight', { code: 42 }, 400)
+  await api('highlight', { code: saved }, 403, { origin: 'https://untrusted.example' })
+  assert.equal(read(kernel), saved)
+})
+
+test('N source routes delegate to the CLI without writing the saved program', async () => {
+  const code = read(kernel)
+  const send = (endpoint: string, text: string) => api<VerifyResult>(endpoint, { path: kernel, code: text })
+  const formatted = await api<FormatResponse>('format', {
+    path: kernel, code: code.replace('dynamize North', 'dynamize   North'),
+  })
+  assert.deepEqual(formatted, { ok: true, code })
+  const verify = await send('verify', code)
+  assert.equal(verify.ok, true)
+  assert.equal(verify.axiomsUsed, null)
+  assert.equal(verify.auditOk, false)
+  const run = await send('run', code.replace(/^(dynamize North +as )N$/m, '$1T'))
+  assert.equal(run.runOk, true)
+  assert.match(run.stdout ?? '', /T at \(1, 0, 0\)/)
+  assert.equal(run.stdout?.match(/ at \(/g)?.length, 6)
+  assert.doesNotMatch(run.stdout ?? '', /collision/i)
+  for (const endpoint of ['verify', 'run']) {
+    const failed = await send(endpoint, code.replace(/^(dynamize South +as )S$/m, '$1N'))
+    assert.equal(failed.ok, false)
+    assert.match(failed.diagnostics[0].message, /names and symbols/)
+    assert.ok(!failed.stdout)
+    await api(endpoint, { path: '../Math/Primitives.n', code }, 403)
+  }
+  assert.equal(read(kernel), code)
+})
+
+test('masks select a notation without changing the running source', async () => {
+  const base = read(kernel)
+  const masks = {
+    Math: ['i', '−i', 'j', '−j', 'k', '−k'],
+    Physics: ['r', 'r̅', 'g', 'g̅', 'b', 'b̅'],
+    Computation: ['100', '011', '010', '101', '001', '110'],
+  }
+  for (const [name, labels] of Object.entries(masks)) {
+    const path = `Math/Primitives.${name}.n`
+    const code = read(path)
+    for (const route of ['/?mask=' + name, '/' + path]) {
+      const response = await fetch(url + route)
+      assert.equal(response.status, 200)
+      const page = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')
+      assert.ok(page.includes(`data-mask="${name}"`))
+      const viewer = page.match(/<div class="ring-scene"[^]*?<\/div><\/div>(?=<div class="zoom-scale")/)?.[0] ?? ''
+      assert.equal(viewer.match(/data-particle=/g)?.length, 6)
+      assert.equal(viewer.match(/data-axis=/g)?.length, 6)
+      for (const [index, key] of ['N', 'S', 'U', 'D', 'E', 'W'].entries()) {
+        for (const group of ['axis', 'particle']) {
+          const label: string | undefined = viewer.split(`data-${group}="${key}"`)[1]
+            ?.split(`data-${group}=`)[0].match(/>([^<]*)<\/(?:button|span)>/)?.[1]
+          const axis = name === 'Computation' && group === 'axis'
+            ? ['OneHot₀', 'OneCold₀', 'OneHot₁', 'OneCold₁', 'OneHot₂', 'OneCold₂'][index] : undefined
+          assert.equal(label, axis ?? labels[index], `${name} ${group} ${key}`)
+          if (axis) assert.ok(viewer.includes(`aria-label="Follow particle ${labels[index]} (${axis})"`))
+        }
+      }
+    }
+    const run = await api<VerifyResult>('run', { path, code })
+    assert.ok(run.ok && run.runOk && run.lintOk)
+    assert.deepEqual(run.diagnostics, [])
+    assert.equal(read(path), code)
+  }
+  assert.equal(read(kernel), base)
 })
 
 test('host, origin and path jail reject untrusted reads and writes', async () => {
@@ -567,11 +683,12 @@ test('host, origin and path jail reject untrusted reads and writes', async () =>
   assert.equal(status, 403)
   await api('format', { code: '' }, 403, { Origin: 'https://bad.invalid' })
   await api('file?path=N/Primes.lean&path=N/Primes.lean', undefined, 403)
-  for (const path of ['../Flake/Git/config', 'N/Studio/scratch/../../N/Primes.lean', 'N/Verifier.lean', '/etc/passwd', 'N/Studio/scratch/.lean']) {
+  for (const path of ['../Flake/Git/config', 'N/Studio/scratch/../../N/Primes.lean', 'N/Verifier.lean', 'N/Lsp.lean', '/etc/passwd', 'N/Studio/scratch/.lean']) {
     await file(path, 403)
     await api('save', { path, original: 'stale', content: 'denied' }, 403)
   }
-  await api('save', { path: kernel, original: 'stale', content: 'denied' }, 403)
+  await api('save', { path: kernel, original: 'stale', content: 'denied' }, 409)
+  await api('save', { path: kernel, content: 'denied' }, 400)
   await api('new', { name: '../Bad' }, 400)
   await api('format', { code: '' }, 415, { 'Content-Type': 'text/plain' })
 })

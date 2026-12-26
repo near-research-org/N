@@ -1,5 +1,6 @@
-import { indexSource, sourceImports, type AxisIndex } from './language'
-import { spawn } from 'node:child_process'
+import { indexSource, sourceImports, type AxisIndex } from './language.ts'
+import { isProgramPath, KERNEL } from './paths.ts'
+import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import fsp from 'node:fs/promises'
@@ -7,7 +8,7 @@ import os from 'node:os'
 import path from 'node:path'
 import type { Diagnostic, FileEntry, HealthResponse, VerifyResult } from './types'
 
-export const KERNEL = 'Math/FTN.n'
+export { KERNEL }
 
 function resolveRoot(): string {
   let dir = process.cwd()
@@ -35,6 +36,7 @@ const EXCLUDED_PATHS = new Set([
   'N/Formatter.lean',
   'N/Cli.lean',
   'N/Linter.lean',
+  'N/Lsp.lean',
   'N/Compiler.lean',
   'N/Runtime.lean',
 ])
@@ -42,7 +44,7 @@ export const SCRATCH_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}\.lean$/
 
 function discoverDomains(): string[] {
   const dirs: string[] = []
-  for (const entry of fs.readdirSync(ROOT, { withFileTypes: true })) {
+  for (const entry of fs.readdirSync(/* turbopackIgnore: true */ ROOT, { withFileTypes: true })) {
     if (!entry.isDirectory() || entry.name.startsWith('.') || SYSTEM_DIRS.has(entry.name)) continue
     dirs.push(entry.name)
   }
@@ -127,6 +129,15 @@ export function assertTrustedRequest(req: Pick<Request, 'headers'>): void {
   }
 }
 
+// Call after assertTrustedRequest. Keep editing the running example local to
+// this machine and its trusted Tailscale host, including the browser origin.
+export function canEditProgram(headers: Headers): boolean {
+  const host = extractHostname(headers.get('host') ?? '')
+  const local = (name: string) => ['localhost', '127.0.0.1', '[::1]'].includes(name) || name.endsWith('.ts.net')
+  const origin = headers.get('origin')
+  return local(host) && (!origin || local(new URL(origin).hostname))
+}
+
 export function jailedPath(target: string): string {
   const resolved = path.resolve(target)
   requireCondition(resolved === target && resolved.startsWith(ROOT + path.sep), 403, 'Forbidden path')
@@ -148,11 +159,11 @@ function domainSources(): Set<string> {
     try {
       const stat = fs.lstatSync(full, { throwIfNoEntry: false })
       if (!stat || stat.isSymbolicLink()) return
-      if (stat.isDirectory() && rel !== KERNEL) {
+      if (stat.isDirectory() && !isProgramPath(rel)) {
         for (const name of fs.readdirSync(jailedPath(full)).sort()) {
           if (!name.startsWith('.') && !name.includes('\\')) visit(rel + '/' + name)
         }
-      } else if (stat.isFile() && stat.nlink === 1 && (rel === KERNEL || rel.endsWith('.lean')) && fs.realpathSync(full) === full) {
+      } else if (stat.isFile() && stat.nlink === 1 && (isProgramPath(rel) || rel.endsWith('.lean')) && fs.realpathSync(full) === full) {
         sources.add(rel)
       }
     } catch (err) {
@@ -161,17 +172,16 @@ function domainSources(): Set<string> {
     }
   }
   for (const domain of discoverDomains()) visit(domain)
-  visit(KERNEL)
   return sources
 }
 
-export function resolveSourcePath(relPath: unknown, write = false): string {
+export function resolveSourcePath(relPath: unknown): string {
   requireCondition(typeof relPath === 'string' && !relPath.includes('\0'), 403, 'Forbidden path')
   if (relPath.startsWith('N/Studio/scratch/')) {
     requireCondition(SCRATCH_NAME.test(relPath.slice('N/Studio/scratch/'.length)))
     jailedPath(SCRATCH)
   } else {
-    requireCondition((!write || relPath !== KERNEL) && domainSources().has(relPath))
+    requireCondition(domainSources().has(relPath))
   }
   // Workspace files are live inputs, never deployment assets.
   const target = jailedPath(path.join(/* turbopackIgnore: true */ ROOT, relPath))
@@ -182,7 +192,7 @@ export function resolveSourcePath(relPath: unknown, write = false): string {
   return target
 }
 
-export function listFiles(): FileEntry[] {
+export function listFiles(editProgram = false): FileEntry[] {
   const paths = [...domainSources()]
   if (fs.existsSync(SCRATCH)) {
     const scratchDir = jailedPath(SCRATCH)
@@ -201,7 +211,7 @@ export function listFiles(): FileEntry[] {
   return paths.map(p => ({
     path: p,
     name: path.basename(p),
-    readonly: p === KERNEL,
+    readonly: isProgramPath(p) && !editProgram,
     group: p.startsWith('N/Studio/') ? 'Scratch' : p.split('/')[0],
   }))
 }
@@ -261,6 +271,7 @@ export async function withJobSlot<T>(fn: () => Promise<T>): Promise<T> {
 export async function writeSourceFile(
   body: Record<string, unknown>,
   createNew: boolean,
+  editProgram = false,
 ): Promise<{ ok: true; path: string; content: string; readonly: false }> {
   let relPath: string
   let content: string
@@ -276,7 +287,11 @@ export async function writeSourceFile(
   }
 
   return withWriteLock(async () => {
-    const target = resolveSourcePath(relPath, true)
+    if (isProgramPath(relPath)) {
+      requireCondition(editProgram, 403, 'Editing this program requires local or Tailscale access.')
+      requireCondition(typeof body.original === 'string', 400, 'Missing original source.')
+    }
+    const target = resolveSourcePath(relPath)
     if (path.dirname(target) === SCRATCH) {
       await fsp.mkdir(SCRATCH, { recursive: true })
       jailedPath(SCRATCH)
@@ -319,7 +334,7 @@ export interface CommandResult {
 export async function runCommand(
   cmd: string,
   args: readonly string[],
-  options: { timeoutMs?: number; input?: string; cwd?: string; env?: NodeJS.ProcessEnv } = {},
+  options: { timeoutMs?: number; maxBytes?: number; input?: string; cwd?: string; env?: NodeJS.ProcessEnv } = {},
 ): Promise<CommandResult> {
   const timeoutMs = options.timeoutMs ?? 20_000
   return new Promise<CommandResult>(resolve => {
@@ -334,7 +349,7 @@ export async function runCommand(
     }
 
     let timer: ReturnType<typeof setTimeout>
-    let child
+    let child: ChildProcessWithoutNullStreams
     try {
       child = spawn(cmd, [...args], {
         shell: false,
@@ -354,8 +369,20 @@ export async function runCommand(
 
     child.stdout.setEncoding('utf-8')
     child.stderr.setEncoding('utf-8')
-    child.stdout.on('data', (chunk: string) => { stdout += chunk })
-    child.stderr.on('data', (chunk: string) => { stderr += chunk })
+    let bytes = 0
+    function collect(chunk: string, stream: 'stdout' | 'stderr') {
+      if (settled) return
+      bytes += Buffer.byteLength(chunk)
+      if (options.maxBytes && bytes > options.maxBytes) {
+        child.kill('SIGKILL')
+        finish(125, 'Output exceeded size limit')
+      } else if (stream === 'stdout') stdout += chunk
+      else stderr += chunk
+    }
+    child.stdout.on('data', (chunk: string) => collect(chunk, 'stdout'))
+    child.stderr.on('data', (chunk: string) => collect(chunk, 'stderr'))
+    // A timed-out process may close its pipe while source is still being sent.
+    child.stdin.on('error', () => finish(127, 'Tool input unavailable'))
     child.on('error', err => finish(127, err.message))
     child.on('close', code => finish(code ?? 1))
 

@@ -1,4 +1,4 @@
-import { axisLabel, colorForDirection, rimDirections, RINGS, type Ring, type Vec3 } from './ring-clock.ts'
+import { RINGS, type Ring, type Vec3 } from './ring-clock.ts'
 
 export interface Camera {
   yaw: number
@@ -24,7 +24,8 @@ export function projectedOrigin(size: { width: number; height: number }, focus: 
 }
 
 export function home(ring: Ring = RINGS[0]): Camera {
-  return { yaw: -.85, elevation: 1.01, zoom: 1, reference: ring }
+  // Look down a body diagonal so the six nearest neighbors are equally spaced.
+  return { yaw: -Math.PI / 4, elevation: Math.asin(1 / Math.sqrt(3)), zoom: 1, reference: ring }
 }
 export const HOME = home()
 export function faceOn(ring: Ring): Camera {
@@ -62,33 +63,12 @@ function cameraBasis({ yaw, elevation, reference }: Camera) {
   }
 }
 
-// The four bearings belong to the plane, independent of the particle's
-// heading. Keep the dots near the silhouette, clear of the phase symbol.
-function planeCues(ring: Ring, view: ReturnType<typeof cameraBasis>) {
-  const cues = rimDirections(ring).map(axis => {
-    const { x, y, z } = view(axis)
-    const length = Math.hypot(x, y)
-    // An axis pointing directly at the camera has no screen bearing.
-    const bearing = length < 1e-8 ? { x: 0, y: Math.sign(z) } : { x: x / length, y: y / length }
-    return { label: axisLabel(axis), color: colorForDirection(axis).hex, ...bearing }
-  })
-  // Viewed edge-on, two axes can share a bearing. Inset one opposite pair
-  // just enough to keep both colors visible without rotating either one.
-  const [a, b] = cues
-  const separation = Math.abs(a.x * b.y - a.y * b.x)
-  return cues.map(({ label, color, x, y }, index) => {
-    const radius = .85 - (index % 2) * Math.max(0, .27 - .63 * separation)
-    return { label, color, x: x * radius, y: y * radius }
-  })
-}
-
 export function ballView(camera: Camera, ring: Ring, direction: Vec3) {
   const view = cameraBasis(camera)
   const pole = normal(ring)
   const across = cross(direction, pole)
   return {
     pole: view(pole), forward: view(direction), across: view(across),
-    cues: planeCues(ring, view),
   }
 }
 

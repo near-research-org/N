@@ -36,15 +36,14 @@ let
   imageRef = "${image.imageName}:${image.imageTag}";
   loadImage = ''
     set -euo pipefail
-    # Stage Lean sources at launch. The linter also reads the original
-    # Lake configuration at its repository-relative path.
+    # Stage both the toolchain sources and the N programs they operate on.
     if [[ -f Lean/lakefile.toml ]]; then cd ..; fi
     test -f Flake/Lean/lakefile.toml
     umask 022
     src="$(mktemp -d)"
     trap 'rm -rf "$src"' EXIT
     find . -type d \( -name '.?*' -o -path ./N/Studio -o -path ./MillenniumProblems -o -path ./Flake/Git \) -prune -o \
-      -type f \( -name '*.lean' -o -path ./Flake/Lean/lakefile.toml \) -print0 |
+      -type f \( -name '*.lean' -o -name '*.n' -o -path ./Flake/Lean/lakefile.toml \) -print0 |
     while IFS= read -r -d "" file; do
       mkdir -p "$src/$(dirname "$file")"
       install -m 644 "$file" "$src/$file"

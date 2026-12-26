@@ -1,90 +1,190 @@
-import { colorForDirection, frameAt, rimDirections, RINGS, type Ring, type Spin } from './ring-clock.ts'
+import { axisLabel, colorForDirection, directionForColor, straightFrame, type Vec3, type Spin } from './ring-clock.ts'
+
+/** Source lines in n --run --json are one-based. */
+export type Row = { line: number; name: string; symbol: string }
+export type Cycle = { definition: Row; fields: Row[]; dynamics: Row; cycle: Row[] }
+type Collision = { tick: number; position: Vec3 }
+export type SceneEvent = Collision & {
+  members: string[]
+  mix: Vec3
+  phases: { offset: Vec3; members: string[]; directions: Vec3[] }[][]
+}
+export type Scene = {
+  mask?: { rows: Row[]; warnings: string[] }
+  particles: (Row & { display?: string; axisSymbol?: string; position: Vec3; direction: Vec3 })[]
+  collision: Collision | null
+  events: SceneEvent[]
+  closure: { start: number; period: number; translation: Vec3 } | null
+  interaction: (Row & { meetingLine: number; members: string[]; position: Vec3; cycle?: number }) | null
+}
+export type Examples = {
+  examples: Scene[]
+  axes: { name: string; symbol: string; direction: Vec3; display: string }[]
+  mask?: Scene['mask']
+  warnings: string[]
+}
+export type Playback = (Cycle | Scene | Examples | { error: string }) & { warnings?: string[] }
+export type Ball = { group?: string; symbol: string; position: Vec3; direction?: Vec3; color: string; members?: string[]; name?: string }
 
 export type SourceLine = { text: string; symbol?: string; field?: string }
-type Phase = SourceLine & { name: string; symbol: string }
 export type Program = {
   name: string
   symbol: string
-  ring: Ring
-  spin: Spin
-  phases: Phase[]
+  direction: Vec3
+  spin?: Spin
+  phases: Row[]
 }
 
 type Result = { lines: SourceLine[] } & (
-  | { program: Program; error?: never }
-  | { program?: never; error: string }
+  | { program: Program; scene?: never; collection?: never; error?: never }
+  | { program?: never; scene: Scene; collection?: never; error?: never }
+  | { program?: never; scene?: never; collection: Examples; error?: never }
+  | { program?: never; scene?: never; collection?: never; error: string }
 )
 
-// The viewer has one oriented XZ plane. A color selects a starting point
-// within it, never a new plane.
-const plane = rimDirections(RINGS[0])
 const spins = new Map<string, Spin>([
   ['Clockwise', 'clockwise'], ['Staticwise', 'staticwise'], ['CounterClockwise', 'counter-clockwise'],
 ])
-const row = /^(define|dynamize|with)\s+([\p{L}_][\p{L}\p{N}_']*)\s+as\s+([\p{L}_][\p{L}\p{N}_']*)$/u
 
-/** Browser interpreter for one definition and its ordered phase table. */
-export function readProgram(source: string | null): Result {
+/** Map the CLI's color to a signed direction and annotate the original source. */
+export function presentProgram(source: string | null, playback: Playback): Result {
   const lines: SourceLine[] = source?.split(/\r?\n/).map(text => ({ text })) ?? []
-  if (source === null) return { lines, error: 'Source unavailable.' }
-  const fields = new Map<string, string>()
-  const phases: Phase[] = []
-  let subject: { name: string; symbol: string } | undefined
-  let block: 'define' | 'fields' | 'phases' = 'define'
-  let indent = 0
-  for (const [i, line] of lines.entries()) {
-    const code = line.text.split('--', 1)[0].trim()
-    if (!code) continue
-    const fail = (message: string): Result => ({ lines, error: `Line ${i + 1} — ${message}` })
-    const match = row.exec(code)
-    if (!match) return fail('Expected a name and alias separated by “as”.')
-    const [, keyword, name, symbol] = match
-    const column = line.text.search(/\S/)
-    if (keyword === 'define') {
-      if (block !== 'define') return fail('Studio runs one definition at a time.')
-      if (name === symbol) return fail('Choose a distinct alias for the definition.')
-      subject = { name, symbol }
-      block = 'fields'
-      indent = column
-      line.symbol = symbol
-    } else if (keyword === 'dynamize') {
-      if (!subject || block !== 'fields') return fail('Expected a definition before the phase list.')
-      if (name !== subject.name || symbol !== subject.symbol) {
-        return fail(`Expected “dynamize ${subject.name} as ${subject.symbol}”.`)
-      }
-      block = 'phases'
-      indent = column
-      line.symbol = symbol
-    } else if (block === 'define' || column <= indent) {
-      return fail('Indent each “with” row under its declaration.')
-    } else if (block === 'fields') {
-      if (fields.has(name)) return fail(`Duplicate field “${name}”.`)
-      if (!['color', 'position', 'chirality'].includes(name)) return fail(`Unsupported field “${name}”.`)
-      fields.set(name, symbol)
-      line.field = name
-    } else {
-      if (phases.some(p => (p.name === name) !== (p.symbol === symbol))) {
-        return fail('A phase name and its alias must always occur together.')
-      }
-      phases.push(Object.assign(line, { name, symbol }))
+  if ('error' in playback) return { lines, error: playback.error }
+  if ('examples' in playback) {
+    for (const { interaction } of playback.examples) {
+      if (interaction) lines[interaction.line - 1].symbol = interaction.symbol
     }
+    return { lines, collection: playback }
+  }
+  if ('particles' in playback) {
+    for (const row of playback.particles) lines[row.line - 1].symbol = row.display ?? row.symbol
+    if (playback.mask) {
+      for (const row of playback.mask.rows) lines[row.line - 1].symbol = row.symbol
+    }
+    const header = playback.interaction
+    if (header) lines[header.line - 1].symbol = header.symbol
+    return { lines, scene: playback }
   }
 
-  if (!subject || !phases.length) return { lines, error: 'A definition and at least one phase are required.' }
-  const color = fields.get('color')
-  const start = plane.findIndex(direction => colorForDirection(direction).name === color)
-  if (start < 0) return { lines, error: 'Choose Red, Blue, Cyan or Yellow in the XZ plane.' }
-  if (fields.get('position') !== 'Origin') return { lines, error: 'Studio requires “position as Origin”.' }
-  const spin = spins.get(fields.get('chirality') ?? '')
-  if (!spin) return { lines, error: 'Choose Clockwise, Staticwise or CounterClockwise for chirality.' }
-  const ring = { start: plane[start], quarter: plane[(start + 1) % plane.length] }
-  return { lines, program: { ...subject, ring, spin, phases } }
+  const { definition, dynamics, fields, cycle } = playback
+  for (const row of [definition, dynamics, ...cycle]) lines[row.line - 1].symbol = row.symbol
+  const values = new Map<string, string>()
+  for (const field of fields) {
+    lines[field.line - 1].field = field.name
+    if (!['color', 'position', 'chirality'].includes(field.name)) {
+      return { lines, error: `Line ${field.line} — Unsupported field “${field.name}”.` }
+    }
+    values.set(field.name, field.symbol)
+  }
+
+  const direction = directionForColor(values.get('color') ?? '')
+  if (!direction) return { lines, error: 'Choose Red, Cyan, Green, Magenta, Blue or Yellow.' }
+  if (values.get('position') !== 'Origin') return { lines, error: 'Studio requires “position as Origin”.' }
+  const spin = spins.get(values.get('chirality') ?? '')
+  if (values.has('chirality') && !spin) return { lines, error: 'Choose Clockwise, Staticwise or CounterClockwise for chirality.' }
+  return { lines, program: { name: definition.name, symbol: definition.symbol, direction, spin, phases: cycle } }
 }
 
 export function runAt(program: Program, tick: number) {
-  const { ring, spin, phases } = program
-  const frame = frameAt(tick, spin, ring)
-  // Match Dynamics.atTick even when two rows have the same alias.
+  const { direction, phases } = program
+  const frame = straightFrame(tick, direction)
   const index = tick % phases.length
   return { ...frame, phase: phases[index], index }
+}
+
+/** Keep particle identity and axis identity stable, including when every label is ?. */
+export function notationFor(scene: Scene, imported?: Examples['axes']) {
+  const particles = new Map<string, string>()
+  const axes = new Map<string, string>()
+  for (const p of imported ?? scene.particles) {
+    // A symbol-only declaration has no long name. Its source line still identifies it uniquely.
+    const row = 'line' in p ? scene.mask?.rows.find(r => r.line === p.line) : undefined
+    const label = row?.symbol ?? p.display
+    if (label !== undefined) {
+      particles.set(p.symbol, label)
+      axes.set(axisLabel(p.direction), 'line' in p ? p.axisSymbol ?? label : label)
+    }
+  }
+  return { particles, axes }
+}
+
+// Signed components are physical steps. A display color never feeds back into motion.
+export function mixColor(total: Vec3): string {
+  const [x, y, z] = total
+  if (x === y && y === z) return x > 0 ? '#ffffff' : x < 0 ? '#000000' : '#808080'
+  const colors = total.flatMap((value, i) => {
+    if (!value) return []
+    const axis: Vec3 = [0, 0, 0]
+    axis[i] = Math.sign(value)
+    return [colorForDirection(axis).hex]
+  })
+  if (colors.length === 1) return colors[0]
+  if (colors.length === 2) {
+    // Two primaries or two complements give an existing palette color.
+    const sign = Math.sign(x || y)
+    if (total.every(v => !v || Math.sign(v) === sign)) {
+      const missing: Vec3 = [0, 0, 0]
+      missing[total.indexOf(0)] = -sign
+      return colorForDirection(missing).hex
+    }
+    // Mixed signs give the six intermediate hues. The unused RGB channel
+    // is halfway on for display, while the physical step stays integral.
+    return '#' + total.map(v => v > 0 ? 'ff' : v < 0 ? '00' : '80').join('')
+  }
+  return '#' + [1, 3, 5].map(i => {
+    const sum = colors.reduce((n, color) => n + parseInt(color.slice(i, i + 2), 16), 0)
+    return Math.round(sum / colors.length).toString(16).padStart(2, '0')
+  }).join('')
+}
+
+export function stopTick(scene: Scene): number {
+  return scene.events.find(event => !event.phases.length)?.tick ?? Infinity
+}
+
+function advance(point: Vec3, step: Vec3, count: number): Vec3 {
+  return point.map((v, i) => v + count * step[i]) as Vec3
+}
+
+/** Translate the CLI's finite phases. Only an unresolved contact stops time. */
+export function sceneAt(scene: Scene, tick: number): Ball[] {
+  if (!Number.isSafeInteger(tick) || tick < 0) throw new RangeError('Expected a nonnegative integer tick')
+  const time = Math.min(tick, stopTick(scene))
+  const { interaction } = scene
+  const balls = new Map<string, Ball>()
+  for (const { symbol, position, direction } of scene.particles) {
+    const point = advance(position, direction, time)
+    balls.set(point.join(','), { symbol, position: point, direction, color: colorForDirection(direction).hex })
+  }
+  // A path supersedes free flight from its first contact onward. Remove all
+  // such free projections before drawing any new sites, including spectators.
+  const events = scene.events.filter(e => e.tick <= time)
+  const bound = new Set(events.filter(e => e.phases.length).flatMap(e => e.members))
+  for (const [key, ball] of balls) if (bound.has(ball.symbol)) balls.delete(key)
+  for (const event of events) {
+    const { members, mix, phases } = event
+    const elapsed = time - event.tick
+    const period = phases.length || 1
+    const base = advance(event.position, mix, Math.floor(elapsed / period))
+    const phase = phases[elapsed % period]
+    if (elapsed % period === 0) {
+      const named = interaction && members.length === interaction.members.length &&
+        members.every(m => interaction.members.includes(m))
+      const symbol = named ? interaction.symbol : members.join(' ')
+      const ball: Ball = { symbol, members, position: base, color: mixColor(mix) }
+      if (named) ball.name = interaction.name
+      balls.set(base.join(','), ball)
+      continue
+    }
+    for (const site of phase) {
+      const position = advance(base, site.offset, 1)
+      const direction = site.directions.length === 1 ? site.directions[0] : undefined
+      const total = site.directions.reduce<Vec3>((sum, step) => advance(sum, step, 1), [0, 0, 0])
+      const symbol = site.members.join(' ')
+      const ball: Ball = { symbol, position, color: mixColor(total) }
+      if (direction) ball.direction = direction
+      if (site.members.length > 1) ball.members = site.members
+      balls.set(position.join(','), ball)
+    }
+  }
+  return [...balls.values()]
 }

@@ -1,0 +1,23 @@
+dynamize Red       as r
+    with Direction as r
+     and Position  at 1, 0, 0
+
+dynamize AntiRed   as r̅
+    with Direction as r̅
+     and Position  at -1, 0, 0
+
+dynamize Green     as g
+    with Direction as g
+     and Position  at 0, 1, 0
+
+dynamize AntiGreen as g̅
+    with Direction as g̅
+     and Position  at 0, -1, 0
+
+dynamize Blue      as b
+    with Direction as b
+     and Position  at 0, 0, 1
+
+dynamize AntiBlue  as b̅
+    with Direction as b̅
+     and Position  at 0, 0, -1

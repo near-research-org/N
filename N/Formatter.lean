@@ -1,42 +1,48 @@
 module
 public import Parser
 
-/-! Format the two blocks independently, keeping comments and repeated phases. -/
+/-! Align each block independently, preserving comments and repeated phases. -/
 
 namespace N
 
-structure Layout where
-  left : String
-  right : String
-  comment : String
+def commentTail (text : String) := if text.isEmpty then "" else "  " ++ text
 
-def layout (indent : String) (line : String) : Except String Layout := do
-  let (code, comment) := splitComment line
-  match tokens code with
-  | [] => return ⟨"", "", comment⟩
-  | [keyword, name, "as", value] =>
-    let pad := if keyword == "with" then indent else ""
-    return ⟨pad ++ keyword ++ " " ++ name, value, comment⟩
-  | _ => throw s!"Expected a row of the form '<keyword> <name> as <alias>' in {code}"
+def spaces (n : Nat) := String.ofList (List.replicate n ' ')
 
-def formatBlock (indent : String) (lines : List String) : Except String String := do
-  let rows ← lines.mapM (layout indent)
-  let width := rows.foldl (fun n row => max n row.left.length) 0 + 4
-  let render := fun (row : Layout) =>
-    if row.left.isEmpty then row.comment
-    else
-      let spaces := String.ofList (List.replicate (width - row.left.length) ' ')
-      let tail := if row.comment.isEmpty then "" else "  " ++ row.comment
-      row.left ++ spaces ++ "as " ++ row.right ++ tail
-  return String.intercalate "\n" (rows.map render)
+def formatBlock (keyword : String) (b : Block) (scene := false) : List String :=
+  -- Right-align the keywords so the names and fields start in the same column.
+  let entries := (keyword, b.header) :: b.rows.zipIdx.map fun (row, i) =>
+    let field := b.fieldKeyword (i == 0)
+    (spaces (keyword.length - field.length) ++ field, row)
+  let left := fun (entry : String × Row) => entry.1 ++ " " ++ entry.2.name
+  let columns := fun entry => (left entry).toList.countP (· != '̅')
+  let width := entries.foldl (fun n entry => max n (columns entry)) 0 + (if scene then 1 else 4)
+  entries.flatMap fun entry =>
+    let row := entry.2
+    let link := if scene && row.name == "Position" && entry.1 != keyword then "at " else "as "
+    let start := if row.name.isEmpty then keyword ++ " " else left entry ++ spaces (width - columns entry) ++ link
+    row.before ++ [start ++ row.symbol ++ commentTail row.comment]
 
-/-- Normalize whitespace and check the result before returning it to the caller. -/
+def formatInteraction (claim : Interaction) : List String :=
+  let (x, y, z) := claim.position
+  let point := if claim.origin then "Origin" else s!"{x}, {y}, {z}"
+  let header := s!"dynamize {claim.name} as {claim.symbol}"
+  let meeting := s!"  with {String.intercalate " + " claim.members} at {point}"
+  let cycle := claim.cycle.toList.flatMap fun c =>
+    c.before ++ [s!"  cycle {c.period}" ++ commentTail c.comment]
+  claim.before ++ [header ++ commentTail claim.comment] ++
+    claim.meetingBefore ++ [meeting ++ commentTail claim.meetingComment] ++ cycle
+
+/-- Format syntactically complete source, including work that is awaiting verification. -/
 public def format (source : String) : Except String String := do
-  let lines := (source.splitOn "\n").map (·.trimAscii.toString) |>.filter (!·.isEmpty)
-  let (fields, phases) := lines.span fun line =>
-    (tokens (splitComment line).1).head? != some "dynamize"
-  let result := (← formatBlock "  " fields) ++ "\n\n" ++ (← formatBlock "    " phases) ++ "\n"
-  let _ ← parse result
-  return result
+  let (blocks, trailing) := match ← parseDocument source (repairIndent := true) with
+    | .cycle p => ([formatBlock "define" p.definition, formatBlock "dynamize" p.dynamics], p.trailing)
+    | .interactions header claims trailing =>
+      let line := header.before ++ ["import " ++ header.name ++ commentTail header.comment]
+      (line :: claims.map formatInteraction, trailing)
+    | .scene definitions interaction trailing =>
+      let particles := definitions.map fun b => formatBlock (if b.isPrimitive then "dynamize" else "define") b true
+      (particles ++ interaction.toList.map formatInteraction, trailing)
+  return String.intercalate "\n" (List.intercalate [""] blocks ++ trailing ++ [""])
 
 end N

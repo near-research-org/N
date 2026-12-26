@@ -72,7 +72,7 @@ export async function GET(req: Request): Promise<Response> {
     requireCondition(VALID_TARGETS.has(target), 400, 'Invalid target')
 
     const relPath = modName.replaceAll('.', '/') + '.lean'
-    const absSource = resolveSourcePath(relPath, false)
+    const absSource = resolveSourcePath(relPath)
     const compilerPath = path.join(ROOT, 'N', 'Compiler.lean')
     const [srcStat, compStat] = await Promise.all([fsp.stat(absSource), fsp.stat(compilerPath)])
     const stamp = `${srcStat.mtimeMs}:${compStat.mtimeMs}`

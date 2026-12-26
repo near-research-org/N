@@ -51,3 +51,15 @@ test('origin focus stays fixed and particle focus tracks each new position when 
     }
   }
 })
+
+test('the six nearest neighbors form a regular hexagon in the opening view', () => {
+  const { project } = projection(HOME, 1, RINGS[0])
+  const points = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
+    .map(([x, y, z]) => project([x, y, z]))
+  const radius = Math.sqrt(2 / 3)
+  for (const a of points) {
+    assert.ok(Math.abs(Math.hypot(a.x, a.y) - radius) < 1e-10)
+    const nearest = Math.min(...points.filter(b => a !== b).map(b => Math.hypot(a.x - b.x, a.y - b.y)))
+    assert.ok(Math.abs(nearest - radius) < 1e-10)
+  }
+})

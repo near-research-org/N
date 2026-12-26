@@ -1,0 +1,10 @@
+define Tao       as τ
+  with Direction as +x
+  with Position  at 0, 0, 1
+
+define Iota      as ι
+  with Direction as +Z
+  with Position  at 1, 0, 0
+
+dynamize Photon as γ
+  with τ + ι at 1, 0, 1

@@ -1,22 +1,12 @@
 name = "N"
 srcDir = "../.."
-defaultTargets = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "nLint", "nCompile", "nRuntime"]
+defaultTargets = ["N", "n"]
 moreLeanArgs = ["--trust=0"]
-lintDriver = "nLint"
+builtinLint = true
 
+# Only the import-free verification rules have a zero-axiom contract.
 testDriver = "nAudit"
-testDriverArgs = [
-  "Verifier", "World", "Parser", "Formatter", "N",
-  "ComputerScience.UTM", "ComputerScience.Compiler",
-  "ComputerScience.Hardware.CPU", "ComputerScience.Hardware.GPU", "ComputerScience.Hardware.Display", "ComputerScience.Hardware.SSD",
-  "ComputerScience.DataStructures.QByte", "ComputerScience.DataStructures.UTF8", "ComputerScience.DataStructures.UI",
-  "ComputerScience.DataStructures.Audio.PCM", "ComputerScience.DataStructures.Audio.WAV", "ComputerScience.DataStructures.Audio.FLAC",
-  "ComputerScience.Hosts.MacMini", "ComputerScience.Hosts.Browser",
-  "Physics.ToE", "Physics.Fermions", "Physics.Hadrons", "Physics.Encounter", "EncounterTest", "WorldInvariant",
-  "Math.Tensors", "Math.Lattice", "Math.Calculus", "Math.Trigonometry", "Math.Fourier", "Math.Primes", "Math.Lagrangian", "Math.Reals", "Math.Noether", "Math.Information",
-  "Economics.FTE", "Economics.Markets", "Economics.Capital", "Economics.Induction",
-  "Intelligence.RSI", "Intelligence.Audio"
-]
+testDriverArgs = ["Verifier"]
 
 [leanOptions]
 warningAsError = true
@@ -36,14 +26,8 @@ path = ".lake/packages/axiomAudit"
 
 [[lean_lib]]
 name = "N"
-srcDir = "N"
+srcDir = "Flake/Lean"
 roots = ["N"]
-leanOptions = { linter.extra.dupNamespace = false }
-
-[[lean_lib]]
-name = "Verifier"
-srcDir = "N"
-roots = ["Verifier"]
 
 [[lean_lib]]
 name = "World"
@@ -64,6 +48,31 @@ roots = ["Parser"]
 name = "Formatter"
 srcDir = "N"
 roots = ["Formatter"]
+
+[[lean_lib]]
+name = "Linter"
+srcDir = "N"
+roots = ["Linter"]
+
+[[lean_lib]]
+name = "Verifier"
+srcDir = "N"
+roots = ["Verifier"]
+
+[[lean_lib]]
+name = "Compiler"
+srcDir = "N"
+roots = ["Compiler"]
+
+[[lean_lib]]
+name = "Runtime"
+srcDir = "N"
+roots = ["Runtime"]
+
+[[lean_lib]]
+name = "Lsp"
+srcDir = "N"
+roots = ["Lsp"]
 
 [[lean_exe]]
 name = "n"
@@ -104,29 +113,8 @@ srcDir = "."
 roots = ["Intelligence.RSI", "Intelligence.Audio"]
 leanOptions = { linter.extra.dupNamespace = false }
 
-[[lean_lib]]
-name = "Compiler"
-srcDir = "N"
-roots = ["Compiler"]
-
-[[lean_exe]]
-name = "nCompile"
-srcDir = "Flake/Lean"
-root = "Compile"
-
-[[lean_exe]]
-name = "nRuntime"
-srcDir = "N"
-root = "Runtime"
-
 [[lean_exe]]
 name = "nAudit"
 srcDir = "Flake/Lean"
 root = "Audit"
-needs = ["N", "Math", "ComputerScience", "Physics", "Economics", "Intelligence", "EncounterTest", "axiomAudit/«axiom-audit»"]
-
-[[lean_exe]]
-name = "nLint"
-srcDir = "N"
-root = "Linter"
-supportInterpreter = true
+needs = ["Verifier", "axiomAudit/«axiom-audit»"]

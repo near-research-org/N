@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
+import { SourceWorkspace } from '@/components/SourceWorkspace'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -13,7 +14,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: 'N Studio',
-  description: 'Follow a particle’s heading and turn on the lattice, one tick at a time.',
+  description: 'Edit an N program and follow particles on the lattice, one tick at a time.',
   icons: {
     icon: '/n.svg',
   },
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           disableTransitionOnChange
         >
           <TooltipProvider delayDuration={300}>
-            {children}
+            <SourceWorkspace>{children}</SourceWorkspace>
           </TooltipProvider>
           <Toaster position="bottom-center" />
         </ThemeProvider>

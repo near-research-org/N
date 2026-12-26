@@ -1,0 +1,47 @@
+.source-editor {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.source-editor .cm-editor {
+  height: 100%;
+  color: var(--foreground);
+}
+.source-editor .cm-editor.cm-focused { outline: none; }
+.source-editor .cm-editor .cm-scroller {
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 14px/28px 'SF Mono', ui-monospace, Menlo, monospace;
+}
+.source-editor .cm-editor .cm-content {
+  caret-color: var(--foreground);
+  padding: 16px 0;
+}
+.source-editor .cm-content ::selection { background: var(--syn-selection); }
+.source-editor .cm-editor .cm-gutters {
+  background: var(--background);
+  color: var(--muted-foreground);
+  border: none;
+  font-size: 12px;
+}
+.source-editor .cm-lineNumbers .cm-gutterElement {
+  min-width: 44px;
+  padding: 0 13px 0 4px;
+}
+.source-editor .cm-editor .cm-line { padding: 0 12px 0 7px; }
+.source-editor .source-current { background: var(--accent); }
+.source-editor .source-symbol {
+  color: var(--syn-coral);
+  font: 700 1.3em/1 'Times New Roman', serif;
+}
+@media (max-width: 659px) {
+  .source-editor .cm-editor .cm-scroller { font-size: 16px; line-height: 26px; }
+  .source-editor .cm-editor .cm-content { padding: 8px 0; }
+  .source-editor .cm-lineNumbers .cm-gutterElement { min-width: 34px; padding-right: 8px; }
+}
+@media (max-width: 350px) {
+  /* Keep all three coordinates together without shrinking the editor's 16px text. */
+  .source-editor .cm-editor .cm-line { padding-inline: 4px; letter-spacing: -0.04em; }
+}

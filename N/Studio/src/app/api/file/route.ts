@@ -1,8 +1,9 @@
 import fsp from 'node:fs/promises'
+import { isProgramPath } from '@/lib/paths'
 import {
   assertTrustedRequest,
+  canEditProgram,
   errorResponse,
-  KERNEL,
   importedAxes,
   requireCondition,
   resolveSourcePath,
@@ -18,10 +19,10 @@ export async function GET(req: Request): Promise<Response> {
     const paths = url.searchParams.getAll('path')
     requireCondition(paths.length === 1, 403, 'Forbidden path')
     const relPath = paths[0]
-    const full = resolveSourcePath(relPath, false)
+    const full = resolveSourcePath(relPath)
     const content = await fsp.readFile(full, 'utf-8')
     return Response.json(
-      { path: relPath, content, readonly: relPath === KERNEL, axes: url.searchParams.has("axes") ? importedAxes(content) : undefined },
+      { path: relPath, content, readonly: isProgramPath(relPath) && !canEditProgram(req.headers), axes: url.searchParams.has("axes") ? importedAxes(content) : undefined },
       { headers: { 'Cache-Control': 'no-store' } },
     )
   } catch (err) {

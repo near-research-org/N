@@ -1,23 +1,33 @@
+export const KERNEL = 'Math/Primitives.n'
+export const PROGRAMS = {
+  Primitives: KERNEL,
+  Math: 'Math/Primitives.Math.n',
+  Physics: 'Math/Primitives.Physics.n',
+  Computation: 'Math/Primitives.Computation.n',
+} as const
+export type Notation = keyof typeof PROGRAMS
+export type ProgramPath = (typeof PROGRAMS)[Notation]
+
+const programPaths = new Set<string>(Object.values(PROGRAMS))
+
+export function isProgramPath(path: unknown): path is ProgramPath {
+  return typeof path === 'string' && programPaths.has(path)
+}
+
 export function displayName(filePath: string): string {
   return (filePath.split('/').at(-1) ?? filePath).replace(/\.(?:lean|n)$/, '')
 }
 
-export function domainLabel(name: string): string {
-  return name.replace(/([a-z])([A-Z])/g, '$1 $2')
-}
-
 export function urlForPath(filePath: string): string {
-  if (filePath.startsWith('N/Studio/scratch/')) {
-    return '/Scratch/' + filePath.slice('N/Studio/scratch/'.length).replace(/\.(?:lean|n)$/, '')
-  }
-  return '/' + filePath.replace(/\.(?:lean|n)$/, '')
+  return '/' + filePath.replace(/^N\/Studio\/scratch\//, 'Scratch/').replace(/\.(?:lean|n)$/, '')
 }
 
 export function pathFromSlug(slug?: string[]): string {
-  if (!slug || slug.length === 0) return 'Physics/ToE.lean'
-  const clean = slug.map(s => decodeURIComponent(s)).join('/').replace(/^\/+|\/+$/g, '')
-  if (!clean) return 'Physics/ToE.lean'
-  if (clean === 'Math/FTN' || clean === 'Math/FTN.n') return 'Math/FTN.n'
+  const clean = slug?.map(s => decodeURIComponent(s)).join('/').replace(/^\/+|\/+$/g, '')
+  if (!clean) return KERNEL
+  for (const program of [clean, clean + '.n']) {
+    if (isProgramPath(program)) return program
+  }
   const withExt = clean.endsWith('.lean') ? clean : `${clean}.lean`
   if (withExt.startsWith('Scratch/')) return `N/Studio/scratch/${withExt.slice(8)}`
   return withExt

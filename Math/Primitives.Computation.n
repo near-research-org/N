@@ -1,0 +1,23 @@
+dynamize 100
+    with Direction as OneHot₀
+     and Position  at 1, 0, 0
+
+dynamize 011
+    with Direction as OneCold₀
+     and Position  at -1, 0, 0
+
+dynamize 010
+    with Direction as OneHot₁
+     and Position  at 0, 1, 0
+
+dynamize 101
+    with Direction as OneCold₁
+     and Position  at 0, -1, 0
+
+dynamize 001
+    with Direction as OneHot₂
+     and Position  at 0, 0, 1
+
+dynamize 110
+    with Direction as OneCold₂
+     and Position  at 0, 0, -1

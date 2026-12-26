@@ -42,7 +42,7 @@ test('staticwise keeps pointing red and travels in a straight line', () => {
 
 test('world axes have distinct colors and invalid directions and ticks are rejected', () => {
   const axes: Vec3[] = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-  assert.deepEqual(axes.map(axisLabel), ['+X', '−X', '+Y', '−Y', '+Z', '−Z'])
+  assert.deepEqual(axes.map(axisLabel), ['N', 'S', 'U', 'D', 'E', 'W'])
   assert.deepEqual(axes.map(axis => colorForDirection(axis).name), [
     'Red', 'Cyan', 'Green', 'Magenta', 'Blue', 'Yellow',
   ])
@@ -56,17 +56,19 @@ test('world axes have distinct colors and invalid directions and ticks are rejec
 test('each start offers all four perpendicular quarter turns', () => {
   assert.equal(RINGS.length, 24)
   assert.deepEqual(RINGS[0], { start: [1, 0, 0], quarter: [0, 0, 1] })
-  for (const label of ['+X', '−X', '+Y', '−Y', '+Z', '−Z']) {
+  for (const label of ['N', 'S', 'U', 'D', 'E', 'W']) {
     const choices = RINGS.filter(ring => axisLabel(ring.start) === label)
     assert.equal(new Set(choices.map(ring => axisLabel(ring.quarter))).size, 4)
-    for (const ring of choices) assert.notEqual(axisLabel(ring.quarter)[1], label[1])
+    for (const { start, quarter } of choices) {
+      assert.equal(start.reduce((sum, v, i) => sum + v * quarter[i], 0), 0)
+    }
   }
 })
 
 test('a shared red heading can turn toward blue or magenta in different planes', () => {
   const vertical: Ring = { start: [1, 0, 0], quarter: [0, -1, 0] }
   assert.deepEqual(frameAt(0, 'clockwise', vertical), frameAt(0, 'clockwise'))
-  assert.deepEqual(rimDirections(vertical).map(axisLabel), ['+X', '−Y', '−X', '+Y'])
+  assert.deepEqual(rimDirections(vertical).map(axisLabel), ['N', 'D', 'S', 'U'])
   assert.equal(frameAt(1, 'clockwise', vertical).color.name, 'Magenta')
   assert.equal(frameAt(1, 'clockwise').color.name, 'Blue')
   assert.equal(frameAt(1, 'counter-clockwise', vertical).color.name, 'Green')

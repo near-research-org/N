@@ -1,0 +1,23 @@
+dynamize i
+    with Direction as i
+     and Position  at 1, 0, 0
+
+dynamize -i
+    with Direction as -i
+     and Position  at -1, 0, 0
+
+dynamize j
+    with Direction as j
+     and Position  at 0, 1, 0
+
+dynamize -j
+    with Direction as -j
+     and Position  at 0, -1, 0
+
+dynamize k
+    with Direction as k
+     and Position  at 0, 0, 1
+
+dynamize -k
+    with Direction as -k
+     and Position  at 0, 0, -1

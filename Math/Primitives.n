@@ -1,0 +1,23 @@
+dynamize North     as N
+    with Direction as N
+     and Position  at 1, 0, 0
+
+dynamize South     as S
+    with Direction as S
+     and Position  at -1, 0, 0
+
+dynamize Up        as U
+    with Direction as U
+     and Position  at 0, 1, 0
+
+dynamize Down      as D
+    with Direction as D
+     and Position  at 0, -1, 0
+
+dynamize East      as E
+    with Direction as E
+     and Position  at 0, 0, 1
+
+dynamize West      as W
+    with Direction as W
+     and Position  at 0, 0, -1

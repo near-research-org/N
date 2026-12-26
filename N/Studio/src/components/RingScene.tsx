@@ -1,225 +1,113 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { colorForDirection, frameAt, type Ring, type Spin, type Vec3 } from '@/lib/ring-clock'
-import { BilliardBall } from './BilliardBall'
-import { ballView, home, inPlane, projectedOrigin, projection, type Camera, type Point } from '@/lib/ring-view'
+import { usePinch } from '@use-gesture/react'
+import { axisLabel, colorForDirection } from '@/lib/ring-clock'
+import { symbolStyle } from '@/lib/ring-view'
+import { frameSize, identity, initialRotation, layout, type SceneProps } from '@/lib/space'
+import { latticeEdge, pinchSteps, stepUnit, unitPixels, units, wheelSteps, type Unit } from '@/lib/zoom'
+import { Space } from './Space'
+import { ViewScale } from './ViewScale'
 
-type Size = { width: number; height: number }
-type Props = {
-  tick: number
-  ring: Ring
-  spin: Spin
-  frame: ReturnType<typeof frameAt>
-  symbol?: string
-}
+export function RingScene(props: SceneProps) {
+  const { particles, labels } = props
+  const [rotation, setRotation] = useState(initialRotation)
+  const [target, setTarget] = useState<string | null>(null)
+  const [unit, setUnit] = useState<Unit>('ℓₚ')
+  const surface = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ width: 1000, height: 650 })
+  const tap = useRef<{ x: number; y: number; symbol?: string } | null>(null)
+  // Follow the merged site through the collision and the original on rewind.
+  const following = target === null ? null : particles.length === 1 ? particles[0]
+    : particles.find(p => identity(p) === target)
+      ?? particles.find(p => p.group && (target === p.group || target.startsWith(p.group + '/'))) ?? null
+  const toggle = (symbol?: string) => setTarget(!symbol || (following && symbol === identity(following)) ? null : symbol)
+  const pixels = unitPixels(unit, size.width, frameSize(props, size, following).unit)
+  const scale = pixels * (latticeEdge / units[unit])
+  const scene = layout(props, size, rotation, scale, following)
+  const { sites, guides, radius } = scene
 
-const AXES: [string, Vec3][] = [
-  ['+X', [1, 0, 0]], ['−X', [-1, 0, 0]],
-  ['+Z', [0, 0, 1]], ['−Z', [0, 0, -1]],
-  ['+Y', [0, 1, 0]], ['−Y', [0, -1, 0]],
-]
-
-// Use the same projected lattice sites for the floor, uprights and path.
-function Lattice({ a, b, normal }: { a: Point; b: Point; normal: Point }) {
-  const sites = []
-  const upright = Math.hypot(normal.x, normal.y) > 12
-  for (let i = -4; i <= 4; i++) {
-    for (let j = -4; j <= 4; j++) {
-      const x = a.x * i + b.x * j, y = a.y * i + b.y * j
-      const column = upright && Math.abs(i) <= 1 && Math.abs(j) <= 1 && (i !== 0 || j !== 0)
-      sites.push(
-        <g key={i + ',' + j} transform={`translate(${x} ${y})`}>
-          <circle r="2.6" />
-          {column && <>
-            <line x1={-2 * normal.x} y1={-2 * normal.y} x2={2 * normal.x} y2={2 * normal.y} />
-            <circle cx={normal.x} cy={normal.y} r="2.4" />
-            <circle cx={-normal.x} cy={-normal.y} r="2.4" />
-          </>}
-        </g>
-      )
-    }
-  }
-  return <g className="lattice-sites">{sites}</g>
-}
-
-function Grid({ plane }: { plane: string }) {
-  const lines = []
-  for (let n = -6; n <= 6; n++) {
-    lines.push(<path key={n} d={`M ${n} -6 V 6 M -6 ${n} H 6`}
-      fill="none" strokeWidth="1" vectorEffect="non-scaling-stroke" />)
-  }
-  return <g className="grid-major" transform={plane}>{lines}</g>
-}
-
-// Only lattice sites are states. The particle sits on the current dot.
-function Sites({ tick, spin, ring, project, weight }: Pick<Props, 'tick' | 'spin' | 'ring'> & {
-  project: (point: Vec3) => Point
-  weight: number
-}) {
-  const straight = spin === 'staticwise'
-  const first = straight ? Math.max(0, tick - 5) : 0
-  const last = straight ? tick : 3
-  const radius = Math.max(5, weight * .92)
-  const points = []
-  for (let i = first; i <= last; i++) {
-    const { position } = frameAt(i, spin, ring)
-    const p = project(position)
-    points.push(<circle key={i} data-site={position.join(',')} cx={p.x} cy={p.y} r={radius} />)
-  }
-  return <g className="clock-sites">{points}</g>
-}
-
-function Scene({ tick, spin, ring, frame, symbol, camera, size, following, toggleFocus }: Props & {
-  size: Size
-  camera: Camera
-  following: boolean
-  toggleFocus: () => void
-}) {
-  const { width, height } = size
-  const { position, direction, color } = frame
-  const straight = spin === 'staticwise'
-  const dock = height <= 520 ? 66 : 90
-  const span = Math.max(80, Math.min(width - 20, height - 2 * dock))
-  // Keep room for signed axis labels when the most distant corner is centered.
-  const baseUnit = Math.min(span / 3.4, Math.max(24, width / 2 - 44) / Math.SQRT2)
-  const unit = straight && !following ? Math.min(baseUnit, span / (2 * (tick + 1))) : baseUnit
-  const { plane, project, a, b, normal, tilt } = projection(camera, unit, ring)
-  const scale = unit * camera.zoom
-  const weight = Math.max(4, scale * .035)
-  const site = project(position)
-  // Shift the whole world relative to the focus, including the lattice and axes.
-  const { x: ox, y: oy } = projectedOrigin(size, following ? site : null)
-  const gridCenter = straight && following ? tick : 0
-  const origin = `translate(${ox} ${oy})`
-  return (
-    <>
-      <g className="scene-grid">
-        {Math.abs(tilt) > .07 && unit > 32 && (
-          <g transform={`translate(${ox + gridCenter * a.x} ${oy + gridCenter * a.y})`}>
-            <Grid plane={plane} />
-            <Lattice a={a} b={b} normal={normal} />
-          </g>
-        )}
-      </g>
-      <g data-origin="" transform={origin}>
-        {AXES.map(([label, vector]) => {
-          const p = project(vector)
-          const length = Math.hypot(p.x, p.y)
-          const local = inPlane(vector, ring)
-          if (length < unit * .17) return null
-          const perpendicular = !local.x && !local.y
-          if (perpendicular && Math.abs(Math.sin(camera.yaw * 2)) < .15) return null
-          // Keep the labels inside the viewport and above the playback dock.
-          const limitX = (p.x > 0 ? width - ox - 26 : ox - 26) / Math.abs(p.x || .001)
-          const limitY = (p.y > 0 ? height - oy - dock - 16 : oy - 28) / Math.abs(p.y || .001)
-          const extent = Math.min(perpendicular ? 2.2 : 1.82, limitX, limitY)
-          if (extent * length < 16) return null
-          const x = p.x * extent, y = p.y * extent
-          const { hex } = colorForDirection(vector)
-          const gap = straight && tick > 0 && local.x === 1 ? 19 : 0
-          return (
-            <g key={label} data-axis={label} color={hex}>
-              <line x2={x} y2={y} stroke="currentColor" strokeWidth="1.5" opacity=".62" />
-              <text x={x + (17 * p.x + gap * p.y) / length} y={y + (17 * p.y - gap * p.x) / length}
-                className="axis-label" textAnchor="middle" dominantBaseline="central">{label}</text>
-            </g>
-          )
-        })}
-        <Sites tick={tick} spin={spin} ring={ring} project={project} weight={weight} />
-        <g transform={`translate(${site.x} ${site.y})`} data-particle=""
-          role="button" tabIndex={0} aria-label="Follow particle" aria-pressed={following}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              if (!event.repeat) toggleFocus()
-            }
-          }}
-          onClick={event => { if (event.detail === 0) toggleFocus() }}>
-          <title>{following ? 'Return to origin' : 'Follow particle'}</title>
-          <BilliardBall color={color.hex} symbol={symbol}
-            radius={Math.max(21, scale * .275)} view={ballView(camera, ring, direction)} />
-        </g>
-      </g>
-    </>
-  )
-}
-
-const clampZoom = (zoom: number) => Math.max(.55, Math.min(zoom, 2.7))
-const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
-
-export function RingScene(props: Props) {
-  const [camera, setCamera] = useState(() => home(props.ring))
-  const [following, setFollowing] = useState(false)
-  const toggleFocus = () => setFollowing(value => !value)
-  const surface = useRef<SVGSVGElement>(null)
-  const pointers = useRef(new Map<number, Point>())
-  const tap = useRef<{ start: Point; particle: boolean } | null>(null)
-  const [size, setSize] = useState<Size>({ width: 1000, height: 650 })
+  usePinch(({ movement: [ratio], memo = 0 }) => {
+    tap.current = null
+    const steps = pinchSteps(ratio)
+    if (steps !== memo) setUnit(current => stepUnit(current, steps - memo))
+    return steps
+  }, { target: surface, pinchOnWheel: false, eventOptions: { passive: false }, preventDefault: true })
 
   useEffect(() => {
-    function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') setFollowing(false)
+    const element = surface.current!
+    const wheel = wheelSteps()
+    function scroll(e: WheelEvent) {
+      e.preventDefault()
+      const steps = wheel(e)
+      if (steps) setUnit(current => stepUnit(current, steps))
     }
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) setTarget(null)
+    }
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      if (contentRect.width && contentRect.height) setSize(contentRect)
+    })
+    observer.observe(element)
+    element.addEventListener('wheel', scroll, { passive: false })
     window.addEventListener('keydown', escape)
-    const observer = new ResizeObserver(([entry]) => setSize(entry.contentRect))
-    observer.observe(surface.current!)
     return () => {
-      window.removeEventListener('keydown', escape)
       observer.disconnect()
+      element.removeEventListener('wheel', scroll)
+      window.removeEventListener('keydown', escape)
     }
   }, [])
 
-  function drag(e: React.PointerEvent<SVGSVGElement>) {
-    const last = pointers.current.get(e.pointerId)
-    if (!last) return
-    const point = { x: e.clientX, y: e.clientY }
-    if (tap.current && distance(point, tap.current.start) < 5) return
-    tap.current = null
-    pointers.current.set(e.pointerId, point)
-    if (pointers.current.size > 1) {
-      const other = Array.from(pointers.current.values()).find(p => p !== point)!
-      const ratio = distance(point, other) / Math.max(1, distance(last, other))
-      setCamera({ ...camera, zoom: clampZoom(camera.zoom * ratio) })
-    } else {
-      setCamera({
-        ...camera,
-        yaw: camera.yaw + (point.x - last.x) * .009,
-        elevation: Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.elevation + (point.y - last.y) * .009)),
-      })
-    }
-  }
-
-  return (
-    <svg ref={surface} className="ring-scene" viewBox={`0 0 ${size.width} ${size.height}`}
-      role="group" aria-label="Particle viewer" data-focus={following ? 'particle' : 'origin'}
+  return <>
+    <div ref={surface} className="ring-scene" role="group" aria-label="Particle viewer"
+      data-focus={following ? 'particle' : 'origin'} data-unit={unit}
       onPointerDown={e => {
-        if (e.button !== 0) return
-        const start = { x: e.clientX, y: e.clientY }
-        // Capture moves on the SVG for orbiting. Remember the initial hit,
-        // since capture redirects the release and the ball may move meanwhile.
-        tap.current = pointers.current.size ? null : {
-          start, particle: !!(e.target as Element).closest('[data-particle]'),
-        }
-        pointers.current.set(e.pointerId, start)
-        e.currentTarget.setPointerCapture(e.pointerId)
+        const symbol = (e.target as Element).closest<HTMLElement>('[data-particle]')?.dataset.particle
+        tap.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY, symbol } : null
       }}
-      onPointerMove={drag}
       onPointerUp={e => {
-        const hit = tap.current
-        if (hit && pointers.current.has(e.pointerId) && distance(hit.start, { x: e.clientX, y: e.clientY }) < 5) {
-          if (hit.particle) toggleFocus()
-          else setFollowing(false)
-        }
+        const start = tap.current
+        if (start && Math.hypot(start.x - e.clientX, start.y - e.clientY) < 5) toggle(start.symbol)
         tap.current = null
-        pointers.current.delete(e.pointerId)
       }}
-      onLostPointerCapture={e => {
-        if (pointers.current.delete(e.pointerId)) tap.current = null
-      }}
-      onWheel={e => setCamera({ ...camera, zoom: clampZoom(camera.zoom * Math.exp(-e.deltaY * .002)) })}
-    >
-      <Scene {...props} camera={camera} size={size} following={following} toggleFocus={toggleFocus} />
-    </svg>
-  )
+      onPointerCancel={() => { tap.current = null }}>
+      <Space {...scene} surface={surface} rotation={rotation} onRotate={setRotation}
+        scale={scale} diagonal={Math.hypot(size.width, size.height)} />
+      <div className="scene-labels" data-origin="">
+        {guides.map(({ label, hex, text, x, y, visible }) => visible &&
+          <span key={label} data-axis={label} className="axis-label"
+            style={{ left: x, top: -y, color: hex }}>{text.replace(/^-/, '−')}</span>)}
+        {radius < .5 ? <span className="scene-marker" title="Particles below pixel resolution" /> :
+          sites.map(({ screen, ball }) => {
+            const { position, direction, color, members, name } = ball
+            const symbol = identity(ball)
+            const alias = (key: string) => labels?.particles.get(key) ?? key
+            const display = name ? ball.symbol : members ? '?' : alias(ball.symbol)
+            const axis = direction && labels?.axes.get(axisLabel(direction))
+            const readable = name ? name + ' (' + members?.map(alias).join(' + ') + ')' :
+              members ? members.map(alias).join(' or ') :
+              display === '?' && direction ? 'unknown ' + colorForDirection(direction).name :
+              axis && axis !== display ? `${display} (${axis})` : display
+            const label = particles.length === 1 && !members ? 'Follow particle' : 'Follow particle ' + readable
+            const { fill, textShadow } = symbolStyle(color)
+            const single = Array.from(display.replaceAll('\u0305', '')).length === 1
+            const obscured = sites.some(({ screen: p }) => p.z > screen.z &&
+              Math.hypot(p.x - screen.x, p.y - screen.y) < radius * 1.4)
+            return (
+              <button key={particles.length === 1 ? 'single' : symbol} data-particle={symbol}
+                data-position={position.join(',')} data-direction={direction && axisLabel(direction)} data-group={ball.group}
+                data-ball={color} aria-label={label} aria-pressed={following === ball}
+                title={following === ball ? 'Return to origin' : label}
+                onClick={e => { if (e.detail === 0) toggle(symbol) }}
+                hidden={obscured}
+                style={{ left: screen.x, top: -screen.y, width: 2 * radius, height: 2 * radius,
+                  color: fill, textShadow, fontSize: radius * (single ? .92 : .72) }}>
+                {display.replace(/^-/, '−')}
+              </button>
+            )
+          })}
+      </div>
+    </div>
+    <ViewScale unit={unit} pixels={pixels} onChange={setUnit} />
+  </>
 }

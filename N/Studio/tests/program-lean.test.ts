@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readProgram, runAt } from '../src/lib/program.ts'
+import { loadPlayback } from '../src/lib/n-cli.ts'
+import { presentProgram, runAt } from '../src/lib/program.ts'
 
 function lake(args: string[], input?: string) {
   const result = spawnSync('lake', args, {
@@ -15,7 +16,7 @@ function lake(args: string[], input?: string) {
   return result
 }
 
-test('the import-free verifier checks FTN.n and agrees with Studio', () => {
+test('Studio presents the same cycle as the verified CLI output', async () => {
   const build = lake(['build', 'N', 'n'])
   assert.equal(build.status, 0, build.stdout + build.stderr)
 
@@ -27,37 +28,40 @@ test('the import-free verifier checks FTN.n and agrees with Studio', () => {
 #print axioms N.Verifier.validFields
 #print axioms N.Verifier.validPhases
 #print axioms N.Verifier.matches
-#guard !(N.validFields [])
-#guard !(N.validPhases [])
-#guard N.validFields [("left", "Red"), ("right", "Red")]
-#guard !(N.validFields [("color", "Red"), ("color", "Red")])
-#guard !(N.validPhases [("Tau", "τ"), ("Tau", "π")])
-#guard !(N.validPhases [("Tau", "τ"), ("Pi", "τ")])
+#print axioms N.Verifier.verify
+#print axioms N.verify
+#print axioms N.compile
+#print axioms N.Code.atTick
+#print axioms N.phases
+#print axioms N.phase_closure
+#print axioms N.pair_cycle
 
--- One full period returns to the same row from every starting tick.
-example (d : N.Dynamics) (t : Nat) : d.atTick (t + d.period) = d.atTick t :=
-  congrArg (d.first :: d.rest).get (Fin.ext (Nat.add_mod_right t d.period))
+-- One full period returns to the same instruction from every starting tick.
+example (c : N.Code) (t : Nat) : c.atTick (t + c.period) = c.atTick t := by
+  unfold N.Code.atTick
+  simp only [Nat.add_mod_right]
 
 def ensure (ok : Bool) : IO Unit := unless ok do throw (IO.userError "program mismatch")
 #eval show IO Unit from do
-  let source ← IO.FS.readFile "../../Math/FTN.n"
+  let source ← IO.FS.readFile "../../N/Studio/tests/fixtures/cycle.n"
   let .ok p := N.parse source | throw (IO.userError "invalid program")
   let d := p.definition
-  ensure (d.matches "Zeta" "ζ" && !d.matches "Other" "ζ")
+  ensure (d.header.name == "Zeta" && d.header.symbol == "ζ")
+  let .ok checked := N.verify p | throw (IO.userError "verification failed")
   ensure (d.field "color" == some "Red" && d.field "position" == some "Origin")
   ensure (d.field "chirality" == some "Clockwise" && d.field "missing" == none)
-  let cycle := p.dynamics
-  ensure (cycle.period == 4 && cycle.atTick 1 == ("Iota", "ι"))
-  ensure (cycle.atTick 3 == cycle.atTick 1 && cycle.atTick 2 == ("Pi", "π"))
-  ensure (cycle.atTick 4 == ("Tau", "τ"))
+  let cycle := N.compile checked
+  ensure (cycle.period == 4 && cycle.atTick 1 == "ι")
+  ensure (cycle.atTick 3 == cycle.atTick 1 && cycle.atTick 2 == "π")
+  ensure (cycle.atTick 4 == "τ")
 `)
   assert.equal(check.status, 0, check.stdout + check.stderr)
-  assert.equal(check.stdout.match(/does not depend on any axioms/g)?.length, 3, check.stdout)
+  assert.equal(check.stdout.match(/does not depend on any axioms/g)?.length, 10, check.stdout)
 
-  const run = lake(['exe', 'n', '../../Math/FTN.n', '--ticks', '9'])
+  const run = lake(['exe', 'n', '../../N/Studio/tests/fixtures/cycle.n', '--ticks', '9'])
   assert.equal(run.status, 0, run.stdout + run.stderr)
-  const source = readFileSync(new URL('../../../Math/FTN.n', import.meta.url), 'utf8')
-  const { program, error } = readProgram(source)
+  const source = readFileSync(new URL('./fixtures/cycle.n', import.meta.url), 'utf8')
+  const { program, error } = presentProgram(source, await loadPlayback(source))
   assert.ok(program, error)
   assert.deepEqual(run.stdout.trim().split(/\r?\n/),
     Array.from({ length: 9 }, (_, i) => runAt(program, i).phase.symbol))
@@ -67,7 +71,13 @@ def ensure (ok : Bool) : IO Unit := unless ok do throw (IO.userError "program mi
   assert.equal(valid.status, 0, valid.stdout + valid.stderr)
   assert.equal(valid.stdout.trim(), 'τ\nτ\nτ')
 
+  const sharedValue = lake(['exe', 'n', '-'], single.replace('as Red', 'as Red\n  with other as Red'))
+  assert.equal(sharedValue.status, 0, sharedValue.stderr)
+
   for (const [input, message] of [
+    [single.replace('Solo as σ', 'Solo as Solo'), /distinct alias/],
+    [single.replace('  with color as Red', ''), /one or more fields/],
+    [single.replace('Red', 'Red\n  with color as Red'), /distinct names/],
     [single.replace('Solo as σ', 'Other as σ'), /Expected dynamize Other as σ/],
     [single.replace('Solo as σ', 'Solo as κ'), /Expected dynamize Solo as κ/],
     [single.replace('Red', 'Red\n  with color as Blue'), /distinct names/],
@@ -86,7 +96,7 @@ test('the standalone formatter aligns blocks, preserves comments and checks befo
   const dir = mkdtempSync(join(tmpdir(), 'n-format-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   const file = join(dir, 'example.n')
-  const source = readFileSync(new URL('../../../Math/FTN.n', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('./fixtures/cycle.n', import.meta.url), 'utf8')
   const messy = source.trim().replace(/ +/g, '\t').replace(/\n\t?/g, '\r\n')
   const fmt = (args: string[], input?: string) => lake(['exe', 'n', 'fmt', ...args], input)
   const out = fmt(['-'], messy)
@@ -100,7 +110,7 @@ test('the standalone formatter aligns blocks, preserves comments and checks befo
   assert.equal(fmt(['--write', file]).status, 0)
   assert.equal(readFileSync(file, 'utf8'), source)
   assert.equal(fmt(['--check', file]).status, 0)
-  for (const invalid of [source.replace('as π', 'as τ'), 'import N\n' + source]) {
+  for (const invalid of [source.replace('as π', 'as'), 'import N\n' + source]) {
     writeFileSync(file, invalid)
     assert.equal(fmt(['--write', file]).status, 1)
     assert.equal(readFileSync(file, 'utf8'), invalid)

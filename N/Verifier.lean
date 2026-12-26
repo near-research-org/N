@@ -4,7 +4,7 @@ prelude
 /-!
 # N's verification rules
 
-The parser supplies names, a way to compare two names, and rows in source
+The caller supplies names, a way to compare two names, and rows in source
 order. This file imports nothing. A check selects one of two outcomes, so
 the caller chooses how to represent acceptance and rejection.
 -/
@@ -21,7 +21,7 @@ public abbrev Compare (Name : Type) := Name → Name → Check
 public abbrev Rows (Name : Type) :=
   ∀ {State : Type 1}, (Name → Name → State → State) → State → State
 
--- Inline at the call site, where the parser's concrete data types are known.
+-- Inline at the call site, where concrete data types are known.
 
 /-- Accept unconditionally. -/
 @[expose, macro_inline] public def accept : Check := fun _ yes _ => yes
@@ -57,5 +57,16 @@ symbols. Repeating exactly the same pair is a separate, valid tick. -/
   checkRows rows fun name symbol otherName otherSymbol R yes no =>
     let sameSymbol := same symbol otherSymbol
     same name otherName R (sameSymbol R yes no) (sameSymbol R no yes)
+
+/-- Decide the whole declaration. The caller supplies the result for each outcome,
+so the rules need neither strings nor a diagnostic type. -/
+@[expose, macro_inline] public def verify {Name Result : Type} (same : Compare Name)
+    (name symbol : Name) (fields : Rows Name)
+    (subject alias : Name) (phases : Rows Name)
+    (ok badAlias badFields wrongSubject badPhases : Result) : Result :=
+  let cycle := validPhases same phases Result ok badPhases
+  let target := matches same name symbol subject alias Result cycle wrongSubject
+  let body := validFields same fields Result target badFields
+  same name symbol Result badAlias body
 
 end N.Verifier
