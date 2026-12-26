@@ -1,7 +1,7 @@
 import path from 'node:path'
-import { KERNEL, type ProgramPath } from './paths.ts'
+import { COMPOSITES, isCompositePath, KERNEL, PROGRAMS, type Notation, type ProgramPath } from './paths.ts'
 import { ROOT, resolveSourcePath, runCommand, StudioHttpError, withJobSlot } from './studio-server.ts'
-import type { Cycle, Examples, Playback, Row, Scene } from './program.ts'
+import { interactionKey, type Cycle, type Examples, type Playback, type Row, type Scene } from './program.ts'
 import type { FormatResponse, VerifyResult } from './types.ts'
 
 export const nBinary = path.join(/* turbopackIgnore: true */ ROOT, 'Flake/Lean/.lake/build/bin/n')
@@ -13,9 +13,19 @@ const commands = {
   lint: ['--lint', '-'],
 }
 
+// Choose every dependency from Studio's allowlist, even for unsaved imports.
+function dependencies(file: ProgramPath): string[] {
+  if (file === KERNEL) return []
+  const notation = (Object.keys(COMPOSITES) as Notation[]).find(key => COMPOSITES[key] === file)
+  if (!notation) return ['--base', resolveSourcePath(KERNEL)]
+  const primitives = ['--import', resolveSourcePath(KERNEL)]
+  if (notation === 'Primitives') return primitives
+  return ['--base', resolveSourcePath(COMPOSITES.Primitives), ...primitives,
+    '--labels', resolveSourcePath(PROGRAMS[notation])]
+}
+
 async function invoke(command: keyof typeof commands, source: string, file: ProgramPath = KERNEL) {
-  const base = file === KERNEL ? [] : ['--base', resolveSourcePath(KERNEL)]
-  const args = [...base, ...commands[command]]
+  const args = [...dependencies(file), ...commands[command]]
   const result = await withJobSlot(() =>
     runCommand(nBinary, args, { input: source, timeoutMs: 5000, maxBytes: 8 * 1024 * 1024 }))
   if (result.returncode === 124) throw new StudioHttpError(504, 'N CLI timed out.')
@@ -28,6 +38,7 @@ async function invoke(command: keyof typeof commands, source: string, file: Prog
 
 const vector = (v: number[]) => Array.isArray(v) && v.length === 3 && v.every(Number.isSafeInteger)
 const step = (v: number[]) => vector(v) && Math.hypot(...v) === 1
+const zero = (v: number[]) => vector(v) && v.every(n => n === 0)
 const messages = (list: string[]) => Array.isArray(list) && list.every(w => typeof w === 'string')
 
 function validMask(mask: NonNullable<Scene['mask']>, entries: Row[], row: (r: Row) => boolean) {
@@ -67,7 +78,18 @@ function validScene(scene: Scene, row: (r: Row) => boolean, line: (n: number) =>
       unresolved = true
       continue
     }
-    if (phases.length !== members.length || phases.length > 6 || members.some(s => bound.has(s))) return false
+    if (members.some(s => bound.has(s))) return false
+    for (const symbol of members) bound.add(symbol)
+    if (phases.length === 1) {
+      const [phase] = phases
+      if (members.length !== 2 || !zero(event.mix) || !Array.isArray(phase) || phase.length !== 1) return false
+      const [site] = phase
+      if (!site || !zero(site.offset) || !Array.isArray(site.members) || site.members.length !== 1 ||
+        site.members[0] !== '0' || !Array.isArray(site.directions) || site.directions.length !== 1 ||
+        !zero(site.directions[0])) return false
+      continue
+    }
+    if (phases.length !== members.length || phases.length > 6) return false
     for (const phase of phases) {
       if (!Array.isArray(phase) || !phase.length || !phase.every(site =>
         site && vector(site.offset) && Array.isArray(site.members) && site.members.length &&
@@ -78,7 +100,6 @@ function validScene(scene: Scene, row: (r: Row) => boolean, line: (n: number) =>
     if (phases[0].length !== 1 || first.offset.some(v => v !== 0) ||
       !members.every(s => first.members.includes(s)) || first.directions.length !== phases.length ||
       new Set(first.directions.map(String)).size !== phases.length) return false
-    for (const symbol of members) bound.add(symbol)
   }
   if (unresolved && closure) return false
   if (!events.length) return collision === null
@@ -92,14 +113,15 @@ function validExamples(data: Examples, row: (r: Row) => boolean, line: (n: numbe
     a && typeof a.name === 'string' && typeof a.symbol === 'string' &&
     typeof a.display === 'string' && step(a.direction))) return false
   if (!Array.isArray(examples) || !examples.length) return false
-  const claims: Row[] = []
+  const claims: NonNullable<Scene['interaction']>[] = []
   for (const scene of examples) {
     if (!scene || scene.mask || !scene.interaction || !validScene(scene, row, line) || !scene.events.length) return false
+    if (scene.interaction.name === 'Zero' && scene.events[0].phases.length !== 1) return false
     if (!scene.particles.every(p => axes.some(a => a.name === p.name && a.symbol === p.symbol &&
         a.display === p.display && a.direction.every((v, i) => v === p.direction[i])))) return false
     claims.push(scene.interaction)
   }
-  return new Set(claims.map(c => c.name)).size === claims.length && (!mask || validMask(mask, claims, row))
+  return new Set(claims.map(interactionKey)).size === claims.length && (!mask || validMask(mask, claims, row))
 }
 
 function decodePlayback(source: string, value: unknown): Cycle | Scene | Examples {
@@ -127,10 +149,13 @@ function decodePlayback(source: string, value: unknown): Cycle | Scene | Example
 /** The LSP and CLI emit the same checked model. */
 export async function readPlayback(source: string, file: ProgramPath, value: unknown): Promise<Playback> {
   const data = decodePlayback(source, value)
-  if (file !== KERNEL && !('mask' in data && data.mask)) {
+  if (isCompositePath(file) !== ('examples' in data)) {
+    return { error: 'Composites must describe imported meetings.' }
+  }
+  if (file !== KERNEL && file !== COMPOSITES.Primitives && !('mask' in data && data.mask)) {
     return { error: 'Missing display symbols for ' + file }
   }
-  if ('examples' in data) return { error: 'Expected a single scene.' }
+  if ('examples' in data) return data
   if ('particles' in data && data.mask) return { ...data, warnings: data.mask.warnings }
   if (!source.includes('?')) return data
   return { ...data, warnings: await symbolWarnings(source) }

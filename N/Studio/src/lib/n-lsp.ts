@@ -1,8 +1,8 @@
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { createMessageConnection } from 'vscode-jsonrpc/node.js'
-import { nBinary, readPlayback } from './n-cli.ts'
-import { KERNEL, type ProgramPath } from './paths.ts'
+import { loadPlayback, nBinary, readPlayback } from './n-cli.ts'
+import { isCompositePath, KERNEL, type ProgramPath } from './paths.ts'
 import type { Playback } from './program.ts'
 import { resolveSourcePath, withJobSlot } from './studio-server.ts'
 
@@ -104,6 +104,11 @@ export async function highlightN(text: string): Promise<Token[][]> {
 export async function studioDocument(source: string | null, path: ProgramPath):
     Promise<{ tokens: Token[][]; playback: Playback }> {
   if (source === null) return { tokens: [], playback: { error: 'Source unavailable.' } }
+  // Import resolution stays with the CLI. The LSP only sees open documents.
+  if (isCompositePath(path)) {
+    const [playback, tokens] = await Promise.all([loadPlayback(source, path), highlightN(source).catch(() => [])])
+    return { playback, tokens }
+  }
   try {
     const base = path === KERNEL ? undefined : await readFile(resolveSourcePath(KERNEL), 'utf8')
     const { tokens, model, error } = await analyze(source, { base })

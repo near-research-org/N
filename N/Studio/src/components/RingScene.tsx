@@ -1,13 +1,40 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { MathUtils } from 'three'
 import { usePinch } from '@use-gesture/react'
 import { axisLabel, colorForDirection } from '@/lib/ring-clock'
 import { symbolStyle } from '@/lib/ring-view'
-import { frameSize, identity, initialRotation, layout, type SceneProps } from '@/lib/space'
+import { followTarget, frameSize, identity, initialRotation, layout, type SceneProps, type Size } from '@/lib/space'
 import { latticeEdge, pinchSteps, stepUnit, unitPixels, units, wheelSteps, type Unit } from '@/lib/zoom'
 import { Space } from './Space'
 import { ViewScale } from './ViewScale'
+
+// Show the lattice step at the previous scale before pulling the camera back.
+// Only the camera interpolates. Every rendered particle is on an N tick.
+function useCameraFit(fit: number, autoFit: boolean, size: Size) {
+  const [pixels, setPixels] = useState(fit)
+  const previous = useRef({ fit, autoFit, size })
+  useLayoutEffect(() => {
+    const from = previous.current
+    previous.current = { fit, autoFit, size }
+    if (!autoFit || !from.autoFit || from.size !== size || fit >= from.fit ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPixels(fit)
+      return
+    }
+    const start = performance.now()
+    let frame: number
+    function adjust(now: number) {
+      const t = MathUtils.smoothstep(now - start, 120, 360)
+      setPixels(MathUtils.lerp(from.fit, fit, t))
+      if (t < 1) frame = requestAnimationFrame(adjust)
+    }
+    frame = requestAnimationFrame(adjust)
+    return () => cancelAnimationFrame(frame)
+  }, [fit, autoFit, size])
+  return pixels
+}
 
 export function RingScene(props: SceneProps) {
   const { particles, labels } = props
@@ -17,12 +44,12 @@ export function RingScene(props: SceneProps) {
   const surface = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 1000, height: 650 })
   const tap = useRef<{ x: number; y: number; symbol?: string } | null>(null)
-  // Follow the merged site through the collision and the original on rewind.
-  const following = target === null ? null : particles.length === 1 ? particles[0]
-    : particles.find(p => identity(p) === target)
-      ?? particles.find(p => p.group && (target === p.group || target.startsWith(p.group + '/'))) ?? null
-  const toggle = (symbol?: string) => setTarget(!symbol || (following && symbol === identity(following)) ? null : symbol)
-  const pixels = unitPixels(unit, size.width, frameSize(props, size, following).unit)
+  const following = followTarget(particles, target)
+  const toggle = (symbol?: string) =>
+    setTarget(!symbol || (following && !Array.isArray(following) && symbol === identity(following)) ? null : symbol)
+  const fit = useCameraFit(frameSize(props, size, following).unit,
+    props.cycleReach !== undefined && !following && unit === 'ℓₚ', size)
+  const pixels = unitPixels(unit, size.width, fit)
   const scale = pixels * (latticeEdge / units[unit])
   const scene = layout(props, size, rotation, scale, following)
   const { sites, guides, radius } = scene
@@ -84,7 +111,8 @@ export function RingScene(props: SceneProps) {
             const alias = (key: string) => labels?.particles.get(key) ?? key
             const display = name ? ball.symbol : members ? '?' : alias(ball.symbol)
             const axis = direction && labels?.axes.get(axisLabel(direction))
-            const readable = name ? name + ' (' + members?.map(alias).join(' + ') + ')' :
+            const readable = name && !members ? name + ' at ' + position.join(', ') :
+              name && members ? name + ' (' + members.map(alias).join(' + ') + ')' :
               members ? members.map(alias).join(' or ') :
               display === '?' && direction ? 'unknown ' + colorForDirection(direction).name :
               axis && axis !== display ? `${display} (${axis})` : display
@@ -102,7 +130,7 @@ export function RingScene(props: SceneProps) {
                 hidden={obscured}
                 style={{ left: screen.x, top: -screen.y, width: 2 * radius, height: 2 * radius,
                   color: fill, textShadow, fontSize: radius * (single ? .92 : .72) }}>
-                {display.replace(/^-/, '−')}
+                {display.replaceAll('-', '−')}
               </button>
             )
           })}

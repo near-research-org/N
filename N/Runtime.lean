@@ -60,7 +60,7 @@ public def decodeScene (input : String) : Except String (List Particle × Option
       labels := (key, symbol) :: labels
       continue
     if let "dynamize" :: name :: symbol :: point :: members := words then
-      unless identifier name && maskSymbol symbol && members.all particleSymbol do
+      unless identifier name && compositeSymbol symbol && members.all particleSymbol do
         throw "Invalid meeting"
       let some position := position? point | throw s!"Invalid position: {point}"
       claim := some { toRow := ⟨index+2, name, symbol, [], ""⟩, meetingLine := index+2, members, position }
@@ -98,6 +98,10 @@ public structure Encounter where
   total : Point
   /-- The contact, then each distinct split phase. -/
   phases : List (List Site)
+
+-- Only opposite pairs resolve to one site with no split phase.
+def Encounter.isZero (e : Encounter) : Bool :=
+  e.members.length == 2 && e.phases.length == 1
 
 /-- The entire logical state repeats after this common translation. -/
 public structure Closure where
@@ -164,7 +168,10 @@ def nextContact (paths : List Encounter) (start : Nat) : Option Nat := Id.run do
 -- Resolve all contacts from the same snapshot. A further outside arrival
 -- on an already bound group still needs a rule.
 def encounters (paths : List Encounter) (order : List String) (tick : Nat) : List Encounter := Id.run do
-  let sites := paths.flatMap fun e => (sitesAt e tick).map (·, decide (e.members.length > 1))
+  let sites := paths.flatMap fun e => (sitesAt e tick).map fun site =>
+    -- A later contact still needs the source identities for its diagnostic.
+    let contact := if e.isZero then { site with members := e.members } else site
+    (contact, decide (e.members.length > 1))
   let mut hits : List Encounter := []
   for (point, _) in sites do
     if hits.any (·.position == point.offset) then continue
@@ -203,6 +210,8 @@ def checkClaim (c : Interaction) (particles : List Particle) (hits : List Encoun
   let first := hits.find? fun e => e.members.any c.members.contains
   unless first.any (fun e => sameGroup c.members e.members && e.position == c.position) do
     throw s!"Line {c.meetingLine} — these particles do not first meet at this point"
+  if (c.name == "Zero" || c.symbol == "0") && !first.any Encounter.isZero then
+    throw s!"Line {c.meetingLine} — Zero requires two opposite directions"
 
 /-- Evaluate every new encounter without stepping through empty space. -/
 public def traceScene (particles : List Particle) (claim : Option Interaction := none) :
@@ -244,7 +253,11 @@ def showFrame (particles : List Particle) (trace : Trace) (tick : Nat) (labels :
       if !path.phases.isEmpty && terminal.any (·.position == site.offset) then continue
       let members := site.members.map fun key => (labels.lookup key).getD key
       let point := pointText site.offset
-      if path.phases.isEmpty || (path.members.length > 1 && (tick - path.tick) % path.phases.length == 0) then
+      if path.isZero then
+        let claim := trace.claim.filter fun c => sameGroup c.members path.members
+        let symbol := (claim.map (·.symbol)).getD "0"
+        parts := s!"{symbol} at {point}" :: parts
+      else if path.phases.isEmpty || (path.members.length > 1 && (tick - path.tick) % path.phases.length == 0) then
         let names := String.intercalate " + " members
         let name := match trace.claim with
           | some c => if sameGroup c.members path.members then s!"{c.symbol} ({names})" else names

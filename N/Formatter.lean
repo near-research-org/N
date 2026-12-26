@@ -27,11 +27,15 @@ def formatInteraction (claim : Interaction) : List String :=
   let (x, y, z) := claim.position
   let point := if claim.origin then "Origin" else s!"{x}, {y}, {z}"
   let header := s!"dynamize {claim.name} as {claim.symbol}"
-  let meeting := s!"  with {String.intercalate " + " claim.members} at {point}"
+  let meeting := match claim.location with
+    | some location =>
+      [s!"    with {String.intercalate " and " claim.members}" ++ commentTail claim.meetingComment] ++
+        location.before ++ [s!"      at {point}" ++ commentTail location.comment]
+    | none => [s!"  with {String.intercalate " + " claim.members} at {point}" ++ commentTail claim.meetingComment]
   let cycle := claim.cycle.toList.flatMap fun c =>
     c.before ++ [s!"  cycle {c.period}" ++ commentTail c.comment]
   claim.before ++ [header ++ commentTail claim.comment] ++
-    claim.meetingBefore ++ [meeting ++ commentTail claim.meetingComment] ++ cycle
+    claim.meetingBefore ++ meeting ++ cycle
 
 /-- Format syntactically complete source, including work that is awaiting verification. -/
 public def format (source : String) : Except String String := do

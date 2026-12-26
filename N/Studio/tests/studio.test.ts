@@ -563,9 +563,12 @@ test('Studio opens the six primitives at the root and former viewer paths', asyn
     if (path === '/') {
       assert.equal(tabs.length, 1)
       assert.match(tabs[0][0], /aria-selected="true"/)
-      assert.ok(panel.includes('Primitives</button>'))
-      for (const suffix of ['', '.Math', '.Physics', '.Computation']) {
-        assert.ok(panel.includes(`title="Math/Primitives${suffix}.n"`))
+      for (const base of ['Primitives', 'Composites']) {
+        assert.ok(panel.includes(base + '</button>'))
+        for (const suffix of ['', '.Math', '.Physics', '.Computation']) {
+          const filename = base + suffix + '.n'
+          assert.ok(panel.includes(`title="Math/${filename}"`))
+        }
       }
       continue
     }
@@ -671,6 +674,39 @@ test('masks select a notation without changing the running source', async () => 
     assert.equal(read(path), code)
   }
   assert.equal(read(kernel), base)
+})
+
+test('Composites opens with fifteen unmixed two-particle pairs on every mask', async () => {
+  for (const mask of ['Primitives', 'Math', 'Physics', 'Computation']) {
+    const path = 'Math/Composites' + (mask === 'Primitives' ? '' : '.' + mask) + '.n'
+    const response = await fetch(url + '/' + path)
+    assert.equal(response.status, 200)
+    const html = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')
+    assert.ok(html.includes(`data-mask="${mask}"`))
+    assert.match(html, /data-view="particles" data-tick="0"/)
+    assert.doesNotMatch(html, /data-example=|data-composite=|class="scene-time"|All pairs|Tick 0/)
+    assert.equal(html.match(/class="ring-scene"/g)?.length, 1)
+    assert.equal(html.match(/data-origin=/g)?.length, 1)
+    const values = (attribute: string) => [...html.matchAll(new RegExp(attribute + '="([^"]+)"', 'g'))].map(m => m[1])
+    assert.equal(new Set(values('data-position')).size, 30)
+    assert.equal(new Set(values('data-particle')).size, 30)
+    const pairs = values('data-group')
+    assert.equal(pairs.length, 30)
+    assert.equal(new Set(pairs).size, 15)
+    for (const pair of new Set(pairs)) assert.equal(pairs.filter(p => p === pair).length, 2)
+    const run = await api<VerifyResult>('run', { path, code: read(path) })
+    assert.ok(run.ok && run.runOk && run.lintOk)
+    assert.equal(run.diagnostics.length, mask === 'Physics' ? 15 : mask === 'Computation' ? 9 : 0)
+  }
+})
+
+test('old bookmarks open the full Composites file', async () => {
+  for (const route of ['/Math/Composites.in?example=Magenta', '/Math/Composites.Math.in', '/Math/interactions.Math.in']) {
+    const response = await fetch(url + route)
+    const html = (await response.text()).replace(/<script\b[^]*?<\/script>/gi, '')
+    assert.equal(html.match(/data-particle=/g)?.length, 30)
+    assert.ok(html.includes(route.includes('.Math.') ? 'data-mask="Math"' : 'data-mask="Primitives"'))
+  }
 })
 
 test('host, origin and path jail reject untrusted reads and writes', async () => {

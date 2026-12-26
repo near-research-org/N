@@ -112,8 +112,14 @@ private def examples (path : String) (inputs : Inputs) (src : N.Row) (claims : L
   let .scene ds none _ ← dependency path (src.name ++ ".n") "--import" inputs.primitives
     | throw (IO.userError "Expected an import of particle definitions")
   let axes ← IO.ofExcept (N.compileScene ds)
-  let names := claims.map (·.name)
-  let symbols := (claims.map (·.symbol)).filter (· != "?")
+  -- A shared Zero result still needs a distinct unordered pair per example.
+  let (zeros, others) := claims.partition (·.name == "Zero")
+  let pairs := zeros.map (·.members.mergeSort)
+  unless zeros.all (fun c => c.symbol == "0" || c.symbol == "?") &&
+      pairs.eraseDups == pairs && others.all (·.symbol != "0") do
+    throw (IO.userError "Expected Zero as 0 once per opposite pair")
+  let names := others.map (·.name)
+  let symbols := (others.map (·.symbol)).filter (· != "?")
   unless names.eraseDups == names && symbols.eraseDups == symbols do
     throw (IO.userError "Expected distinct interaction names and symbols")
   let labels ← match notationClaims with

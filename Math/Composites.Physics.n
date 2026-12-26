@@ -1,0 +1,61 @@
+import Primitives
+
+dynamize NorthEast as ?
+    with r and b
+      at 3, 0, 3
+
+dynamize NorthWest as ?
+    with r and b̅
+      at 3, 0, -3
+
+dynamize SouthEast as ?
+    with r̅ and b
+      at -3, 0, 3
+
+dynamize SouthWest as ?
+    with r̅ and b̅
+      at -3, 0, -3
+
+dynamize Zero as ?
+    with r and r̅
+      at 0, 1, -1
+
+dynamize UpNorth as ?
+    with g and r
+      at 3, 3, 0
+
+dynamize UpSouth as ?
+    with g and r̅
+      at -3, 3, 0
+
+dynamize DownNorth as ?
+    with g̅ and r
+      at 3, -3, 0
+
+dynamize DownSouth as ?
+    with g̅ and r̅
+      at -3, -3, 0
+
+dynamize Zero as ?
+    with g and g̅
+      at 1, 0, 1
+
+dynamize UpEast as ?
+    with g and b
+      at 0, 3, 3
+
+dynamize UpWest as ?
+    with g and b̅
+      at 0, 3, -3
+
+dynamize DownEast as ?
+    with g̅ and b
+      at 0, -3, 3
+
+dynamize DownWest as ?
+    with g̅ and b̅
+      at 0, -3, -3
+
+dynamize Zero as ?
+    with b and b̅
+      at -1, -1, 0

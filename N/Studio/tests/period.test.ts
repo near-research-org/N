@@ -45,6 +45,18 @@ test('each dynamize block checks its declared period against the computed recurr
   n(['--run', '-'], compiled.replace('cycle 3', 'cycle 2'), /White.*period 3.*expected 2/)
 })
 
+test('opposite primitives have period one from contact', () => {
+  const input = `import Primitives
+
+dynamize NorthSouth as NS
+  with N + S at Origin
+  cycle 1
+`
+  const { examples } = JSON.parse(n([...deps, '--run', '--json', '-'], input))
+  assert.deepEqual(examples[0].closure, { start: 1, period: 1, translation: [0, 0, 0] })
+  n([...deps, '--verify', '-'], input.replace('cycle 1', 'cycle 2'), /NorthSouth.*period 1.*expected 2/)
+})
+
 test('format preserves cycle comments and rejects invalid declarations', () => {
   const commented = pair.replace('  cycle 2', '  -- counted from the meeting\n  cycle 2  -- split, rejoin')
   assert.equal(n(['--format', '-'], commented.replace('  cycle 2', 'cycle   2')), commented)

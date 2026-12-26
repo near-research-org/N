@@ -6,20 +6,31 @@ export const PROGRAMS = {
   Computation: 'Math/Primitives.Computation.n',
 } as const
 export type Notation = keyof typeof PROGRAMS
-export type ProgramPath = (typeof PROGRAMS)[Notation]
+export const COMPOSITES = {
+  Primitives: 'Math/Composites.n',
+  Math: 'Math/Composites.Math.n',
+  Physics: 'Math/Composites.Physics.n',
+  Computation: 'Math/Composites.Computation.n',
+} as const satisfies Record<Notation, string>
+export type ProgramPath = (typeof PROGRAMS | typeof COMPOSITES)[Notation]
 
-const programPaths = new Set<string>(Object.values(PROGRAMS))
+const compositePaths = new Set<ProgramPath>(Object.values(COMPOSITES))
+const programPaths = new Set<string>([...Object.values(PROGRAMS), ...compositePaths])
+
+export function isCompositePath(path: ProgramPath): boolean {
+  return compositePaths.has(path)
+}
 
 export function isProgramPath(path: unknown): path is ProgramPath {
   return typeof path === 'string' && programPaths.has(path)
 }
 
 export function displayName(filePath: string): string {
-  return (filePath.split('/').at(-1) ?? filePath).replace(/\.(?:lean|n)$/, '')
+  return (filePath.split('/').at(-1) ?? filePath).replace(/\.(?:lean|n|in)$/, '')
 }
 
 export function urlForPath(filePath: string): string {
-  return '/' + filePath.replace(/^N\/Studio\/scratch\//, 'Scratch/').replace(/\.(?:lean|n)$/, '')
+  return '/' + filePath.replace(/^N\/Studio\/scratch\//, 'Scratch/').replace(/\.(?:lean|n|in)$/, '')
 }
 
 export function pathFromSlug(slug?: string[]): string {

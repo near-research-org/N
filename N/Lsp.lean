@@ -28,19 +28,22 @@ def capabilities := json% {
 
 -- Highlight one row at a time, even when the document cannot yet be parsed.
 def classify (block head word : String) (slot : Nat) (meeting shorthand : Bool) : Option String := do
-  if slot == 0 && ["import", "define", "dynamize", "with", "and", "cycle"].contains word then return "keyword"
+  if slot == 0 && ["import", "define", "dynamize", "with", "and", "at", "cycle"].contains word then return "keyword"
   if head == "cycle" && slot == 1 && word.toNat?.isSome then return "number"
+  -- The result alias in "dynamize Zero as 0" is a symbol. Coordinates stay numbers.
+  if head == "dynamize" && slot == 3 && word == "0" then return "variable"
   let bareSymbol := shorthand && slot == 1
   if (slot == 3 || bareSymbol) && word == "?" then return "operator"
   if meeting then
     if word == "+" then return "operator"
-    if slot % 2 == 0 && word == "at" then return "keyword"
+    if slot % 2 == 0 && (word == "and" || word == "at") then return "keyword"
   else if slot == 2 && (word == "as" || word == "at") then return "keyword"
-  if slot >= 3 || bareSymbol then
+  if slot >= 3 || bareSymbol || meeting || head == "at" then
     let signed := word.startsWith "+" || word.startsWith "-"
     let value := if signed then (word.drop 1).toString else word
     if signed && (particleSymbol word || (direction? word).isSome) then return "variable"
     if !value.isEmpty && value.toList.all Char.isDigit then return "number"
+  if head == "dynamize" && slot == 3 && compositeSymbol word then return "variable"
   guard (if meeting then particleSymbol word else identifier word)
   if slot == 1 && !bareSymbol then
     if head == "import" || head == "define" || head == "dynamize" then return "type"
@@ -66,6 +69,7 @@ def tokens (source : String) : Array Nat := Id.run do
     let (shorthand, meeting) := match words.filter (!·.isEmpty) with
       | ["dynamize", _] => (true, false)
       | "with" :: "Direction" :: "as" :: _ => (false, false)
+      | "with" :: _ :: "and" :: _ => (false, block == "dynamize")
       | "with" :: _ => (false, block == "dynamize" && code.contains '+')
       | _ => (false, false)
     let mut summing := meeting

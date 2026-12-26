@@ -68,6 +68,8 @@ public structure Interaction extends Row where
   meetingBefore : List String := []
   /-- End-of-line comment on the meeting. -/
   meetingComment : String := ""
+  /-- A separate `at` row, including any comments attached to the coordinates. -/
+  location : Option Row := none
   /-- Optional period assertion after the meeting. -/
   cycle : Option CycleClaim := none
   deriving Repr
@@ -123,6 +125,13 @@ public def bitString (text : String) : Bool :=
 public def maskSymbol (text : String) : Bool :=
   text == "?" || particleSymbol text || bitString text
 
+/-- A composite alias can also be a compact signed pair such as i+k or -i-k. -/
+public def compositeSymbol (text : String) : Bool :=
+  maskSymbol text ||
+    match (text.dropPrefix "-").toString.splitToList (fun c => c == '+' || c == '-') with
+    | [a, b] => identifier a && identifier b
+    | _ => false
+
 /-- A position is the origin or three signed integers separated by commas. -/
 public def position? (text : String) : Option (Int × Int × Int) := do
   if text == "Origin" then return (0, 0, 0)
@@ -139,25 +148,38 @@ structure Line where
   row : Row
   sceneField : Bool
 
--- Split at the final "at" so a coordinate sign never becomes a member separator.
-def readInteraction (header : Row) (line : Nat) (words : List String) : Except String Interaction := do
-  let expected := s!"Line {line} — expected with <alias> + <alias> ... at <position>"
+-- The with row names the participants. Older scenes put the position on that same row.
+def readMembers (line : Nat) (words : List String) : Except String (List String × Option String) := do
+  let expected := s!"Line {line} — expected with <alias> and <alias>"
   let "with" :: words := words | throw expected
-  let (coordinates, rest) := words.reverse.span (· != "at")
-  let "at" :: aliases := rest | throw expected
-  let members := ((String.intercalate " " aliases.reverse).splitOn "+").map (·.trimAscii.toString)
+  let (aliases, point) := words.span (· != "at")
+  let text := String.intercalate " " aliases
+  let members := if point.isEmpty then text.splitOn " and "
+    else (text.splitOn "+").map (·.trimAscii.toString)
   unless members.length >= 2 && members.all (fun m => m != "?" && maskSymbol m) do
-    throw s!"Line {line} — expected at least two particle aliases separated by +"
-  let value := String.intercalate " " coordinates.reverse
-  let some position := position? value
-    | throw s!"Line {line} — expected Origin or three integers separated by commas"
-  return { toRow := header, meetingLine := line, members, position, origin := value == "Origin" }
+    throw expected
+  return (members, if point.isEmpty then none else some (String.intercalate " " point.tail))
+
+-- A declaration is complete only after both its participants and its position.
+inductive Pending where
+  | participants (header : Row)
+  | position (header : Row) (meeting : Row) (members : List String)
+
+def readInteraction (header meeting : Row) (members : List String) (location : Option Row) :
+    Except String Interaction := do
+  let point := location.getD meeting
+  let some position := position? point.symbol
+    | throw s!"Line {point.line} — expected Origin or three integers separated by commas"
+  return {
+    toRow := header, meetingLine := meeting.line, members, position, location
+    origin := point.symbol == "Origin", meetingBefore := meeting.before, meetingComment := meeting.comment
+  }
 
 def readLines (source : String) (repairIndent : Bool) :
     Except String (List Line × List Interaction × List String) := do
   let mut lines : List Line := []
   let mut comments := []
-  let mut pending : Option Line := none
+  let mut pending : Option Pending := none
   let mut claims : List Interaction := []
   let mut headerIndent := 0
   let mut primitives := false
@@ -173,13 +195,24 @@ def readLines (source : String) (repairIndent : Bool) :
     -- A leading dynamize declares particles. After an import or a define
     -- the same keyword still introduces a meeting or a phase table.
     if lines.isEmpty then primitives := words.head? == some "dynamize"
-    if let some header := pending then
-      if !repairIndent && indent <= header.indent then
-        throw s!"Line {i+1} — indent with under dynamize"
-      let claim ← readInteraction header.row (i+1) words
-      claims := { claim with meetingBefore := comments.reverse, meetingComment := comment } :: claims
-      headerIndent := header.indent
+    if let some clause := pending then
       pending := none
+      match clause with
+      | .participants header =>
+        if !repairIndent && indent <= headerIndent then
+          throw s!"Line {i+1} — indent with under dynamize"
+        let (members, point) ← readMembers (i+1) words
+        let meeting : Row := ⟨i+1, "with", point.getD "", comments.reverse, comment⟩
+        if point.isSome then
+          claims := (← readInteraction header meeting members none) :: claims
+        else
+          pending := some (.position header meeting members)
+      | .position header meeting members =>
+        let "at" :: coords := words | throw s!"Line {i+1} — expected at <position> after with"
+        if !repairIndent && indent <= headerIndent then
+          throw s!"Line {i+1} — indent at under dynamize"
+        let point : Row := ⟨i+1, "at", String.intercalate " " coords, comments.reverse, comment⟩
+        claims := (← readInteraction header meeting members (some point)) :: claims
       comments := []
       continue
     if let "cycle" :: args := words then
@@ -195,6 +228,8 @@ def readLines (source : String) (repairIndent : Bool) :
       unless words.head? == some "dynamize" do throw s!"Line {i+1} — expected dynamize after import"
     else if !claims.isEmpty then
       throw s!"Line {i+1} — expected end of scene after dynamize"
+    let meeting := !primitives && words.head? == some "dynamize" &&
+      (imported || lines.any (·.sceneField) || lines.countP (·.keyword == "define") > 1)
     let (keyword, name, symbol, sceneField) ← match words with
       | "import" :: target => do
         unless lines.isEmpty do throw s!"Line {i+1} — import must come first"
@@ -223,7 +258,9 @@ def readLines (source : String) (repairIndent : Bool) :
           throw s!"Line {i+1} — expected ? only in place of a symbol"
         pure (keyword, name, "?", false)
       | [keyword, name, "as", symbol] => do
-        let valid := if (primitives || imported) && keyword == "dynamize" then maskSymbol symbol
+        let valid := if imported then compositeSymbol symbol
+          else if primitives && keyword == "dynamize" then maskSymbol symbol
+          else if meeting && name == "Zero" && symbol == "0" then true
           else if keyword == "define" then particleSymbol symbol else identifier symbol
         unless identifier name && valid do
           throw s!"Line {i+1} — expected two identifiers"
@@ -232,14 +269,16 @@ def readLines (source : String) (repairIndent : Bool) :
     let row : Row := ⟨i+1, name, symbol, comments.reverse, comment⟩
     let next := Line.mk indent keyword row sceneField
     -- A phase table takes named rows. Scenes and imports expect a meeting.
-    if keyword == "dynamize" && !primitives &&
-        (imported || lines.any (·.sceneField) || lines.countP (·.keyword == "define") > 1) then
-      pending := some next
+    if meeting then
+      pending := some (.participants row)
+      headerIndent := indent
     else
       lines := next :: lines
     comments := []
-  if let some header := pending then
-    throw s!"Line {header.row.line} — expected a meeting under dynamize"
+  match pending with
+  | some (.participants header) => throw s!"Line {header.line} — expected a meeting under dynamize"
+  | some (.position _ meeting _) => throw s!"Line {meeting.line} — expected at <position> after with"
+  | none => pure ()
   return (lines.reverse, claims.reverse, comments.reverse)
 
 /-- Read every declaration, retaining the legacy single define/dynamize grammar. -/

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { FastForward, Pause, Play, Rewind, RotateCcw, StepBack, StepForward } from 'lucide-react'
 import type { Notation, ProgramPath } from '@/lib/paths'
-import { notationFor, presentProgram, runAt, sceneAt, stopTick, type Playback } from '@/lib/program'
+import { firstCycleReach, interactionKey, notationFor, presentProgram, runAt, sceneAt, stopTick, type Playback } from '@/lib/program'
 import type { Token } from '@/lib/n-lsp'
 import { axisLabel } from '@/lib/ring-clock'
 import { Button } from './ui/button'
@@ -17,6 +17,7 @@ export function StudioApp({ source, playback, paths, path, editPath, tokens, not
 }) {
   const { program, scene, collection, lines, error } = useMemo(() => presentProgram(source, playback), [source, playback])
   const scenes = useMemo(() => collection?.examples ?? (scene && [scene]), [collection, scene])
+  const cycleReach = useMemo(() => collection && firstCycleReach(collection), [collection])
   const labels = useMemo(() => scenes && notationFor(scenes[0], collection?.axes), [scenes, collection])
   // Only reset playback when the positions or directions change.
   const motion = useMemo(() => scenes
@@ -27,7 +28,7 @@ export function StudioApp({ source, playback, paths, path, editPath, tokens, not
   const playing = speed !== 0
   const frame = program && runAt(program, tick)
   const particles = scenes ? scenes.flatMap(s => sceneAt(s, tick).map(ball =>
-    collection ? { ...ball, group: s.interaction!.name } : ball)) : frame ? [{
+    collection ? { ...ball, group: interactionKey(s.interaction!) } : ball)) : frame ? [{
     symbol: frame.phase.symbol, position: frame.position, direction: frame.direction, color: frame.color.hex,
   }] : []
   const end = scenes ? Math.min(...scenes.map(stopTick)) : Infinity
@@ -57,8 +58,7 @@ export function StudioApp({ source, playback, paths, path, editPath, tokens, not
       data-direction={frame && axisLabel(frame.direction)} data-position={frame?.position.join(',')}>
       <div className="ring-stage">
         {particles.length ? <>
-          <RingScene labels={labels} particles={particles}
-            meetingReach={collection && Math.max(...collection.examples.map(s => Math.hypot(...s.interaction!.position)))} />
+          <RingScene labels={labels} particles={particles} cycleReach={cycleReach} />
           <div className="ring-dock" role="group" aria-label="Playback">
             <Button variant="ghost" size="icon" type="button" className="ring-reset" aria-label="Reset time" title="Reset time" disabled={!tick && !playing} onClick={() => seek(0)}>
               <RotateCcw size={17} />

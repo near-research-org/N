@@ -1,0 +1,61 @@
+import Primitives
+
+dynamize NorthEast as NE
+    with N and E
+      at 3, 0, 3
+
+dynamize NorthWest as NW
+    with N and W
+      at 3, 0, -3
+
+dynamize SouthEast as SE
+    with S and E
+      at -3, 0, 3
+
+dynamize SouthWest as SW
+    with S and W
+      at -3, 0, -3
+
+dynamize Zero as 0
+    with N and S
+      at 0, 1, -1
+
+dynamize UpNorth as UN
+    with U and N
+      at 3, 3, 0
+
+dynamize UpSouth as US
+    with U and S
+      at -3, 3, 0
+
+dynamize DownNorth as DN
+    with D and N
+      at 3, -3, 0
+
+dynamize DownSouth as DS
+    with D and S
+      at -3, -3, 0
+
+dynamize Zero as 0
+    with U and D
+      at 1, 0, 1
+
+dynamize UpEast as UE
+    with U and E
+      at 0, 3, 3
+
+dynamize UpWest as UW
+    with U and W
+      at 0, 3, -3
+
+dynamize DownEast as DE
+    with D and E
+      at 0, -3, 3
+
+dynamize DownWest as DW
+    with D and W
+      at 0, -3, -3
+
+dynamize Zero as 0
+    with E and W
+      at -1, -1, 0

@@ -26,6 +26,11 @@ export type Examples = {
 export type Playback = (Cycle | Scene | Examples | { error: string }) & { warnings?: string[] }
 export type Ball = { group?: string; symbol: string; position: Vec3; direction?: Vec3; color: string; members?: string[]; name?: string }
 
+/** Separate the three meetings that share the same result, even across masks. */
+export function interactionKey({ name, members }: NonNullable<Scene['interaction']>) {
+  return name === 'Zero' ? name + ':' + members.toSorted().join('+') : name
+}
+
 export type SourceLine = { text: string; symbol?: string; field?: string }
 export type Program = {
   name: string
@@ -141,8 +146,28 @@ export function stopTick(scene: Scene): number {
   return scene.events.find(event => !event.phases.length)?.tick ?? Infinity
 }
 
+/** Fit a complete encounter, including the first reunion, at one camera scale. */
+export function firstCycleReach({ examples }: Examples): number {
+  let reach = 0
+  for (const { particles, events } of examples) {
+    for (const p of particles) reach = Math.max(reach, Math.hypot(...p.position))
+    for (const { position, phases, mix } of events) {
+      for (const site of phases.flat()) {
+        reach = Math.max(reach, Math.hypot(...advance(position, site.offset, 1)))
+      }
+      reach = Math.max(reach, Math.hypot(...advance(position, mix, 1)))
+    }
+  }
+  return reach
+}
+
 function advance(point: Vec3, step: Vec3, count: number): Vec3 {
   return point.map((v, i) => v + count * step[i]) as Vec3
+}
+
+// Dislodgement changes the site. The primitive's symbol, axis and color travel together.
+function primitiveBall({ symbol, direction }: Scene['particles'][number], position: Vec3): Ball {
+  return { symbol, direction, position, color: colorForDirection(direction).hex }
 }
 
 /** Translate the CLI's finite phases. Only an unresolved contact stops time. */
@@ -151,15 +176,13 @@ export function sceneAt(scene: Scene, tick: number): Ball[] {
   const time = Math.min(tick, stopTick(scene))
   const { interaction } = scene
   const balls = new Map<string, Ball>()
-  for (const { symbol, position, direction } of scene.particles) {
-    const point = advance(position, direction, time)
-    balls.set(point.join(','), { symbol, position: point, direction, color: colorForDirection(direction).hex })
-  }
-  // A path supersedes free flight from its first contact onward. Remove all
-  // such free projections before drawing any new sites, including spectators.
   const events = scene.events.filter(e => e.tick <= time)
   const bound = new Set(events.filter(e => e.phases.length).flatMap(e => e.members))
-  for (const [key, ball] of balls) if (bound.has(ball.symbol)) balls.delete(key)
+  for (const p of scene.particles) {
+    if (bound.has(p.symbol)) continue
+    const point = advance(p.position, p.direction, time)
+    balls.set(point.join(','), primitiveBall(p, point))
+  }
   for (const event of events) {
     const { members, mix, phases } = event
     const elapsed = time - event.tick
@@ -169,21 +192,25 @@ export function sceneAt(scene: Scene, tick: number): Ball[] {
     if (elapsed % period === 0) {
       const named = interaction && members.length === interaction.members.length &&
         members.every(m => interaction.members.includes(m))
-      const symbol = named ? interaction.symbol : members.join(' ')
-      const ball: Ball = { symbol, members, position: base, color: mixColor(mix) }
+      // The first site can contain a single new result instead of the incoming pair.
+      const occupants = phase?.[0].members ?? members
+      const symbol = named ? interaction.symbol : occupants.join(' ')
+      const ball: Ball = { symbol, position: base, color: mixColor(mix) }
+      if (occupants.length > 1) ball.members = occupants
       if (named) ball.name = interaction.name
       balls.set(base.join(','), ball)
       continue
     }
     for (const site of phase) {
       const position = advance(base, site.offset, 1)
-      const direction = site.directions.length === 1 ? site.directions[0] : undefined
+      if (site.members.length === 1) {
+        const p = scene.particles.find(p => p.symbol === site.members[0])!
+        balls.set(position.join(','), primitiveBall(p, position))
+        continue
+      }
       const total = site.directions.reduce<Vec3>((sum, step) => advance(sum, step, 1), [0, 0, 0])
       const symbol = site.members.join(' ')
-      const ball: Ball = { symbol, position, color: mixColor(total) }
-      if (direction) ball.direction = direction
-      if (site.members.length > 1) ball.members = site.members
-      balls.set(position.join(','), ball)
+      balls.set(position.join(','), { symbol, position, color: mixColor(total), members: site.members })
     }
   }
   return [...balls.values()]

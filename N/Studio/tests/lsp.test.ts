@@ -59,18 +59,20 @@ test('n lsp highlights and plays open documents across edits on one connection',
     textDocument: { ...textDocument, version: 3 },
     contentChanges: [{ text: scene.join('\n') }],
   })
-  const { data } = await tokens()
-  let line = 0
-  let start = 0
-  const words = []
-  for (let i = 0; i < data.length; i += 5) {
-    line += data[i]
-    start = (data[i] ? 0 : start) + data[i + 1]
-    const word = scene[line].slice(start, start + data[i + 2])
-    if (word === 'at' || word === 'Photon' || !['keyword', 'type', 'property'].includes(kinds[data[i + 3]])) {
-      words.push([word, kinds[data[i + 3]]])
+  const highlightedWords = async (lines: string[]) => {
+    const { data } = await tokens()
+    let line = 0
+    let start = 0
+    const words: [string, string][] = []
+    for (let i = 0; i < data.length; i += 5) {
+      line += data[i]
+      start = (data[i] ? 0 : start) + data[i + 1]
+      words.push([lines[line].slice(start, start + data[i + 2]), kinds[data[i + 3]]])
     }
+    return words
   }
+  const words = (await highlightedWords(scene)).filter(([word, kind]) =>
+    word === 'at' || word === 'Photon' || !['keyword', 'type', 'property'].includes(kind))
   assert.deepEqual(words, [
     ['x̅', 'variable'], ['-- opposite', 'comment'], ['x̅', 'variable'],
     ['τ', 'variable'], ['+x', 'variable'], ['at', 'keyword'],
@@ -148,6 +150,30 @@ test('n lsp highlights and plays open documents across edits on one connection',
     ...token(1, 2, 4, 'keyword'), ...token(0, 5, 9, 'property'),
     ...token(0, 10, 2, 'keyword'), ...token(0, 3, 1, 'variable'),
   ])
+  const composites = [
+    ['NE', 'N and E', '3, 0, 3'],
+    ['0', 'N and S', '0, 1, -1'],
+    ['i+k', 'i and k', '3, 0, 3'],
+    ['i-k', 'i and -k', '3, 0, -3'],
+    ['-i+j', 'j and -i', '-3, 3, 0'],
+    ['-i-k', '-i and -k', '-3, 0, -3'],
+    ['101', '100 and 001', '3, 0, 3'],
+    ['?', 'r̅ and g and b̅', 'Origin'],
+  ]
+  for (const [i, [symbol, members, position]] of composites.entries()) {
+    const name = symbol === '0' ? 'Zero' : 'NorthEast'
+    const text = `import Primitives\n\ndynamize ${name} as ${symbol}\n    with ${members}\n      at ${position}`
+    await rpc.sendNotification('textDocument/didChange', {
+      textDocument: { ...textDocument, version: 9 + i }, contentChanges: [{ text }],
+    })
+    assert.deepEqual(await highlightedWords(text.split('\n')), [
+      ['import', 'keyword'], ['Primitives', 'type'], ['dynamize', 'keyword'], [name, 'type'],
+      ['as', 'keyword'], [symbol, symbol === '?' ? 'operator' : symbol === '101' ? 'number' : 'variable'],
+      ['with', 'keyword'],
+      ...members.split(' ').map(m => [m, m === 'and' ? 'keyword' : /^\d+$/.test(m) ? 'number' : 'variable']),
+      ['at', 'keyword'], ...position.split(', ').map(p => [p, p === 'Origin' ? 'variable' : 'number']),
+    ])
+  }
   await rpc.sendNotification('textDocument/didClose', { textDocument })
   await assert.rejects(tokens, { code: -32602 })
   await assert.rejects(rpc.sendRequest('textDocument/hover', { textDocument }), { code: -32601 })

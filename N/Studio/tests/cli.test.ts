@@ -302,8 +302,9 @@ const axes = Object.entries({
 })
 const add = (a: number[], b: number[]) => a.map((x, k) => x + b[k])
 
-test('all 30 distinct signed-axis pairs exchange steps, including opposites', () => {
+test('24 perpendicular pairs exchange steps and six opposite pairs collapse at contact', () => {
   let exchanges = 0
+  let collapses = 0
   for (const [a, first] of axes) for (const [b, second] of axes) {
     const input = `define A as α
   with Direction as ${a}
@@ -318,6 +319,13 @@ define B as β
       assert.deepEqual(events[0].phases, [])
       assert.equal(closure, null)
       assert.equal(n(['--run', '-', '--ticks', '5'], input).trim().split('\n').length, 1)
+    } else if (sum.every(x => x === 0)) {
+      assert.deepEqual(events, [{
+        tick: 0, position: [0, 0, 0], members: ['α', 'β'], mix: [0, 0, 0],
+        phases: [[{ offset: [0, 0, 0], members: ['0'], directions: [[0, 0, 0]] }]],
+      }])
+      assert.deepEqual(closure, { start: 0, period: 1, translation: [0, 0, 0] })
+      collapses++
     } else {
       assert.deepEqual(events[0].phases, [
         [{ offset: [0, 0, 0], members: ['α', 'β'], directions: [first, second] }],
@@ -330,7 +338,47 @@ define B as β
       exchanges++
     }
   }
-  assert.equal(exchanges, 30)
+  assert.equal(exchanges, 24)
+  assert.equal(collapses, 6)
+})
+
+test('source and compiled playback keep one zero at the meeting site', () => {
+  const input = `define A as α
+  with Direction as +X
+  with Position at -1, 2, -3
+define B as β
+  with Direction as -X
+  with Position at 3, 2, -3`
+  const { closure } = JSON.parse(n(['--run', '--json', '-'], input))
+  assert.deepEqual(closure, { start: 2, period: 1, translation: [0, 0, 0] })
+  const args = ['--run', '-', '--ticks', '7']
+  const output = n(args, input)
+  assert.equal(n(args, n(['--compile', '-'], input)), output)
+  const frames = output.trim().split('\n')
+  assert.match(frames[1], /α.*\(0, 2, -3\).*β.*\(2, 2, -3\)/)
+  assert.deepEqual(frames.slice(2), [2, 3, 4, 5, 6].map(t => `${t}: 0 at (1, 2, -3)`))
+  const named = input + '\n\ndynamize Zero as 0\n    with α and β\n      at 1, 2, -3'
+  assert.equal(n(args, named), output)
+  assert.equal(n(args, n(['--compile', '-'], named)), output)
+})
+
+test('a later arrival meets the stationary result and leaves the new interaction unresolved', () => {
+  const input = `define A as α
+  with Direction as +X
+  with Position at -1, 0, 0
+define B as β
+  with Direction as -X
+  with Position at 1, 0, 0
+define C as γ
+  with Direction as +Y
+  with Position at 0, -4, 0`
+  const { events, closure } = JSON.parse(n(['--run', '--json', '-'], input))
+  assert.equal(closure, null)
+  assert.equal(events.length, 2)
+  assert.equal(events[0].tick, 1)
+  assert.deepEqual(events[1], {
+    tick: 4, position: [0, 0, 0], members: ['α', 'β', 'γ'], mix: [0, 1, 0], phases: [],
+  })
 })
 
 test('three to six colors visit all peer orders and close with their own unit step', () => {

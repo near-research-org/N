@@ -5,9 +5,10 @@ import type { Ball, notationFor } from './program.ts'
 export type SceneProps = {
   labels?: ReturnType<typeof notationFor>
   particles: Ball[]
-  meetingReach?: number
+  cycleReach?: number
 }
 export type Size = { width: number; height: number }
+type Focus = Ball | Ball[] | null
 
 // Orthographic projection. The three positive axes have equal projected
 // length at the start. One scene unit is one CSS pixel in the camera plane.
@@ -15,13 +16,13 @@ export const cameraPosition = new Vector3(-10000, 10000, 10000)
 export const initialRotation = new Quaternion().setFromRotationMatrix(
   new Matrix4().lookAt(cameraPosition, new Vector3(), new Vector3(0, 1, 0)))
 
-export function frameSize({ particles, meetingReach }: SceneProps, { width, height }: Size, following: Ball | null) {
+export function frameSize({ particles, cycleReach }: SceneProps, { width, height }: Size, following: Focus) {
   const dock = height <= 520 ? 74 : 90
   const span = Math.max(80, Math.min(width - 20, height - 2 * dock))
   const base = Math.min(span / 3.4, Math.max(24, width / 2 - 44) / Math.SQRT2)
-  // Keep framing unchanged through the first meeting.
-  const reach = particles.reduce((max, p) => Math.max(max, Math.hypot(...p.position)), meetingReach ?? 0)
-  const fit = meetingReach !== undefined ? span / (2 * (reach + .5))
+  // Hold the scale until the group travels beyond its first complete cycle.
+  const reach = particles.reduce((max, p) => Math.max(max, Math.hypot(...p.position)), cycleReach ?? 0)
+  const fit = cycleReach !== undefined ? span / (2 * (reach + .5))
     : Math.min(span / (2 * (reach + .275)), (span / 2 - 21) / Math.max(.275, reach))
   const maxScale = width < 650 ? 160 : 220
   const unit = Math.min(maxScale, base, following ? Infinity : fit)
@@ -29,14 +30,31 @@ export function frameSize({ particles, meetingReach }: SceneProps, { width, heig
 }
 
 // A group can reuse a primitive from another meeting.
-export const identity = (ball: Ball) => ball.name ?? (ball.group ? ball.group + '/' + ball.symbol : ball.symbol)
+export function identity(ball: Ball) {
+  if (ball.name) return ball.group ?? ball.name
+  if (ball.group) return ball.group + '/' + ball.symbol
+  if (!ball.direction && !ball.members) return ball.symbol + '@' + ball.position.join(',')
+  return ball.symbol
+}
 
-export function layout(props: SceneProps, size: Size, rotation: Quaternion, scale: number, following: Ball | null) {
-  const { particles, labels, meetingReach } = props
+/** A selected composite follows the whole group. A selected member keeps its identity across meetings. */
+export function followTarget(particles: Ball[], target: string | null): Focus {
+  if (target === null) return null
+  if (particles.length === 1) return particles[0]
+  const exact = particles.find(p => identity(p) === target)
+  if (exact) return exact
+  const group = particles.filter(p => p.group === target)
+  if (group.length) return group
+  return particles.find(p => p.group && target.startsWith(p.group + '/')) ?? null
+}
+
+export function layout(props: SceneProps, size: Size, rotation: Quaternion, scale: number, following: Focus) {
+  const { particles, labels, cycleReach } = props
   const { width, height } = size
   const { unit, dock, span } = frameSize(props, size, following)
-  const shared = meetingReach !== undefined
-  const floor = (shared ? 7 : Math.min(21, span * .095)) * Math.min(1, scale / unit)
+  const shared = cycleReach !== undefined
+  // At the initial angle adjacent sites project to sqrt(2/3) of an edge.
+  const floor = (shared ? Math.min(7, unit * .4) : Math.min(21, span * .095)) * Math.min(1, scale / unit)
   const ballSize = shared ? (particles.every(p => p.name) ? .49 : .345) : .275
   const radius = Math.min(span * .28, Math.max(floor, scale * ballSize))
   const view = rotation.clone().invert()
@@ -44,16 +62,22 @@ export function layout(props: SceneProps, size: Size, rotation: Quaternion, scal
     const position = new Vector3(...ball.position).multiplyScalar(scale)
     return { ball, position, screen: position.clone().applyQuaternion(view) }
   })
+  // The midpoint is a camera target only. The particles stay on their lattice sites.
+  const targets = Array.isArray(following) ? following : following ? [following] : []
+  let center = targets.length ? new Vector3() : null
+  if (center) {
+    for (const p of targets) center.add(new Vector3(...p.position))
+    center.multiplyScalar(scale / targets.length)
+  }
   // If a close-up would leave the screen empty, center the nearest site.
-  let center = sites.find(site => site.ball === following)
   if (!center && !sites.some(({ screen: p }) => Math.abs(p.x) < width / 2 && Math.abs(p.y) < height / 2 - dock)) {
     const distance = ({ screen: p }: typeof sites[number]) => Math.hypot(p.x, p.y)
-    center = sites.reduce((a, b) => distance(b) < distance(a) - .01 ? b : a)
+    center = sites.reduce((a, b) => distance(b) < distance(a) - .01 ? b : a).position.clone()
   }
   if (center) {
-    const offset = center.position.clone(), screen = center.screen.clone()
+    const screen = center.clone().applyQuaternion(view)
     for (const site of sites) {
-      site.position.sub(offset)
+      site.position.sub(center)
       site.screen.sub(screen)
     }
   }

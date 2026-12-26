@@ -100,6 +100,35 @@ test('masks label balls and axes independently of canonical identity and movemen
   assert.equal(sceneAt(scene, 1).length, 6)
 })
 
+test('a dislodged primitive keeps its declared color even with custom symbols and multiple possible last steps', async () => {
+  const pair = `dynamize First as α
+    with Direction as U
+     and Position at 0, -1, 0
+
+dynamize Second as β
+    with Direction as S
+     and Position at 1, 0, 0`
+  const third = `
+
+dynamize Third as γ
+    with Direction as E
+     and Position at 0, 0, -1`
+  for (const [input, tick] of [[pair, 2], [pair + third, 3]] as const) {
+    const { scene, error } = await preview(input)
+    assert.ok(scene, error)
+    const split = sceneAt(scene, tick)
+    const z = tick - 2
+    const up = split.find(b => b.symbol === 'α')
+    const south = split.find(b => b.symbol === 'β')
+    assert.equal(up?.color, '#29c75c')
+    assert.equal(south?.color, '#1fccdf')
+    assert.deepEqual(up?.direction, [0, 1, 0])
+    assert.deepEqual(south?.direction, [-1, 0, 0])
+    assert.deepEqual(up?.position, [-1, 0, z])
+    assert.deepEqual(south?.position, [0, 1, z])
+  }
+})
+
 test('N computes encounters from the source, including distant, immediate and missed meetings', async () => {
   const particle = (name: string, symbol: string, step: string, position: string) =>
     `define ${name} as ${symbol}\n  with Position at ${position}\n  with Direction as ${step}\n`
@@ -113,11 +142,26 @@ test('N computes encounters from the source, including distant, immediate and mi
   assert.deepEqual(later.collision, { tick: 3, position: [3, 0, 0] })
   assert.deepEqual(sceneAt(later, 2).map(p => p.position), [[2, 0, 0], [3, 1, 0]])
   assert.deepEqual(sceneAt(later, 3).map(p => p.position), [[3, 0, 0]])
-  assert.equal(sceneAt(await pair('-X', '2,0,0'), 1)[0].color, '#808080')
+  const headOn = await pair('-X', '2,0,0')
+  for (const tick of [1, 2, 3, 1_000_000]) {
+    const balls = sceneAt(headOn, tick)
+    assert.equal(balls.length, 1)
+    assert.equal(balls[0].symbol, '0')
+    assert.equal(balls[0].color, '#808080')
+    assert.equal(balls[0].direction, undefined)
+    assert.deepEqual(balls[0].position, [1, 0, 0])
+  }
+  assert.deepEqual(sceneAt(headOn, 0).map(p => p.symbol), ['α', 'β'])
+  const crossing = await pair('-X', '1,0,0')
+  assert.equal(crossing.collision, null)
+  assert.deepEqual(crossing.events, [])
+  assert.deepEqual(sceneAt(crossing, 1).map(p => [p.symbol, p.position]), [
+    ['α', [1, 0, 0]], ['β', [0, 0, 0]],
+  ])
   assert.equal((await pair('-X', '1000000, 0, 0')).collision?.tick, 500000)
   assert.equal((await pair('-Z', 'Origin')).collision?.tick, 0)
   for (const [step, position] of [
-    ['-X', '1,0,0'], ['-X', '-2,0,0'], ['+X', '0,1,0'], ['+Z', '1,0,-2'],
+    ['-X', '-2,0,0'], ['+X', '0,1,0'], ['+Z', '1,0,-2'],
   ]) {
     const miss = await pair(step, position)
     assert.equal(miss.collision, null)

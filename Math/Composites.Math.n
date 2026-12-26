@@ -1,0 +1,61 @@
+import Primitives
+
+dynamize NorthEast as i+k
+    with i and k
+      at 3, 0, 3
+
+dynamize NorthWest as i-k
+    with i and -k
+      at 3, 0, -3
+
+dynamize SouthEast as -i+k
+    with -i and k
+      at -3, 0, 3
+
+dynamize SouthWest as -i-k
+    with -i and -k
+      at -3, 0, -3
+
+dynamize Zero as 0
+    with i and -i
+      at 0, 1, -1
+
+dynamize UpNorth as i+j
+    with j and i
+      at 3, 3, 0
+
+dynamize UpSouth as -i+j
+    with j and -i
+      at -3, 3, 0
+
+dynamize DownNorth as i-j
+    with -j and i
+      at 3, -3, 0
+
+dynamize DownSouth as -i-j
+    with -j and -i
+      at -3, -3, 0
+
+dynamize Zero as 0
+    with j and -j
+      at 1, 0, 1
+
+dynamize UpEast as j+k
+    with j and k
+      at 0, 3, 3
+
+dynamize UpWest as j-k
+    with j and -k
+      at 0, 3, -3
+
+dynamize DownEast as -j+k
+    with -j and k
+      at 0, -3, 3
+
+dynamize DownWest as -j-k
+    with -j and -k
+      at 0, -3, -3
+
+dynamize Zero as 0
+    with k and -k
+      at -1, -1, 0

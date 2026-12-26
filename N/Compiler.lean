@@ -107,11 +107,42 @@ public theorem phase_closure :
 def distinctAxes (steps : List Point) : Bool :=
   steps.length <= axes.length && steps.eraseDups.length == steps.length && steps.all axes.contains
 
-/-- Each identity takes every other step in any order, then its own.
-    The final step starts phase zero again, translated by the whole sum. -/
+/-- For a bound pair, apply s v conjugate(s) / 2 to each direction v, with s = a+b.
+    In vector form this is (s·v)s - (s·s/2)v. Distinct signed axes give s·s = 2 or 0. -/
+public def pairStep (a b : Point) : Point × Point :=
+  let s := mix a b
+  let dot := fun (v : Point) => s.1 * v.1 + s.2.1 * v.2.1 + s.2.2 * v.2.2
+  let halfNormSq := dot s / 2
+  let turn := fun (v : Point) =>
+    let projected := dot v
+    (projected * s.1 - halfNormSq * v.1,
+     projected * s.2.1 - halfNormSq * v.2.1,
+     projected * s.2.2 - halfNormSq * v.2.2)
+  (turn a, turn b)
+
+-- Compile a repeating pair only when the same step rule returns both
+-- particles to a shared site with their original directions.
+def pairPhases (left right : String × Point) : List (List Site) :=
+  let (x, a) := left
+  let (y, b) := right
+  let (u, v) := pairStep a b
+  if u == (0, 0, 0) && v == (0, 0, 0) then
+    [[⟨(0, 0, 0), ["0"], [(0, 0, 0)]⟩]]
+  else
+    let (r, t) := pairStep u v
+    let delta := mix a b
+    if (r, t) != (a, b) || mix u r != delta || mix v t != delta then []
+    else
+      [[⟨(0, 0, 0), [x, y], [r, t]⟩],
+       [⟨u, [x], [u]⟩, ⟨v, [y], [v]⟩]]
+
+/-- Bound pairs iterate pairStep. Larger groups take every other step in any
+    order, then their own. The pattern repeats translated by the whole sum. -/
 public def phases (incoming : List (String × Point)) : List (List Site) :=
   let steps := incoming.map Prod.snd
   if !distinctAxes steps then []
+  else if steps.length == 2 then
+    incoming.head?.elim [] fun left => incoming.tail.head?.elim [] (pairPhases left)
   else
     let paths := subsets steps
     (List.range steps.length).map fun tick =>
@@ -126,17 +157,23 @@ public def phases (incoming : List (String × Point)) : List (List Site) :=
           let last := steps.filter fun d => here.any (·.contains d)
           ⟨offset, members, last⟩
 
-/-- Check the actual phase table of a pair. At the split each member
-takes the other's step. Its own step then reaches the shared translation. -/
+/-- Opposites stay at the meeting. Perpendicular pairs exchange steps and rejoin. -/
 public def pairCloses (a b : Point) : Bool :=
   let paths := phases [("A", a), ("B", b)]
   let sites := paths.map fun phase => phase.map fun s => (s.offset, s.members, s.directions)
-  let merged := [((0, 0, 0), ["A", "B"], [a, b])]
-  let split := [(b, ["A"], [b]), (a, ["B"], [a])]
   let delta := displacement [a, b]
-  sites == [merged, split] && mix b a == delta && mix a b == delta
+  let (u, v) := pairStep a b
+  let (r, t) := pairStep u v
+  if delta == (0, 0, 0) then
+    (u, v) == (delta, delta) && (r, t) == (u, v) &&
+      sites == [[((0, 0, 0), ["0"], [(0, 0, 0)])]]
+  else
+    let merged := [((0, 0, 0), ["A", "B"], [a, b])]
+    let split := [(b, ["A"], [b]), (a, ["B"], [a])]
+    (u, v) == (b, a) && (r, t) == (a, b) && mix u r == delta && mix v t == delta &&
+      sites == [merged, split]
 
-/-- Both orders of all fifteen distinct pairs close after two steps. -/
+/-- Check both orders of every distinct pair, including the three cancellations. -/
 public theorem pair_cycle : (axes.all fun a => axes.all fun b => a == b || pairCloses a b) = true := by
   decide
 
@@ -202,19 +239,20 @@ public def instantiate (primitives : List Particle) (claim : Interaction) : Exce
 
 -- Require a one-to-one match independent of declaration order.
 def alignDeclarations {α β : Type} (base : List α) (entries : List β)
-    (header : β → Row) (matchesBase : α → β → Bool) : Except String (List β) := do
+    (header : β → Row) (matchesBase : α → β → Bool)
+    (sharedZero := false) : Except String (List β) := do
   unless entries.length == base.length do throw "Expected one declaration per base entry"
-  let mut seen := []
-  let mut symbols := []
+  let mut seen : List Row := []
   for entry in entries do
     let r := header entry
-    if !r.name.isEmpty && seen.contains r.name then throw s!"Line {r.line} — duplicate declaration for {r.name}"
-    if r.symbol != "?" && symbols.contains r.symbol then
+    let others := if sharedZero && r.name == "Zero" then seen.filter (·.name != "Zero") else seen
+    if !r.name.isEmpty && others.any (·.name == r.name) then
+      throw s!"Line {r.line} — duplicate declaration for {r.name}"
+    if r.symbol != "?" && others.any (·.symbol == r.symbol) then
       throw s!"Line {r.line} — duplicate display symbol {r.symbol}"
     let [_] := base.filter (matchesBase · entry)
       | throw s!"Line {r.line} — expected a unique base declaration for {if r.name.isEmpty then r.symbol else r.name}"
-    seen := r.name :: seen
-    symbols := r.symbol :: symbols
+    seen := r :: seen
   base.mapM fun item => do
     let [entry] := entries.filter (matchesBase item)
       | throw "Expected one declaration per base entry"
@@ -250,10 +288,12 @@ public def applyMask (particles : List Particle) (definitions : List Block) :
 /-- Check meetings in the selected notation and retain the canonical member identities. -/
 public def maskInteractions (claims displayed : List Interaction) (labels : Labels) :
     Except String (List Interaction) := do
-  let entries ← alignDeclarations claims displayed Interaction.toRow (fun c d => c.name == d.name)
+  -- Different pairs can share the same result. Match those by their inputs.
+  let inputs := fun (c : Interaction) => c.members.map fun key => (labels.lookup key).getD key
+  let entries ← alignDeclarations claims displayed Interaction.toRow (sharedZero := true)
+    (fun c d => c.name == d.name && (c.name != "Zero" || inputs c == d.members))
   (claims.zip entries).mapM fun (c, d) => do
-    let members := c.members.map fun key => (labels.lookup key).getD key
-    unless d.members == members && d.position == c.position do
+    unless d.members == inputs c && d.position == c.position do
       throw s!"Line {d.meetingLine} — expected the same meeting for {d.name} as in the base file"
     unless d.cycle.map CycleClaim.period == c.cycle.map CycleClaim.period do
       throw s!"Line {d.line} — expected the same cycle for {d.name} as in the base file"

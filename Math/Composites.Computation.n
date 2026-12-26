@@ -1,0 +1,61 @@
+import Primitives
+
+dynamize NorthEast as 101
+    with 100 and 001
+      at 3, 0, 3
+
+dynamize NorthWest as ?
+    with 100 and 110
+      at 3, 0, -3
+
+dynamize SouthEast as ?
+    with 011 and 001
+      at -3, 0, 3
+
+dynamize SouthWest as 010
+    with 011 and 110
+      at -3, 0, -3
+
+dynamize Zero as ?
+    with 100 and 011
+      at 0, 1, -1
+
+dynamize UpNorth as 110
+    with 010 and 100
+      at 3, 3, 0
+
+dynamize UpSouth as ?
+    with 010 and 011
+      at -3, 3, 0
+
+dynamize DownNorth as ?
+    with 101 and 100
+      at 3, -3, 0
+
+dynamize DownSouth as 001
+    with 101 and 011
+      at -3, -3, 0
+
+dynamize Zero as ?
+    with 010 and 101
+      at 1, 0, 1
+
+dynamize UpEast as 011
+    with 010 and 001
+      at 0, 3, 3
+
+dynamize UpWest as ?
+    with 010 and 110
+      at 0, 3, -3
+
+dynamize DownEast as ?
+    with 101 and 001
+      at 0, -3, 3
+
+dynamize DownWest as 100
+    with 101 and 110
+      at 0, -3, -3
+
+dynamize Zero as ?
+    with 001 and 110
+      at -1, -1, 0

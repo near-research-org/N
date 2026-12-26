@@ -3,18 +3,26 @@ import assert from 'node:assert/strict'
 import { linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { displayName, isProgramPath, KERNEL, pathFromSlug, PROGRAMS, urlForPath } from '../src/lib/paths.ts'
+import { displayName, COMPOSITES, isCompositePath, isProgramPath, KERNEL, pathFromSlug, PROGRAMS, urlForPath } from '../src/lib/paths.ts'
 
-const paths = Object.values(PROGRAMS)
+const paths = [...Object.values(PROGRAMS), ...Object.values(COMPOSITES)]
 const excluded = ['Math/FTN.n', 'Math/other.n', 'Math/Primitives.Other.n',
-  'Math/Primitives.in', 'Math/other.in']
+  'Math/interactions.in', 'Math/interactions.Math.in', 'Math/interactions.Physics.in', 'Math/interactions.Computation.in',
+  'Math/Composites.in', 'Math/Composites.Math.in', 'Math/Composites.Physics.in', 'Math/Composites.Computation.in',
+  'Math/Composites.Other.n', 'Math/Primitives.in', 'Math/other.in']
 
-test('only Primitives and its masks have N source routes', () => {
+test('only Primitives, Composites and their masks have N source routes', () => {
   assert.deepEqual(PROGRAMS, {
     Primitives: 'Math/Primitives.n',
     Math: 'Math/Primitives.Math.n',
     Physics: 'Math/Primitives.Physics.n',
     Computation: 'Math/Primitives.Computation.n',
+  })
+  assert.deepEqual(COMPOSITES, {
+    Primitives: 'Math/Composites.n',
+    Math: 'Math/Composites.Math.n',
+    Physics: 'Math/Composites.Physics.n',
+    Computation: 'Math/Composites.Computation.n',
   })
   assert.equal(pathFromSlug(), KERNEL)
   for (const path of paths) {
@@ -25,14 +33,15 @@ test('only Primitives and its masks have N source routes', () => {
     assert.equal(pathFromSlug(path.split('/')), path)
     assert.equal(pathFromSlug(urlForPath(path).slice(1).split('/')), path)
   }
-  for (const path of [...excluded, 'Math/Primitives.math.n', '../Math/Primitives.n', 'Math/./Primitives.n']) {
+  for (const path of [...excluded, 'Math/Primitives.math.n', '../Math/Primitives.n', 'Math/./Primitives.n',
+    'Math/composites.n', 'Math/Composites.math.n', '../Math/Composites.n']) {
     assert.ok(!isProgramPath(path))
     assert.ok(!isProgramPath(pathFromSlug(path.split('/'))))
   }
 })
 
 // Exercise the actual write lock and path checks in a disposable checkout.
-test('Primitives and its masks accept drafts but reject stale or unauthorized edits', async t => {
+test('both programs and their masks accept drafts but reject stale or unauthorized edits', async t => {
   const cwd = process.cwd()
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'n-editor-')))
   t.after(() => { process.chdir(cwd); rmSync(root, { recursive: true, force: true }) })
@@ -54,7 +63,9 @@ test('Primitives and its masks accept drafts but reject stale or unauthorized ed
   assert.ok(server.listFiles(false).every(f => f.readonly))
 
   for (const path of paths) {
-    const content = 'dynamize North as'
+    const content = isCompositePath(path)
+      ? 'import Primitives\n\ndynamize NorthEast as NE\n    with N and E\n      at 3, 0, 3'
+      : 'dynamize North as'
     await assert.rejects(write({ path, content, original }, false), { status: 403 })
     await assert.rejects(write({ path, content }, false, canEdit), { status: 400 })
     const [first, second]: PromiseSettledResult<unknown>[] = await Promise.allSettled([
@@ -72,7 +83,7 @@ test('Primitives and its masks accept drafts but reject stale or unauthorized ed
     assert.equal(readFileSync(join(root, path), 'utf8'), original)
   }
 
-  for (const path of [PROGRAMS.Math, PROGRAMS.Primitives]) {
+  for (const path of [PROGRAMS.Math, COMPOSITES.Primitives]) {
     const target = join(root, path)
     for (const link of [symlinkSync, linkSync]) {
       unlinkSync(target)
